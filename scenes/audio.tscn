@@ -1,0 +1,64 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/harbor_sound.gd" id="script"]
+[ext_resource type="AudioStream" path="res://assets/audio/harbor_loop.wav" id="loop"]
+[ext_resource type="AudioStream" path="res://assets/audio/water_entry.ogg" id="water_entry"]
+[ext_resource type="AudioStream" path="res://assets/audio/pickup.ogg" id="pickup"]
+[ext_resource type="AudioStream" path="res://assets/audio/reel.ogg" id="reel"]
+[ext_resource type="AudioStream" path="res://assets/audio/bank.ogg" id="sale"]
+[ext_resource type="AudioStream" path="res://assets/audio/snap.ogg" id="snap"]
+[ext_resource type="AudioStream" path="res://assets/audio/shop_open.ogg" id="shop_open"]
+[ext_resource type="AudioStream" path="res://assets/audio/inventory_open.ogg" id="inventory_open"]
+[ext_resource type="AudioStream" path="res://assets/audio/panel_close.ogg" id="panel_close"]
+
+[node name="Звуки" type="Node"]
+script = ExtResource("script")
+
+[node name="Музика" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("loop")
+volume_db = -16.5
+
+[node name="Сплеск" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("water_entry")
+volume_db = -13
+max_polyphony = 1
+
+[node name="Підбір" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("pickup")
+volume_db = -17
+max_polyphony = 2
+
+[node name="Лебідка" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("reel")
+volume_db = -17
+max_polyphony = 1
+
+[node name="Продаж" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("sale")
+volume_db = -12
+max_polyphony = 1
+
+[node name="Купівля" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("sale")
+volume_db = -15
+max_polyphony = 1
+
+[node name="Обрив" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("snap")
+volume_db = -11
+max_polyphony = 1
+
+[node name="ВідкриттяКрамниці" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("shop_open")
+volume_db = -17
+max_polyphony = 1
+
+[node name="ВідкриттяСкладу" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("inventory_open")
+volume_db = -17
+max_polyphony = 1
+
+[node name="Закриття" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("panel_close")
+volume_db = -19
+max_polyphony = 1

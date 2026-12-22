@@ -1,0 +1,91 @@
+[gd_resource type="Theme" load_steps=7 format=3]
+
+[sub_resource type="StyleBoxFlat" id="Normal"]
+bg_color = Color(0.20784, 0.30980, 0.33333, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34510, 0.46667, 0.50196, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(0.29020, 0.40392, 0.41176, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.92549, 0.78431, 0.57647, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="Pressed"]
+bg_color = Color(0.12549, 0.21569, 0.25098, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.92549, 0.78431, 0.57647, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="Disabled"]
+bg_color = Color(0.13725, 0.23922, 0.27059, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22353, 0.34118, 0.37647, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="Focus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.92549, 0.78431, 0.57647, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.13333, 0.23137, 0.26667, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34510, 0.46667, 0.50196, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
+
+[resource]
+default_font_size = 13
+Button/colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+Button/colors/font_hover_color = Color(1.00000, 0.95294, 0.84314, 1)
+Button/colors/font_pressed_color = Color(1.00000, 0.95294, 0.84314, 1)
+Button/colors/font_focus_color = Color(0.92549, 0.78431, 0.57647, 1)
+Button/colors/font_disabled_color = Color(0.57647, 0.64706, 0.64706, 1)
+Button/constants/icon_max_width = 13
+Button/constants/h_separation = 4
+Button/font_sizes/font_size = 12
+Button/styles/normal = SubResource("Normal")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Pressed")
+Button/styles/disabled = SubResource("Disabled")
+Button/styles/focus = SubResource("Focus")
+Panel/styles/panel = SubResource("Panel")
+Label/colors/font_color = Color(0.93333, 0.94902, 0.90980, 1)

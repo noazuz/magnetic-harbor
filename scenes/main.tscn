@@ -1,0 +1,27 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/harbor.gd" id="game"]
+[ext_resource type="PackedScene" path="res://scenes/bay.tscn" id="bay"]
+[ext_resource type="PackedScene" path="res://scenes/magnet_rig.tscn" id="rig"]
+[ext_resource type="PackedScene" path="res://scenes/audio.tscn" id="snd"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory.tscn" id="inv"]
+[ext_resource type="PackedScene" path="res://scenes/ui/shop.tscn" id="shop"]
+
+[node name="МагнітнаБухта" type="Node2D"]
+script = ExtResource("game")
+
+[node name="Бухта" parent="." instance=ExtResource("bay")]
+scale = Vector2(0.9090909, 0.9090909)
+
+[node name="Оснащення" parent="Бухта" instance=ExtResource("rig")]
+
+[node name="Звуки" parent="." instance=ExtResource("snd")]
+
+[node name="Інтерфейс" type="CanvasLayer" parent="."]
+
+[node name="Показники" parent="Інтерфейс" instance=ExtResource("hud")]
+
+[node name="Склад" parent="Інтерфейс" instance=ExtResource("inv")]
+
+[node name="Крамниця" parent="Інтерфейс" instance=ExtResource("shop")]

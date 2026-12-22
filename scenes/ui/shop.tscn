@@ -1,0 +1,623 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade_shop.gd" id="Script"]
+[ext_resource type="Theme" path="res://scenes/ui/dock_theme.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="Coin"]
+[ext_resource type="Texture2D" path="res://assets/ui/shop.svg" id="Opener"]
+[ext_resource type="Texture2D" path="res://assets/ui/line.svg" id="Item0"]
+[ext_resource type="Texture2D" path="res://assets/ui/timer.svg" id="Item1"]
+[ext_resource type="Texture2D" path="res://assets/ui/speed.svg" id="Item2"]
+[ext_resource type="Texture2D" path="res://assets/ui/spawn.svg" id="Item3"]
+
+[sub_resource type="StyleBoxFlat" id="RowEven"]
+bg_color = Color(0.18039, 0.29412, 0.32941, 1)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="RowOdd"]
+bg_color = Color(0.16078, 0.27451, 0.30980, 1)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="IconBox"]
+bg_color = Color(0.14510, 0.24314, 0.27451, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25882, 0.38824, 0.41569, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[node name="Shop" type="Control"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+texture_filter = 2
+theme = ExtResource("Theme")
+script = ExtResource("Script")
+
+[node name="Open" type="Button" parent="."]
+offset_left = 423.0
+offset_top = 10.0
+offset_right = 522.0
+offset_bottom = 32.0
+mouse_default_cursor_shape = 2
+text = "Shop [U]"
+icon = ExtResource("Opener")
+
+[node name="Overlay" type="ColorRect" parent="."]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+visible = false
+mouse_filter = 0
+color = Color(0.035, 0.075, 0.10, 0.68)
+
+[node name="Panel" type="Panel" parent="Overlay"]
+offset_left = 111.0
+offset_top = 20.0
+offset_right = 529.0
+offset_bottom = 340.0
+mouse_filter = 0
+
+[node name="Title" type="Label" parent="Overlay/Panel"]
+offset_left = 15.0
+offset_top = 11.0
+offset_right = 260.0
+offset_bottom = 36.0
+mouse_filter = 2
+text = "Harbor outfitter"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.93333, 0.94902, 0.90980, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="BalanceIcon" type="TextureRect" parent="Overlay/Panel"]
+offset_left = 276.0
+offset_top = 16.0
+offset_right = 291.0
+offset_bottom = 31.0
+mouse_filter = 2
+texture = ExtResource("Coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Balance" type="Label" parent="Overlay/Panel"]
+offset_left = 292.0
+offset_top = 13.0
+offset_right = 372.0
+offset_bottom = 34.0
+mouse_filter = 2
+text = "0 coins"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Close" type="Button" parent="Overlay/Panel"]
+offset_left = 382.0
+offset_top = 10.0
+offset_right = 407.0
+offset_bottom = 35.0
+mouse_default_cursor_shape = 2
+text = "X"
+
+[node name="Subtitle" type="Label" parent="Overlay/Panel"]
+offset_left = 16.0
+offset_top = 40.0
+offset_right = 401.0
+offset_bottom = 58.0
+mouse_filter = 2
+text = "Choose an upgrade for your next trip."
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="HeaderItem" type="Label" parent="Overlay/Panel"]
+offset_left = 56.0
+offset_top = 59.0
+offset_right = 216.0
+offset_bottom = 73.0
+mouse_filter = 2
+text = "GEAR"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="HeaderMiddle" type="Label" parent="Overlay/Panel"]
+offset_left = 220.0
+offset_top = 59.0
+offset_right = 290.0
+offset_bottom = 73.0
+mouse_filter = 2
+text = "LEVEL"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="HeaderAction" type="Label" parent="Overlay/Panel"]
+offset_left = 306.0
+offset_top = 59.0
+offset_right = 396.0
+offset_bottom = 73.0
+mouse_filter = 2
+text = "BUY ONE"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Row0" type="Panel" parent="Overlay/Panel"]
+offset_left = 12.0
+offset_top = 77.0
+offset_right = 406.0
+offset_bottom = 125.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("RowEven")
+
+[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row0"]
+offset_left = 9.0
+offset_top = 8.0
+offset_right = 35.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("IconBox")
+
+[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row0/IconFrame"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture = ExtResource("Item0")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemName" type="Label" parent="Overlay/Panel/Row0"]
+offset_left = 44.0
+offset_top = 3.0
+offset_right = 215.0
+offset_bottom = 22.0
+mouse_filter = 2
+text = "Reinforced line"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.93333, 0.94902, 0.90980, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Level" type="Label" parent="Overlay/Panel/Row0"]
+offset_left = 208.0
+offset_top = 3.0
+offset_right = 278.0
+offset_bottom = 22.0
+mouse_filter = 2
+text = "Lv. 0 / 8"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Values" type="Label" parent="Overlay/Panel/Row0"]
+offset_left = 44.0
+offset_top = 22.0
+offset_right = 278.0
+offset_bottom = 42.0
+mouse_filter = 2
+text = "160 px → 205 px"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Action" type="Button" parent="Overlay/Panel/Row0"]
+offset_left = 294.0
+offset_top = 11.0
+offset_right = 384.0
+offset_bottom = 37.0
+mouse_default_cursor_shape = 2
+text = "Need 2"
+icon = ExtResource("Coin")
+
+[node name="Row1" type="Panel" parent="Overlay/Panel"]
+offset_left = 12.0
+offset_top = 128.0
+offset_right = 406.0
+offset_bottom = 176.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("RowOdd")
+
+[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row1"]
+offset_left = 9.0
+offset_top = 8.0
+offset_right = 35.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("IconBox")
+
+[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row1/IconFrame"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture = ExtResource("Item1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemName" type="Label" parent="Overlay/Panel/Row1"]
+offset_left = 44.0
+offset_top = 3.0
+offset_right = 215.0
+offset_bottom = 22.0
+mouse_filter = 2
+text = "Longer dives"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.93333, 0.94902, 0.90980, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Level" type="Label" parent="Overlay/Panel/Row1"]
+offset_left = 208.0
+offset_top = 3.0
+offset_right = 278.0
+offset_bottom = 22.0
+mouse_filter = 2
+text = "Lv. 0 / 8"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Values" type="Label" parent="Overlay/Panel/Row1"]
+offset_left = 44.0
+offset_top = 22.0
+offset_right = 278.0
+offset_bottom = 42.0
+mouse_filter = 2
+text = "6 s → 9 s"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Action" type="Button" parent="Overlay/Panel/Row1"]
+offset_left = 294.0
+offset_top = 11.0
+offset_right = 384.0
+offset_bottom = 37.0
+mouse_default_cursor_shape = 2
+text = "Need 2"
+icon = ExtResource("Coin")
+
+[node name="Row2" type="Panel" parent="Overlay/Panel"]
+offset_left = 12.0
+offset_top = 179.0
+offset_right = 406.0
+offset_bottom = 227.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("RowEven")
+
+[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row2"]
+offset_left = 9.0
+offset_top = 8.0
+offset_right = 35.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("IconBox")
+
+[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row2/IconFrame"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture = ExtResource("Item2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemName" type="Label" parent="Overlay/Panel/Row2"]
+offset_left = 44.0
+offset_top = 3.0
+offset_right = 215.0
+offset_bottom = 22.0
+mouse_filter = 2
+text = "Faster steering"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.93333, 0.94902, 0.90980, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Level" type="Label" parent="Overlay/Panel/Row2"]
+offset_left = 208.0
+offset_top = 3.0
+offset_right = 278.0
+offset_bottom = 22.0
+mouse_filter = 2
+text = "Lv. 0 / 8"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Values" type="Label" parent="Overlay/Panel/Row2"]
+offset_left = 44.0
+offset_top = 22.0
+offset_right = 278.0
+offset_bottom = 42.0
+mouse_filter = 2
+text = "86 px/s → 98 px/s"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Action" type="Button" parent="Overlay/Panel/Row2"]
+offset_left = 294.0
+offset_top = 11.0
+offset_right = 384.0
+offset_bottom = 37.0
+mouse_default_cursor_shape = 2
+text = "Need 2"
+icon = ExtResource("Coin")
+
+[node name="Row3" type="Panel" parent="Overlay/Panel"]
+offset_left = 12.0
+offset_top = 230.0
+offset_right = 406.0
+offset_bottom = 278.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("RowOdd")
+
+[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row3"]
+offset_left = 9.0
+offset_top = 8.0
+offset_right = 35.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("IconBox")
+
+[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row3/IconFrame"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture = ExtResource("Item3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemName" type="Label" parent="Overlay/Panel/Row3"]
+offset_left = 44.0
+offset_top = 3.0
+offset_right = 215.0
+offset_bottom = 22.0
+mouse_filter = 2
+text = "More scrap"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.93333, 0.94902, 0.90980, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Level" type="Label" parent="Overlay/Panel/Row3"]
+offset_left = 208.0
+offset_top = 3.0
+offset_right = 278.0
+offset_bottom = 22.0
+mouse_filter = 2
+text = "Lv. 0 / 8"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Values" type="Label" parent="Overlay/Panel/Row3"]
+offset_left = 44.0
+offset_top = 22.0
+offset_right = 278.0
+offset_bottom = 42.0
+mouse_filter = 2
+text = "×1.00 → ×1.50"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Action" type="Button" parent="Overlay/Panel/Row3"]
+offset_left = 294.0
+offset_top = 11.0
+offset_right = 384.0
+offset_bottom = 37.0
+mouse_default_cursor_shape = 2
+text = "Need 50"
+icon = ExtResource("Coin")
+
+[node name="Feedback" type="Label" parent="Overlay/Panel"]
+offset_left = 16.0
+offset_top = 291.0
+offset_right = 324.0
+offset_bottom = 310.0
+mouse_filter = 2
+text = "Sell landed scrap in Inventory to earn coins."
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="CreditsButton" type="Button" parent="Overlay/Panel"]
+offset_left = 332.0
+offset_top = 287.0
+offset_right = 404.0
+offset_bottom = 311.0
+mouse_default_cursor_shape = 2
+text = "Credits"
+
+[node name="Credits" type="Panel" parent="Overlay/Panel"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 418.0
+offset_bottom = 320.0
+visible = false
+mouse_filter = 0
+
+[node name="Title" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 15.0
+offset_top = 11.0
+offset_right = 295.0
+offset_bottom = 36.0
+mouse_filter = 2
+text = "Credits"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.93333, 0.94902, 0.90980, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="Back" type="Button" parent="Overlay/Panel/Credits"]
+offset_left = 345.0
+offset_top = 10.0
+offset_right = 405.0
+offset_bottom = 35.0
+mouse_default_cursor_shape = 2
+text = "Back"
+
+[node name="Credit0" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 50.0
+offset_right = 403.0
+offset_bottom = 68.0
+mouse_filter = 2
+text = "Resource icons - Game-icons.net (CC BY 3.0)"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Credit1" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 72.0
+offset_right = 403.0
+offset_bottom = 90.0
+mouse_filter = 2
+text = "Lorc, Delapouite and Guard13007"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Credit2" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 94.0
+offset_right = 403.0
+offset_bottom = 112.0
+mouse_filter = 2
+text = "Adapted for Magnetic Harbor"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Credit3" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 116.0
+offset_right = 403.0
+offset_bottom = 134.0
+mouse_filter = 2
+text = "https://game-icons.net"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Credit4" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 138.0
+offset_right = 403.0
+offset_bottom = 156.0
+mouse_filter = 2
+text = "https://creativecommons.org/licenses/by/3.0/"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Credit5" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 160.0
+offset_right = 403.0
+offset_bottom = 178.0
+mouse_filter = 2
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Credit6" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 182.0
+offset_right = 403.0
+offset_bottom = 200.0
+mouse_filter = 2
+text = "Phosphor Icons - MIT"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Credit7" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 204.0
+offset_right = 403.0
+offset_bottom = 222.0
+mouse_filter = 2
+text = "UI sounds: Kenney - CC0"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Credit8" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 226.0
+offset_right = 403.0
+offset_bottom = 244.0
+mouse_filter = 2
+text = "Music: Eyes of the Ocean (loop)"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Credit9" type="Label" parent="Overlay/Panel/Credits"]
+offset_left = 18.0
+offset_top = 248.0
+offset_right = 403.0
+offset_bottom = 266.0
+mouse_filter = 2
+text = "Tsorthan Grove, OpenGameArt - CC0"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.65882, 0.74902, 0.75686, 1)
+theme_override_font_sizes/font_size = 13

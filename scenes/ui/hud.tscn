@@ -1,0 +1,232 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/harbor_hud.gd" id="Hud"]
+[ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="Coin"]
+[ext_resource type="Texture2D" path="res://assets/ui/inventory.svg" id="Bag"]
+[ext_resource type="Texture2D" path="res://assets/ui/timer.svg" id="Timer"]
+[ext_resource type="Theme" path="res://scenes/ui/dock_theme.tres" id="Theme"]
+
+[sub_resource type="StyleBoxFlat" id="Chip"]
+bg_color = Color(0.105, 0.205, 0.25, 0.78)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="Scrim"]
+bg_color = Color(0.085, 0.17, 0.22, 0.33)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="MeterFill"]
+bg_color = Color(0.75, 0.8, 0.66, 0.7)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_left = 1
+corner_radius_bottom_right = 1
+
+[node name="HUD" type="Control"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+texture_filter = 2
+theme = ExtResource("Theme")
+script = ExtResource("Hud")
+
+[node name="Dock" type="Control" parent="."]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="Coin" type="TextureRect" parent="Dock"]
+offset_left = 10.0
+offset_top = 13.0
+offset_right = 25.0
+offset_bottom = 28.0
+mouse_filter = 2
+pivot_offset = Vector2(7.5, 7.5)
+texture = ExtResource("Coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Wallet" type="Label" parent="Dock"]
+offset_left = 27.0
+offset_top = 10.0
+offset_right = 73.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.20784, 0.29020, 0.31373, 1)
+theme_override_colors/font_shadow_color = Color(0.96,0.86,0.76,0.37)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+
+[node name="Divider" type="ColorRect" parent="Dock"]
+offset_left = 75.0
+offset_top = 15.0
+offset_right = 76.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.31,0.37,0.36,0.33)
+
+[node name="StockIcon" type="TextureRect" parent="Dock"]
+offset_left = 83.0
+offset_top = 13.0
+offset_right = 98.0
+offset_bottom = 28.0
+mouse_filter = 2
+pivot_offset = Vector2(7.5, 7.5)
+texture = ExtResource("Bag")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Stock" type="Label" parent="Dock"]
+offset_left = 100.0
+offset_top = 10.0
+offset_right = 150.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.20784, 0.29020, 0.31373, 1)
+theme_override_colors/font_shadow_color = Color(0.96,0.86,0.76,0.37)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+
+[node name="CoinGain" type="Label" parent="Dock"]
+offset_left = 27.0
+offset_top = 30.0
+offset_right = 87.0
+offset_bottom = 44.0
+mouse_filter = 2
+text = "+1"
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.38824, 0.29020, 0.16078, 1)
+theme_override_colors/font_shadow_color = Color(0.96,0.86,0.76,0.37)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+
+[node name="StockGain" type="Label" parent="Dock"]
+offset_left = 100.0
+offset_top = 30.0
+offset_right = 160.0
+offset_bottom = 44.0
+mouse_filter = 2
+text = "+1"
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.23137, 0.36078, 0.30980, 1)
+theme_override_colors/font_shadow_color = Color(0.96,0.86,0.76,0.37)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+
+[node name="Cargo" type="Panel" parent="."]
+offset_left = 8.0
+offset_top = 10.0
+offset_right = 54.0
+offset_bottom = 30.0
+mouse_filter = 2
+visible = false
+theme_override_styles/panel = SubResource("Scrim")
+
+[node name="Icon" type="TextureRect" parent="Cargo"]
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 17.0
+offset_bottom = 17.0
+mouse_filter = 2
+pivot_offset = Vector2(7.5, 7.5)
+texture = ExtResource("Bag")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Quantity" type="Label" parent="Cargo"]
+offset_left = 19.0
+offset_top = 0.0
+offset_right = 39.0
+offset_bottom = 20.0
+mouse_filter = 2
+text = "0"
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.89412, 0.90980, 0.84706, 1)
+theme_override_colors/font_shadow_color = Color(0.07,0.14,0.19,0.64)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+
+[node name="PickupGain" type="Label" parent="Cargo"]
+offset_left = 30.0
+offset_top = 0.0
+offset_right = 55.0
+offset_bottom = 14.0
+mouse_filter = 2
+text = "+1"
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.80000, 0.85098, 0.72157, 1)
+theme_override_colors/font_shadow_color = Color(0.07,0.14,0.19,0.64)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+
+[node name="TimerBlock" type="Panel" parent="."]
+offset_left = 571.0
+offset_top = 9.0
+offset_right = 628.0
+offset_bottom = 31.0
+mouse_filter = 2
+visible = false
+theme_override_styles/panel = SubResource("Chip")
+
+[node name="Icon" type="TextureRect" parent="TimerBlock"]
+offset_left = 4.0
+offset_top = 3.0
+offset_right = 19.0
+offset_bottom = 18.0
+mouse_filter = 2
+pivot_offset = Vector2(7.5, 7.5)
+texture = ExtResource("Timer")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Time" type="Label" parent="TimerBlock"]
+offset_left = 20.0
+offset_top = 0.0
+offset_right = 53.0
+offset_bottom = 19.0
+mouse_filter = 2
+text = "6 s"
+vertical_alignment = 1
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.89412, 0.90980, 0.84706, 1)
+theme_override_colors/font_shadow_color = Color(0.07,0.14,0.19,0.64)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+
+[node name="Meter" type="ProgressBar" parent="TimerBlock"]
+offset_left = 22.0
+offset_top = 17.0
+offset_right = 51.0
+offset_bottom = 19.0
+mouse_filter = 2
+theme_override_styles/fill = SubResource("MeterFill")
+max_value = 1.0
+step = 0.01
+value = 1.0
+show_percentage = false

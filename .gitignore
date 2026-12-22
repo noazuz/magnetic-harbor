@@ -1,0 +1,7 @@
+# Godot's local import cache and editor state
+/.godot/
+
+# Local export credentials and platform-generated builds
+/export_credentials.cfg
+/android/build/
+/builds/

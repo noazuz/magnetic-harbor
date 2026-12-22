@@ -1,0 +1,296 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/harbor_renderer.gd" id="renderer"]
+[ext_resource type="Script" path="res://scripts/surface_view.gd" id="shore"]
+[ext_resource type="Texture2D" path="res://art/scene/морське_дно.png" id="морське_дно"]
+[ext_resource type="Texture2D" path="res://art/scene/небо.png" id="небо"]
+[ext_resource type="Texture2D" path="res://art/scene/берег.png" id="берег"]
+[ext_resource type="Texture2D" path="res://art/scene/пірс.png" id="пірс"]
+[ext_resource type="Texture2D" path="res://art/scene/предмети.png" id="предмети"]
+
+[node name="Бухта" type="Node2D"]
+script = ExtResource("renderer")
+texture_filter = 1
+
+[node name="МорськеДно" type="Sprite2D" parent="."]
+centered = false
+texture = ExtResource("морське_дно")
+
+[node name="ВодоростіТаБульбашки" type="Sprite2D" parent="."]
+centered = false
+
+[node name="Зграї" type="Node2D" parent="."]
+
+[node name="НадВодою" type="Node2D" parent="."]
+script = ExtResource("shore")
+
+[node name="Небо" type="Sprite2D" parent="НадВодою"]
+centered = false
+texture = ExtResource("небо")
+
+[node name="Погода" type="Sprite2D" parent="НадВодою"]
+centered = false
+
+[node name="Берег" type="Sprite2D" parent="НадВодою"]
+centered = false
+texture = ExtResource("берег")
+
+[node name="РухНаБерезі" type="Sprite2D" parent="НадВодою"]
+centered = false
+
+[node name="Причал" type="Sprite2D" parent="НадВодою"]
+centered = false
+texture = ExtResource("пірс")
+
+[node name="Блок" type="Marker2D" parent="НадВодою/Причал"]
+position = Vector2(143, 64)
+
+[node name="СтоянкаМагніту" type="Marker2D" parent="НадВодою/Причал"]
+position = Vector2(143, 81)
+
+[node name="МісцяЗнахідок" type="Node2D" parent="."]
+
+[node name="БризкиТаУлов" type="Sprite2D" parent="."]
+centered = false
+
+[node name="Місце01" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(298,197)
+metadata/_authored_berth_position = Vector2(298,197)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце01"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,0,32,32)
+scale = Vector2(0.75,0.75)
+visible = true
+
+[node name="Місце02" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(194,330)
+metadata/_authored_berth_position = Vector2(194,330)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце02"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(32,64,32,32)
+scale = Vector2(0.75,0.75)
+visible = true
+
+[node name="Місце03" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(436,416)
+metadata/_authored_berth_position = Vector2(436,416)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце03"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(64,96,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце04" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(683,472)
+metadata/_authored_berth_position = Vector2(683,472)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце04"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(96,96,32,32)
+scale = Vector2(0.75,0.75)
+visible = true
+
+[node name="Місце05" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(544,185)
+metadata/_authored_berth_position = Vector2(544,185)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце05"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(128,0,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце06" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(591,471)
+metadata/_authored_berth_position = Vector2(591,471)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце06"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(160,96,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце07" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(341,388)
+metadata/_authored_berth_position = Vector2(341,388)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце07"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(64,64,32,32)
+scale = Vector2(0.75,0.75)
+visible = true
+
+[node name="Місце08" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(481,248)
+metadata/_authored_berth_position = Vector2(481,248)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце08"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце09" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(641,456)
+metadata/_authored_berth_position = Vector2(641,456)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце09"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(32,96,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце10" type="Marker2D" parent="МісцяЗнахідок"]
+position = Vector2(235,210)
+metadata/_authored_berth_position = Vector2(235,210)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце10"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(128,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = true
+
+[node name="Зграя1" type="Node2D" parent="Зграї"]
+
+[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя1"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(100,160)
+
+[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя1"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(112,160)
+
+[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя1"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(124,160)
+
+[node name="Зграя2" type="Node2D" parent="Зграї"]
+
+[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя2"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,180,20,12)
+position = Vector2(210,190)
+
+[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя2"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,180,20,12)
+position = Vector2(222,190)
+
+[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя2"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,180,20,12)
+position = Vector2(234,190)
+
+[node name="Риба4" type="Sprite2D" parent="Зграї/Зграя2"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,180,20,12)
+position = Vector2(246,190)
+
+[node name="Зграя3" type="Node2D" parent="Зграї"]
+
+[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя3"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(320,220)
+
+[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя3"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(332,220)
+
+[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя3"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(344,220)
+
+[node name="Зграя4" type="Node2D" parent="Зграї"]
+
+[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя4"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(430,250)
+
+[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя4"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(442,250)
+
+[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя4"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(454,250)
+
+[node name="Зграя5" type="Node2D" parent="Зграї"]
+
+[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя5"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,180,20,12)
+position = Vector2(540,280)
+
+[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя5"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,180,20,12)
+position = Vector2(552,280)
+
+[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя5"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,180,20,12)
+position = Vector2(564,280)
+
+[node name="Риба4" type="Sprite2D" parent="Зграї/Зграя5"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,180,20,12)
+position = Vector2(576,280)
+
+[node name="Зграя6" type="Node2D" parent="Зграї"]
+
+[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя6"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(650,310)
+
+[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя6"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(662,310)
+
+[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя6"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,196,12,7)
+position = Vector2(674,310)
