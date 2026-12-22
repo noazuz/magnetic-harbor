@@ -1,7 +1,7 @@
-# Magnetic Harbor · Магнітна гавань
+# Magnetic Harbor
 
-Одиночна 2D-інкременталка в піксельному стилі. Закидай магніт із пірса, витягуй знахідки, збирай довші ланцюги металу й автоматизуй пошук за допомогою лебідок і човнів.
+A single-player incremental game with 2D pixel art. Cast a magnet from the pier, pull up lost objects, and link pieces of scrap into longer chains. Put winches and boats to work to automate the search.
 
-Наприкінці сезону здавай улов і витрачай репутацію на постійні навички. Дерево покращень дає спеціалізуватися на рідкісних знахідках, великих уловах або автоматизації флоту.
+At the end of each season, turn in your haul and spend reputation on permanent upgrades. The skill tree lets you specialize in rare finds, bigger hauls, or fleet automation.
 
-Мета першого проходження — приблизно три години до підйому затонулого маяка. Заплановані досягнення Steam.
+The target for a first playthrough is about three hours, ending with the recovery of a sunken lighthouse. The initial version will be in English. Steam achievements are planned.
