@@ -1,0 +1,2 @@
+# Tidebook pictograms
+The active system glyphs in this edition are original 48-unit ink drawings for Magnetic Harbor: a compass token, windlass, marine chronometer, gaff sail, sailcloth ditty bag, chandler’s stall, scrap in a knotted net, a deck log and scallop shell. The three small HUD instrument mounts are original artwork. Avoid mixing incompatible contemporary symbols into these families. Keep all third-party notices in distributions: some earlier art and tests or other assets may still reference those licensed works.

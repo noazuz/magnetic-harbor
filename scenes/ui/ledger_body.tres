@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/ui/fonts/alegreya/Alegreya-Variable.ttf" id="Alegreya"]
+
+[resource]
+base_font = ExtResource("Alegreya")
+variation_opentype = {"wght": 500.0}
+opentype_features = {"lnum": 1, "tnum": 1}

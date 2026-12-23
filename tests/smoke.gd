@@ -64,7 +64,7 @@ func new_game()->void:
 	game.set_process(false)
 	# Full-outfit fixture preserves deep-seabed/camera/ten-spot coverage. Fresh paid progression is exercised by shop_flow.gd.
 	for upgrade in ["line", "time", "speed"]:
-		game.ledger.upgrades[upgrade] = game.rules.cap(upgrade)
+		game.ledger.upgrades[upgrade] = {"line":8, "time":8, "speed":7}[upgrade] # Historic outfit fixture keeps deep-map regression coverage
 	game._sync_outfit()
 func run_same_x(input_key:Key,dy:float)->Dictionary:
 	new_game()
@@ -97,10 +97,10 @@ func _run()->void:
 	game._step(3.3);game._draw_frame()
 	expect(before.get_region(region).get_data()!=game.renderer.frame.get_region(region).get_data(),"Sea and fish continue animating")
 	expect(before.get_region(Rect2i(13,49,14,6)).get_data()==game.renderer.frame.get_region(Rect2i(13,49,14,6)).get_data(),"Clouds cannot paint over cabin roof")
-	click(game._screen_point(Vector2(300,219)))
+	click(game._screen_point(Vector2(300,game._bed(300)+4)))
 	click(game._screen_point(Vector2(90,92)))
 	click(game._screen_point(Vector2(395,61)))
-	expect(game.mode==game.SURFACE_AIM,"Deep water, pier, sky reject casts")
+	expect(game.mode==game.SURFACE_AIM,"Sediment, pier and sky reject casts")
 	tap(KEY_I)
 	expect(game.inventory_ui.is_open,"I opens the dock inventory")
 	click(game._screen_point(Vector2(210,92)))
@@ -120,7 +120,8 @@ func _run()->void:
 	expect(not game.inventory_ui.is_open,"No cargo sale mid-dive")
 	var base:=run_same_x(KEY_NONE,0)
 	expect(base.end.y>base.start.y+25 and base.speed>0 and base.speed<base.cruise,"Hands-off sink eases into steady descent")
-	for vertical in [KEY_W,KEY_S,KEY_UP,KEY_DOWN]:
+	# S deliberate boost has its own focused sink_boost.gd fixture.
+	for vertical in [KEY_W,KEY_UP,KEY_DOWN]:
 		var trial:=run_same_x(vertical,0)
 		expect(trial.end.distance_to(base.end)<.002,"Vertical input cannot change trajectory: "+str(vertical))
 	for offset in [-45.0,110.0]:
@@ -213,7 +214,7 @@ func _run()->void:
 	until(game.SURFACE_AIM)
 	for id in game.sfx.IDS:
 		var voice:AudioStreamPlayer=game.sfx.voices[id]
-		expect(voice.stream!=null and voice.stream.get_length()>.015 and not voice.stream.get("loop") and (game.sfx.fired[id]>0 if id not in ["purchase","shop_open"] else game.sfx.fired[id]==0),"Real event-only one-shot "+id)
+		expect(voice.stream!=null and voice.stream.get_length()>.015 and not voice.stream.get("loop") and (game.sfx.fired[id]>0 if id not in ["purchase","shop_open","save_open","save_done","load_done","new_done","delete_done"] else game.sfx.fired[id]==0),"Real event-only one-shot "+id)
 	tap(KEY_M);game.sfx.cue("pickup")
 	expect(game.sfx.muted and not game.sfx.voices.pickup.playing,"M mutes game only")
 	tap(KEY_M);game.sfx.cue("pickup")

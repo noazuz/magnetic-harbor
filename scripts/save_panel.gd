@@ -1,0 +1,209 @@
+extends "res://scripts/dock_panel.gd"
+## Scene-owned local save slot UI. All validation and file changes live in game/ledger,
+## not this panel. Only explicit affirmative confirmation can run destructive actions.
+const SLOT_COUNT := 3
+const ACTIONS := ["save", "load", "new", "delete"]
+const DAMAGE_STATES := ["damaged", "corrupt", "future", "invalid"]
+const CLOSED_STATES := ["empty", "missing"]
+var slot_buttons: Array[Dictionary] = []
+var slot_names: Array[Label] = []
+var slot_summaries: Array[Label] = []
+var slot_states: Array[Label] = []
+var slot_data: Array = []
+var confirm_open := false
+var confirm_layer: Panel
+var confirm_title: Label
+var confirm_body: Label
+var confirm_cancel: Button
+var confirm_proceed: Button
+var pending_action := ""
+var pending_index := -1
+var pending_revision := ""
+var pending_focus: Button
+var receipt := ""
+
+func available() -> bool:
+	return game.title_menu.visible and game.title_menu.resuming
+
+func _open_cue() -> String:
+	return "save_open"
+
+func _bind_rows() -> void:
+	for index in range(SLOT_COUNT):
+		var row := panel.get_node("Slot%d" % index)
+		slot_names.append(row.get_node("Title"))
+		slot_summaries.append(row.get_node("Summary"))
+		slot_states.append(row.get_node("State"))
+		var buttons := {}
+		for action in ACTIONS:
+			var button: Button = row.get_node(action.capitalize())
+			button.pressed.connect(_request.bind(action, index))
+			buttons[action] = button
+			row_buttons.append(button)
+		slot_buttons.append(buttons)
+	confirm_layer = panel.get_node("Confirm")
+	confirm_title = confirm_layer.get_node("Title")
+	confirm_body = confirm_layer.get_node("Body")
+	confirm_cancel = confirm_layer.get_node("Cancel")
+	confirm_proceed = confirm_layer.get_node("Proceed")
+	confirm_cancel.button_down.connect(_press_visual.bind(confirm_cancel))
+	confirm_proceed.button_down.connect(_press_visual.bind(confirm_proceed))
+	confirm_cancel.pressed.connect(close_confirmation)
+	confirm_proceed.pressed.connect(_confirm)
+
+func set_open(value: bool, audible: bool = true) -> void:
+	if not value:
+		close_confirmation()
+	elif not is_open:
+		receipt = ""
+	super.set_open(value, audible)
+
+func refresh() -> void:
+	var accessible := _refresh_shell()
+	open_button.hide()
+	if not accessible:
+		close_confirmation()
+		return
+	slot_data = game.slot_rows()
+	for index in range(SLOT_COUNT):
+		_refresh_slot(index)
+	var failure: String = str(game.get("slot_error"))
+	var note := receipt
+	if not failure.is_empty() and failure != "<null>":
+		note = failure
+		feedback_label.add_theme_color_override("font_color", SAVE_WARNING_COLOR)
+	else:
+		feedback_label.add_theme_color_override("font_color", MUTED_COLOR)
+	feedback_label.text = note
+
+func _row(index: int) -> Dictionary:
+	for row in slot_data:
+		if row is Dictionary and int(row.get("index", -1)) == index:
+			return row
+	return {"index": index, "state": "empty", "active": false}
+
+func _state(row: Dictionary) -> String:
+	return str(row.get("state", row.get("status", "empty"))).to_lower()
+
+func _is_empty(row: Dictionary) -> bool:
+	return _state(row) in CLOSED_STATES
+
+func _is_damaged(row: Dictionary) -> bool:
+	return _state(row) in DAMAGE_STATES
+
+func _is_active(row: Dictionary) -> bool:
+	return bool(row.get("active", false)) or _state(row) == "active"
+
+func _refresh_slot(index: int) -> void:
+	var row := _row(index)
+	var active := _is_active(row)
+	var empty := _is_empty(row)
+	var damaged := _is_damaged(row)
+	var title := str(row.get("label", "Slot %d" % (index + 1)))
+	slot_names[index].text = title
+	if damaged:
+		slot_states[index].text = "DAMAGED"
+		slot_states[index].add_theme_color_override("font_color", SAVE_WARNING_COLOR)
+		slot_summaries[index].text = "Protected from overwrite"
+	elif empty:
+		slot_states[index].text = "ACTIVE" if active else "EMPTY"
+		slot_states[index].add_theme_color_override("font_color", GOLD_COLOR if active else DIM_COLOR)
+		slot_summaries[index].text = "Not saved yet" if active else "No voyage saved"
+	else:
+		slot_states[index].text = "ACTIVE" if active else "SAVED"
+		slot_states[index].add_theme_color_override("font_color", GOLD_COLOR if active else TEXT_COLOR)
+		var coins: int = int(row.get("coins", 0))
+		var items: int = int(row.get("stock", 0))
+		slot_summaries[index].text = "%d coins / %d %s" % [coins, items, "item" if items == 1 else "items"]
+	var buttons := slot_buttons[index]
+	buttons.save.disabled = damaged
+	buttons.load.disabled = empty or damaged or active
+	buttons.new.disabled = not empty
+	buttons.delete.disabled = empty
+
+func _request(action: String, index: int) -> void:
+	if not is_open or confirm_open or not available():
+		return
+	if index < 0 or index >= SLOT_COUNT:
+		return
+	var button: Button = slot_buttons[index][action]
+	if button.disabled:
+		return
+	var row := _row(index)
+	# Creating a voyage and switching a voyage can discard unsaved session
+	# progress, while deletion and replacing an existing file always require consent.
+	var asks := action in ["new", "load", "delete"] or (action == "save" and not _is_empty(row))
+	if asks:
+		_open_confirmation(action, index, button)
+	else:
+		_execute(action, index, false, str(row.get("revision", "")))
+
+func _open_confirmation(action: String, index: int, button: Button) -> void:
+	pending_action = action
+	pending_index = index
+	pending_revision = str(_row(index).get("revision", ""))
+	pending_focus = button
+	confirm_open = true
+	_set_panel_focus(false)
+	confirm_title.text = "%s Slot %d?" % [action.capitalize(), index + 1]
+	match action:
+		"save":
+			confirm_body.text = "Replace the voyage saved in this slot with your current progress? This overwrites its previous checkpoint."
+			confirm_proceed.text = "Overwrite"
+		"load":
+			confirm_body.text = "Leave this voyage and load the chosen save? Changes not saved to a slot may be lost."
+			confirm_proceed.text = "Load"
+		"new":
+			confirm_body.text = "Start a new voyage using this empty slot? Your current voyage will no longer be active."
+			confirm_proceed.text = "Start new"
+		"delete":
+			confirm_body.text = "Permanently delete this slot and its save data? This cannot be undone in the game."
+			confirm_proceed.text = "Delete"
+	confirm_layer.show()
+	confirm_layer.modulate.a = 0.45
+	var reveal := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	reveal.tween_property(confirm_layer,"modulate:a",1.0,0.16)
+	confirm_cancel.grab_focus()
+
+func close_confirmation() -> void:
+	if not confirm_open:
+		return
+	confirm_open = false
+	pending_action = ""
+	pending_index = -1
+	pending_revision = ""
+	confirm_layer.hide()
+	confirm_layer.modulate.a = 1.0
+	_set_panel_focus(true)
+	if is_open and is_instance_valid(pending_focus):
+		if not pending_focus.disabled:
+			pending_focus.grab_focus()
+		else:
+			close_button.grab_focus()
+	pending_focus = null
+
+func _confirm() -> void:
+	if not confirm_open or not is_open or not available():
+		return
+	var action := pending_action
+	var index := pending_index
+	var revision := pending_revision
+	close_confirmation()
+	_execute(action, index, true, revision)
+
+func _execute(action: String, index: int, confirmed: bool, revision: String) -> void:
+	if game.request_slot(action, index, confirmed, revision):
+		_stamp_visual(slot_buttons[index][action], false)
+		match action:
+			"save": receipt = "Saved to Slot %d." % (index + 1)
+			"load": receipt = "Loaded Slot %d." % (index + 1)
+			"new": receipt = "New voyage in Slot %d." % (index + 1)
+			"delete": receipt = "Deleted Slot %d." % (index + 1)
+		refresh()
+		if is_open:
+			_pulse_label(feedback_label)
+			close_button.grab_focus()
+	else:
+		receipt = ""
+		refresh()
+

@@ -24,3 +24,9 @@ Kenney also published the RPG sounds at https://opengameart.org/content/50-rpg-s
 * **bank**: Successful dock sale: a single quiet coin clatter. Returning with scrap does not play it.
 * **reel**: One short wooden winch creak on starting a safe return.
 * **snap**: Line fails: one dry, small mechanical flick.
+
+## Surface return and cargo deposit
+
+Two additional one-shot voices reuse the licensed originals already shipped; no new audio files or licenses:
+- **water_exit**: rubberduck's splash_01.ogg (water_entry.ogg), higher pitch 1.23 and quiet -17 dB. Plays once when the magnet actually reaches the float and enters RETURNING, including an empty successful emergence.
+- **deposit**: Kenney Vleugels' OGG/handleSmallLeather.ogg (shop_open.ogg), lower pitch 0.80 and quiet -19 dB. A soft bag rustle, once after a positive inventory quantity change at the dock. No cue on an empty return, break, or failed deposit. Sale remains the existing coin-only sound.

@@ -41,7 +41,7 @@ func _run() -> void:
 	dock.position += Vector2(9,-3)
 	start_hook.position += Vector2(8,2)
 	berth.position += Vector2(11,0)
-	check(g.get_node("Бухта/Зграї").get_child_count()==6 and g.get_node("Звуки").get_child_count()==10,"Packed scene already contains editable schools/audio before _ready")
+	check(g.get_node("Бухта/Зграї").get_child_count()==6 and g.get_node("Звуки").get_child_count()==18 and g.get_node_or_null("Звуки/MenuMusic") is AudioStreamPlayer and g.get_node_or_null("Звуки/ВихідЗВоди") is AudioStreamPlayer and g.get_node_or_null("Звуки/УловНаСкладі") is AudioStreamPlayer,"Packed scene already contains editable schools/audio before _ready")
 	root.add_child(g)
 	g.set_process(false)
 	await process_frame

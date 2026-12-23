@@ -30,9 +30,10 @@ func refresh() -> void:
 	if not _refresh_shell():
 		return
 	var total: int = 0
+	var prices = game.sale_prices()
 	for kind in range(row_buttons.size()):
 		var quantity: int = game.ledger.inventory[kind]
-		var price: int = game.tuning.item_prices[kind]
+		var price: int = prices[kind]
 		total += quantity
 		var has_stock := quantity > 0
 		quantity_labels[kind].text = str(quantity)
@@ -42,27 +43,29 @@ func refresh() -> void:
 		icon_views[kind].modulate.a = 1.0 if has_stock else 0.58
 		row_buttons[kind].text = "Sell +%d" % price
 		row_buttons[kind].disabled = not has_stock
-	var proceeds: int = game.ledger.all_sale_value(game.tuning.item_prices)
+	var proceeds: int = game.ledger.all_sale_value(prices)
 	sell_all_button.disabled = proceeds <= 0
 	sell_all_button.text = "Sell all" if proceeds <= 0 else "Sell all +%d" % proceeds
-	var note := "No scrap in stock yet." if total == 0 else "%d %s at dock." % [total, "item" if total == 1 else "items"]
+	var note := "" if total == 0 else "%d %s at dock." % [total, "item" if total == 1 else "items"]
 	_warn_or_note(note)
 	if _storage_warning():
 		feedback_label.text = "Progress not saved."
 
 func _sell(kind: int) -> void:
-	if not is_open or credits_open or game.mode != game.SURFACE_AIM:
+	if not is_open or game.mode != game.SURFACE_AIM:
 		return
 	if game.sell_item(kind):
+		_stamp_visual(row_buttons[kind])
 		refresh()
 		_pulse_label(balance_label)
 		if row_buttons[kind].disabled:
 			close_button.grab_focus()
 
 func _sell_all() -> void:
-	if not is_open or credits_open or game.mode != game.SURFACE_AIM or sell_all_button.disabled:
+	if not is_open or game.mode != game.SURFACE_AIM or sell_all_button.disabled:
 		return
 	if game.sell_all_items():
+		_stamp_visual(sell_all_button)
 		refresh()
 		_pulse_label(balance_label)
 		close_button.grab_focus()

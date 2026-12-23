@@ -6,36 +6,52 @@ const LINE: String = "line"
 const TIME: String = "time"
 const SPEED: String = "speed"
 const SPAWN: String = "spawn"
-const IDS: Array[String] = [LINE, TIME, SPEED, SPAWN]
-const MAX_STORED_LEVEL: int = 10000
+const VALUE: String = "value"
+const CAPACITY: String = "capacity"
+const IDS: Array[String] = [LINE, TIME, SPEED, VALUE, SPAWN, CAPACITY]
+const MAX_VALUE_MULTIPLIER: int = 1000000
+## JSON stores numbers as doubles: preserve exact integers in every save.
+const MAX_STORED_LEVEL: int = 9007199254740991
+## PackedInt32 sale prices × multiplier must remain exact within the wallet.
+const MAX_TOTAL_VALUE_MULTIPLIER: int = 4194304
 const MAX_PRICE: int = 9007199254740991
 # Prevent unreasonable/infinite world-space movement or durations from edited resources.
 const MAX_EFFECTIVE_VALUE: float = 1000000.0
 const MIN_LINE_LENGTH: float = 30.0
 
+@export_group("Одиниці відстані")
+## 0,05 м/пкс: 160 пікселів = 8 м. Відображення не змінює фізику або збереження.
+@export_range(0.005,0.20,0.001,"suffix:м/пкс") var метрів_на_піксель: float = 0.05
+
+func meters(world_distance: float) -> float:
+	return world_distance * метрів_на_піксель
+
+func world_units(distance_m: float) -> float:
+	return distance_m / maxf(метрів_на_піксель, 0.005)
+
 @export_group("Волосінь")
 @export_storage var line_base: float = 160.0
-## Початкова величина (довжина волосіні), одиниця вимірювання: пікселі.
-@export_custom(PROPERTY_HINT_RANGE, "30.0,1000000.0,0.01", PROPERTY_USAGE_EDITOR) var початкове_значення_волосіні: float:
-	get: return line_base
+## Початкова величина (довжина волосіні), одиниця вимірювання: метри.
+@export_custom(PROPERTY_HINT_RANGE, "0.001,100000.0,0.001,or_greater,suffix:м", PROPERTY_USAGE_EDITOR) var початкове_значення_волосіні: float:
+	get: return meters(line_base)
 	set(value):
-		line_base = value
+		line_base = world_units(value)
 		emit_changed()
 
 @export_storage var line_increment: float = 45.0
-## Додаток за кожен рівень покращення (пікселі).
-@export_custom(PROPERTY_HINT_RANGE, "0.01,1000000.0,0.01", PROPERTY_USAGE_EDITOR) var приріст_волосіні: float:
-	get: return line_increment
+## Додаток за кожен рівень покращення (метри).
+@export_custom(PROPERTY_HINT_RANGE, "0.001,100000.0,0.001,or_greater,suffix:м", PROPERTY_USAGE_EDITOR) var приріст_волосіні: float:
+	get: return meters(line_increment)
 	set(value):
-		line_increment = value
+		line_increment = world_units(value)
 		emit_changed()
 
-@export_storage var line_cap: int = 8
+@export_storage var line_cap: int = 3
 ## Максимальна кількість рівнів покращення; нуль вимикає покупки.
-@export_custom(PROPERTY_HINT_RANGE, "0,10000,1", PROPERTY_USAGE_EDITOR) var максимальний_рівень_волосіні: int:
-	get: return line_cap
+@export_custom(PROPERTY_HINT_RANGE, "0,10,1,or_greater", PROPERTY_USAGE_EDITOR) var максимальний_рівень_волосіні: int:
+	get: return clampi(line_cap, 0, MAX_STORED_LEVEL)
 	set(value):
-		line_cap = value
+		line_cap = clampi(value, 0, MAX_STORED_LEVEL)
 		emit_changed()
 
 @export_storage var line_first_price: int = 2
@@ -72,12 +88,12 @@ const MIN_LINE_LENGTH: float = 30.0
 		time_increment = value
 		emit_changed()
 
-@export_storage var time_cap: int = 8
+@export_storage var time_cap: int = 3
 ## Максимальна кількість рівнів покращення; нуль вимикає покупки.
-@export_custom(PROPERTY_HINT_RANGE, "0,10000,1", PROPERTY_USAGE_EDITOR) var максимальний_рівень_часу: int:
-	get: return time_cap
+@export_custom(PROPERTY_HINT_RANGE, "0,10,1,or_greater", PROPERTY_USAGE_EDITOR) var максимальний_рівень_часу: int:
+	get: return clampi(time_cap, 0, MAX_STORED_LEVEL)
 	set(value):
-		time_cap = value
+		time_cap = clampi(value, 0, MAX_STORED_LEVEL)
 		emit_changed()
 
 @export_storage var time_first_price: int = 2
@@ -99,27 +115,27 @@ const MIN_LINE_LENGTH: float = 30.0
 
 @export_group("Горизонтальна швидкість")
 @export_storage var speed_base: float = 86.0
-## Початкова величина (горизонтальна швидкість), одиниця вимірювання: пікселів за секунду.
-@export_custom(PROPERTY_HINT_RANGE, "0.01,1000000.0,0.01", PROPERTY_USAGE_EDITOR) var початкове_значення_швидкості: float:
-	get: return speed_base
+## Початкова величина (горизонтальна швидкість), одиниця вимірювання: метрів за секунду.
+@export_custom(PROPERTY_HINT_RANGE, "0.001,100000.0,0.001,or_greater,suffix:м/с", PROPERTY_USAGE_EDITOR) var початкове_значення_швидкості: float:
+	get: return meters(speed_base)
 	set(value):
-		speed_base = value
+		speed_base = world_units(value)
 		emit_changed()
 
 @export_storage var speed_increment: float = 12.0
-## Додаток за кожен рівень покращення (пікселів за секунду).
-@export_custom(PROPERTY_HINT_RANGE, "0.01,1000000.0,0.01", PROPERTY_USAGE_EDITOR) var приріст_швидкості: float:
-	get: return speed_increment
+## Додаток за кожен рівень покращення (метрів за секунду).
+@export_custom(PROPERTY_HINT_RANGE, "0.001,100000.0,0.001,or_greater,suffix:м/с", PROPERTY_USAGE_EDITOR) var приріст_швидкості: float:
+	get: return meters(speed_increment)
 	set(value):
-		speed_increment = value
+		speed_increment = world_units(value)
 		emit_changed()
 
-@export_storage var speed_cap: int = 7
+@export_storage var speed_cap: int = 3
 ## Максимальна кількість рівнів покращення; нуль вимикає покупки.
-@export_custom(PROPERTY_HINT_RANGE, "0,10000,1", PROPERTY_USAGE_EDITOR) var максимальний_рівень_швидкості: int:
-	get: return speed_cap
+@export_custom(PROPERTY_HINT_RANGE, "0,10,1,or_greater", PROPERTY_USAGE_EDITOR) var максимальний_рівень_швидкості: int:
+	get: return clampi(speed_cap, 0, MAX_STORED_LEVEL)
 	set(value):
-		speed_cap = value
+		speed_cap = clampi(value, 0, MAX_STORED_LEVEL)
 		emit_changed()
 
 @export_storage var speed_first_price: int = 2
@@ -139,6 +155,31 @@ const MIN_LINE_LENGTH: float = 30.0
 		emit_changed()
 
 
+@export_group("Вартість знахідок")
+@export_storage var value_multiplier: int = 2
+## Цілі числа: множник ціни кожної непроданої знахідки після покращення.
+@export_custom(PROPERTY_HINT_RANGE, "2,1000000,1", PROPERTY_USAGE_EDITOR) var множник_ціни_знахідок: int:
+	get: return value_multiplier
+	set(value):
+		value_multiplier = value
+		emit_changed()
+
+@export_storage var value_first_price: int = 20
+## Ціна кожного рівня покращення вартості знахідок, у монетах.
+@export_custom(PROPERTY_HINT_RANGE, "1,1000000,1,or_greater", PROPERTY_USAGE_EDITOR) var ціна_покращення_вартості: int:
+	get: return value_first_price
+	set(value):
+		value_first_price = value
+		emit_changed()
+
+@export_storage var value_cap: int = 1
+## Один рівень; нуль вимикає купівлю.
+@export_custom(PROPERTY_HINT_RANGE, "0,10,1,or_greater", PROPERTY_USAGE_EDITOR) var максимальний_рівень_вартості: int:
+	get: return clampi(value_cap, 0, MAX_STORED_LEVEL)
+	set(value):
+		value_cap = clampi(value, 0, MAX_STORED_LEVEL)
+		emit_changed()
+
 @export_group("Відновлення знахідок")
 @export_storage var spawn_base: float = 1.0
 ## Початкова величина (множник появи знахідок), одиниця вимірювання: множник.
@@ -156,12 +197,12 @@ const MIN_LINE_LENGTH: float = 30.0
 		spawn_multiplier = value
 		emit_changed()
 
-@export_storage var spawn_cap: int = 6
+@export_storage var spawn_cap: int = 1
 ## Максимальна кількість рівнів покращення; нуль вимикає покупки.
-@export_custom(PROPERTY_HINT_RANGE, "0,10000,1", PROPERTY_USAGE_EDITOR) var максимальний_рівень_появи: int:
-	get: return spawn_cap
+@export_custom(PROPERTY_HINT_RANGE, "0,10,1,or_greater", PROPERTY_USAGE_EDITOR) var максимальний_рівень_появи: int:
+	get: return clampi(spawn_cap, 0, MAX_STORED_LEVEL)
 	set(value):
-		spawn_cap = value
+		spawn_cap = clampi(value, 0, MAX_STORED_LEVEL)
 		emit_changed()
 
 @export_storage var spawn_first_price: int = 50
@@ -181,15 +222,59 @@ const MIN_LINE_LENGTH: float = 30.0
 		emit_changed()
 
 
+@export_group("Місткість магніта")
+@export_storage var capacity_base: int = 1
+## Скільки предметів можна нести до першого покращення.
+@export_custom(PROPERTY_HINT_RANGE, "1,100,1,or_greater", PROPERTY_USAGE_EDITOR) var початкова_місткість: int:
+	get: return capacity_base
+	set(value):
+		capacity_base = value
+		emit_changed()
+
+@export_storage var capacity_increment: int = 1
+## Додаткові місця для кожного придбаного рівня.
+@export_custom(PROPERTY_HINT_RANGE, "1,100,1,or_greater", PROPERTY_USAGE_EDITOR) var приріст_місткості: int:
+	get: return capacity_increment
+	set(value):
+		capacity_increment = value
+		emit_changed()
+
+@export_storage var capacity_cap: int = 6
+## Кількість доступних покращень, незалежно від початкової місткості.
+@export_custom(PROPERTY_HINT_RANGE, "0,10,1,or_greater", PROPERTY_USAGE_EDITOR) var максимальний_рівень_місткості: int:
+	get: return clampi(capacity_cap, 0, MAX_STORED_LEVEL)
+	set(value):
+		capacity_cap = clampi(value, 0, MAX_STORED_LEVEL)
+		emit_changed()
+
+@export_storage var capacity_first_price: int = 5
+## Вартість придбання першого рівня за монети.
+@export_custom(PROPERTY_HINT_RANGE, "1,1000000,1,or_greater", PROPERTY_USAGE_EDITOR) var ціна_місткості: int:
+	get: return capacity_first_price
+	set(value):
+		capacity_first_price = value
+		emit_changed()
+
+@export_storage var capacity_price_growth: float = 1.89
+## Множник вартості наступного рівня.
+@export_custom(PROPERTY_HINT_RANGE, "1.0,10.0,0.01,or_greater", PROPERTY_USAGE_EDITOR) var множник_зростання_ціни_місткості: float:
+	get: return capacity_price_growth
+	set(value):
+		capacity_price_growth = value
+		emit_changed()
+
 ## Editor ranges are hints, not a security boundary: .tres can be edited manually.
 ## The game calls this before use and falls back to the script defaults on failure.
 func valid() -> bool:
 	return (
-		_valid_group(line_base, line_increment, line_cap, line_first_price, line_price_growth)
+		is_finite(метрів_на_піксель) and метрів_на_піксель >= 0.005 and метрів_на_піксель <= 0.20
+		and _valid_group(line_base, line_increment, line_cap, line_first_price, line_price_growth)
 		and line_base >= MIN_LINE_LENGTH
 		and _valid_group(time_base, time_increment, time_cap, time_first_price, time_price_growth)
 		and _valid_group(speed_base, speed_increment, speed_cap, speed_first_price, speed_price_growth)
 		and _valid_spawn_group()
+		and _valid_value_group()
+		and _valid_group(capacity_base, capacity_increment, capacity_cap, capacity_first_price, capacity_price_growth)
 	)
 
 func _valid_group(start: float, increment: float, max_level: int, first_price: int, growth: float) -> bool:
@@ -197,10 +282,10 @@ func _valid_group(start: float, increment: float, max_level: int, first_price: i
 		return false
 	if not _valid_price_curve(max_level, first_price, growth):
 		return false
-	var maximum_effect := start + increment * max_level
-	if not is_finite(maximum_effect) or maximum_effect > MAX_EFFECTIVE_VALUE:
-		return false
-	return true
+	return start <= MAX_EFFECTIVE_VALUE and increment <= MAX_EFFECTIVE_VALUE
+
+func _valid_value_group() -> bool:
+	return value_multiplier >= 2 and value_multiplier <= MAX_VALUE_MULTIPLIER and _valid_price_curve(value_cap, value_first_price, 1.0)
 
 func _valid_spawn_group() -> bool:
 	if not is_finite(spawn_base) or spawn_base <= 0.0:
@@ -209,31 +294,40 @@ func _valid_spawn_group() -> bool:
 		return false
 	if not _valid_price_curve(spawn_cap, spawn_first_price, spawn_price_growth):
 		return false
-	var max_rate := spawn_base * pow(spawn_multiplier, spawn_cap)
-	return is_finite(max_rate) and max_rate <= MAX_EFFECTIVE_VALUE
+	return spawn_base <= MAX_EFFECTIVE_VALUE
 
 func _valid_price_curve(max_level: int, first_price: int, growth: float) -> bool:
 	if max_level < 0 or max_level > MAX_STORED_LEVEL:
 		return false
 	if first_price <= 0 or first_price > MAX_PRICE or not is_finite(growth) or growth < 1.0:
 		return false
-	# Buying the last level (max_level - 1) must still fit the integer wallet.
-	var maximum_cost := float(first_price) * pow(growth, maxi(0, max_level - 1))
-	return is_finite(maximum_cost) and maximum_cost <= float(MAX_PRICE)
+	## A large editable cap is legal even if a later price cannot be represented.
+	return true
 
 func cap(id: String) -> int:
 	match id:
 		LINE: return clampi(line_cap, 0, MAX_STORED_LEVEL)
 		TIME: return clampi(time_cap, 0, MAX_STORED_LEVEL)
 		SPEED: return clampi(speed_cap, 0, MAX_STORED_LEVEL)
+		CAPACITY: return clampi(capacity_cap, 0, MAX_STORED_LEVEL)
+		VALUE: return clampi(value_cap, 0, MAX_STORED_LEVEL)
 		SPAWN: return clampi(spawn_cap, 0, MAX_STORED_LEVEL)
 	return 0
 
+## A lower purchase ceiling must not erase previously earned effects.
+## Saved historical levels are trusted within the ledger's numerical safety bounds.
 func effective(id: String, level: int) -> float:
+	var owned_level := clampi(level, 0, MAX_STORED_LEVEL)
+	if id == VALUE:
+		# Each owned level multiplies the original unit price; the historical
+		# single purchased level still gives the exact same effect.
+		var factor := float(clampi(value_multiplier, 2, MAX_VALUE_MULTIPLIER))
+		var combined := pow(factor, owned_level)
+		return minf(combined, float(MAX_TOTAL_VALUE_MULTIPLIER)) if is_finite(combined) else float(MAX_TOTAL_VALUE_MULTIPLIER)
 	if id == SPAWN:
 		# A multiplicative rate, not an additive delay. Higher is faster.
-		var multiplier := spawn_base * pow(spawn_multiplier, clampi(level, 0, cap(id)))
-		return multiplier if is_finite(multiplier) and multiplier > 0.0 else 0.0
+		var multiplier := spawn_base * pow(spawn_multiplier, owned_level)
+		return MAX_EFFECTIVE_VALUE if not is_finite(multiplier) else clampf(multiplier, 0.0, MAX_EFFECTIVE_VALUE)
 	var start: float
 	var increment: float
 	match id:
@@ -246,16 +340,30 @@ func effective(id: String, level: int) -> float:
 		SPEED:
 			start = speed_base
 			increment = speed_increment
+		CAPACITY:
+			start = float(capacity_base)
+			increment = float(capacity_increment)
 		_: return 0.0
 	# Misconfigured editable parameters cannot create non-finite or negative movement.
 	if not is_finite(start) or not is_finite(increment):
 		return 0.0
-	var value := maxf(0.0, start) + clampi(level, 0, cap(id)) * maxf(0.0, increment)
-	return value if is_finite(value) else 0.0
+	var value := maxf(0.0, start) + owned_level * maxf(0.0, increment)
+	return minf(value, MAX_EFFECTIVE_VALUE) if value >= 0.0 else 0.0
 
 func price(id: String, level: int) -> int:
 	if not id in IDS or level < 0 or level >= cap(id):
 		return 0
+	# A zero quote is an unbuyable numerical limit, never a free upgrade.
+	# Do not debit the wallet after effect saturation.
+	if effective(id, level + 1) <= effective(id, level):
+		return 0
+	if id == VALUE:
+		# Never charge for a partly saturated multiplier. Every purchasable
+		# level must retain its full configured multiplication.
+		var next_multiplier := pow(float(clampi(value_multiplier, 2, MAX_VALUE_MULTIPLIER)), level + 1)
+		if not is_finite(next_multiplier) or next_multiplier > float(MAX_TOTAL_VALUE_MULTIPLIER):
+			return 0
+		return value_first_price if value_first_price > 0 and value_first_price <= MAX_PRICE else 0
 	var first_price: int
 	var growth: float
 	match id:
@@ -268,13 +376,17 @@ func price(id: String, level: int) -> int:
 		SPEED:
 			first_price = speed_first_price
 			growth = speed_price_growth
+		CAPACITY:
+			first_price = capacity_first_price
+			growth = capacity_price_growth
 		SPAWN:
 			first_price = spawn_first_price
 			growth = spawn_price_growth
 	if first_price <= 0 or first_price > MAX_PRICE or not is_finite(growth) or growth < 1.0:
 		return 0
 	var cost := float(first_price) * pow(growth, level)
-	# Return a valid bounded price even if a very large custom cap overflows pow().
-	if not is_finite(cost) or cost >= float(MAX_PRICE):
-		return MAX_PRICE
+	# Never turn an overflowed geometric quote into a purchasable MAX_PRICE
+	# offer: if the exact wallet cannot represent it, reject the transaction.
+	if not is_finite(cost) or cost > float(MAX_PRICE):
+		return 0
 	return ceili(cost)

@@ -1,0 +1,257 @@
+Tidebook edition: the active UI instruments, salvage illustrations and decorative panels are original artwork for Magnetic Harbor. Historical icon-source credits, other asset notices and applicable audio licenses are retained below.
+
+Magnetic Harbor — third-party attributions and redistribution notices
+
+Title music
+Gymnopédie No. 1 by Erik Satie, recording by Teknopazzo (CC0 1.0).
+https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg
+https://creativecommons.org/publicdomain/zero/1.0/
+
+MIT License
+
+Copyright (c) 2023 Phosphor Icons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+# Magnetic Harbor - source credits for resource icons
+
+Icons made by Lorc, Delapouite, and Guard13007, from [Game-icons.net](https://game-icons.net), used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Include these credits and license links in distributed builds.
+
+| Output | Original | Artist |
+|---|---|---|
+| rusty_nails.png | [nails](https://game-icons.net/1x1/lorc/nails.html) (pinned [SVG](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/nails.svg)) | Lorc |
+| torn_boot.png | [rubber-boot](https://game-icons.net/1x1/delapouite/rubber-boot.html) (pinned [SVG](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/rubber-boot.svg)) | Delapouite |
+| crushed_can.png | [soda-can](https://game-icons.net/1x1/guard13007/soda-can.html) (pinned [SVG](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/guard13007/soda-can.svg)) | Guard13007 |
+| bent_fork.png | [fork-knife-spoon](https://game-icons.net/1x1/delapouite/fork-knife-spoon.html) (pinned [SVG](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/fork-knife-spoon.svg)) | Delapouite |
+| tangled_wire.png | [wire-coil](https://game-icons.net/1x1/delapouite/wire-coil.html) (pinned [SVG](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/wire-coil.svg)) | Delapouite |
+| bottle_shard.png | [broken-bottle](https://game-icons.net/1x1/lorc/broken-bottle.html) (pinned [SVG](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/broken-bottle.svg)) | Lorc |
+
+Adaptations: the black square backgrounds were removed; originals were rasterized, given a harbor-specific pixel palette, directional shading and worn edges. The fork was isolated from the cutlery set; the can was dented, and the bottle broken down to a fragment. These derivatives are made available under the same CC BY 3.0 license. See GAME-ICONS-NOTICE.txt for repository credits.
+
+The density-upgrade icon spawn.svg is the separate [Phosphor sparkle](https://github.com/phosphor-icons/core/blob/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/duotone/sparkle-duotone.svg), 48px recolor of the original duotone form. Phosphor Icons, MIT; include LICENSE-Phosphor.txt with releases.
+
+
+Icons provided under the Creative Commons 3.0 BY or CC0 if mentioned below.
+
+Each sub-folders in this archive correspond to a different contributor :
+
+- Lorc, http://lorcblog.blogspot.com
+- Delapouite, http://delapouite.com
+- John Colburn, http://ninmunanmu.com
+- Felbrigg, http://blackdogofdoom.blogspot.co.uk
+- John Redman, http://www.uniquedicetowers.com
+- Carl Olsen, https://twitter.com/unstoppableCarl
+- Sbed, http://opengameart.org/content/95-game-icons
+- PriorBlue
+- Willdabeast, http://wjbstories.blogspot.com
+- Viscious Speed, http://viscious-speed.deviantart.com - CC0
+- Lord Berandas, http://berandas.deviantart.com
+- Irongamer, http://ecesisllc.wix.com/home
+- HeavenlyDog, http://www.gnomosygoblins.blogspot.com
+- Lucas
+- Faithtoken, http://fungustoken.deviantart.com
+- Skoll
+- Andy Meneely, http://www.se.rit.edu/~andy/
+- Cathelineau
+- Kier Heyl
+- Aussiesim
+- Sparker, http://citizenparker.com
+- Zeromancer - CC0
+- Rihlsul
+- Quoting
+- Guard13007, https://guard13007.com
+- DarkZaitzev, http://darkzaitzev.deviantart.com
+- SpencerDub
+- GeneralAce135
+- Zajkonur
+- Catsu
+- Starseeker
+- Pepijn Poolman
+- Pierre Leducq
+- Caro Asercion
+- SeregaCthtuf
+
+Please, include a mention "Icons made by {author}" in your derivative work.
+
+If you use them in one of your project, don't hesitate to drop a message to delapouite@gmail.com or ping @GameIcons on twitter.
+
+More info and icons available at https://game-icons.net
+
+
+# Harbor interface sound sources
+
+Kenney Vleugels, [RPG Audio](https://kenney.nl/assets/rpg-audio). The original [author archive](https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip) includes its CC0 1.0 dedication; see KENNEY-NOTICE.txt. The following Vorbis files are unmodified and renamed, and must not loop.
+
+| Game asset | Original | Length | Suggested gain |
+|---|---|---:|---:|
+| shop_open.ogg | OGG/handleSmallLeather.ogg | 0.338 s | -15 dB |
+| inventory_open.ogg | OGG/bookOpen.ogg | 0.154 s | -16 dB |
+| panel_close.ogg | OGG/bookClose.ogg | 0.231 s | -18 dB |
+
+
+
+###############################################################################
+
+	RPG sounds by Kenney Vleugels (www.kenney.nl)
+
+			------------------------------
+
+			        License (CC0)
+	       http://creativecommons.org/publicdomain/zero/1.0/
+
+	You may use these graphics in personal and commercial projects.
+	Credit (Kenney or www.kenney.nl) would be nice but is not mandatory.
+
+###############################################################################
+
+# Magnetic Harbor: sound sources
+
+All five files are original, unmodified Ogg Vorbis one-shots, renamed for gameplay. Do not loop them. Both creators released the packs under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/); commercial game use is allowed.
+
+|Game asset|Original archive member|Author|Length|Suggested player volume|
+|---|---|---|---:|---:|
+|water_entry.ogg|splash_01.ogg|rubberduck|0.739 s|-13 dB|
+|pickup.ogg|OGG/metalClick.ogg|Kenney Vleugels|0.446 s|-17 dB|
+|bank.ogg|OGG/handleCoins2.ogg|Kenney Vleugels|0.338 s|-12 dB|
+|reel.ogg|OGG/creak3.ogg|Kenney Vleugels|0.338 s|-17 dB|
+|snap.ogg|OGG/beltHandle1.ogg|Kenney Vleugels|0.277 s|-11 dB|
+
+## Primary sources
+
+* rubberduck: [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx). [Original archive](https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip).
+* Kenney Vleugels: [RPG Audio](https://kenney.nl/assets/rpg-audio). [Original archive](https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip).
+
+Kenney also published the RPG sounds at https://opengameart.org/content/50-rpg-sound-effects. Its archive includes the creator's CC0 notice. Credits are recorded here for provenance; they are not required under CC0.
+
+## Playback notes
+
+* **water_entry**: Water entry; no playback on targeting.
+* **pickup**: Magnet catches one find: light click; use a small pitch spread.
+* **bank**: Successful dock sale: a single quiet coin clatter. Returning with scrap does not play it.
+* **reel**: One short wooden winch creak on starting a safe return.
+* **snap**: Line fails: one dry, small mechanical flick.
+
+
+# Harbor background music
+
+"Eyes of the Ocean" (original artist-supplied loop version), Tsorthan Grove.
+
+[Artist upload, track notes and CC0 license](https://opengameart.org/content/eyes-of-the-ocean) / [original FLAC loop](https://opengameart.org/sites/default/files/eyes_of_the_ocean_loop.flac) / [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/). Commercial use and edits permitted.
+
+Godot-ready PCM, 76.400 s / 24000 Hz / stereo 16-bit. Source PCM MD5 validated: 7eeb3b1923d037d10cc65c3e2d52e20b. Trimmed 0.000 s at head and 0.000 s at tail below -53 dBFS. A 400 ms tail/head overlap is followed at wrap by consecutive original samples. Max L/R sample step at the wrap: 165/32768 (identical to natural adjacent input); 20 ms RMS before / after wrap: -20.5 / -21.1 dBFS. Peak amplitude 0.616. WAV stores PCM; set AudioStreamWAV.loop_mode=LOOP_FORWARD, loop_begin=0, loop_end=1833588 or use Godot import loop.
+
+Play quietly and continuously across casting, inventory, and returning to the pier. Do not restart playback when a UI panel opens. Suggested gain: -16 dB, adjust against sound effects.
+
+Alegreya (unmodified variable font; interface headings)
+Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Erik Satie, Gnossienne No. 1. Piano recording by La Pianista, distributed unmodified under CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Satie_-_Gnossienne_1.ogg . License: https://creativecommons.org/licenses/by-sa/3.0/

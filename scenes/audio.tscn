@@ -15,50 +15,107 @@
 script = ExtResource("script")
 
 [node name="Музика" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("loop")
 volume_db = -16.5
 
+[node name="MenuMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+
 [node name="Сплеск" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("water_entry")
 volume_db = -13
 max_polyphony = 1
 
 [node name="Підбір" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("pickup")
-volume_db = -17
+volume_db = -14
 max_polyphony = 2
 
 [node name="Лебідка" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("reel")
 volume_db = -17
 max_polyphony = 1
 
 [node name="Продаж" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("sale")
 volume_db = -12
 max_polyphony = 1
 
 [node name="Купівля" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("sale")
 volume_db = -15
 max_polyphony = 1
 
 [node name="Обрив" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("snap")
 volume_db = -11
 max_polyphony = 1
 
 [node name="ВідкриттяКрамниці" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("shop_open")
 volume_db = -17
 max_polyphony = 1
 
 [node name="ВідкриттяСкладу" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("inventory_open")
 volume_db = -17
 max_polyphony = 1
 
 [node name="Закриття" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
 stream = ExtResource("panel_close")
 volume_db = -19
+max_polyphony = 1
+
+[node name="ВідкриттяЗбережень" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("inventory_open")
+volume_db = -17
+max_polyphony = 1
+
+[node name="Збережено" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("sale")
+volume_db = -18
+max_polyphony = 1
+
+[node name="Завантажено" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("shop_open")
+volume_db = -17
+max_polyphony = 1
+
+[node name="Видалено" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("panel_close")
+volume_db = -19
+max_polyphony = 1
+
+[node name="НовийРейс" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("sale")
+volume_db = -19
+max_polyphony = 1
+
+[node name="ВихідЗВоди" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("water_entry")
+volume_db = -17.0
+pitch_scale = 1.23
+max_polyphony = 1
+
+[node name="УловНаСкладі" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("shop_open")
+volume_db = -19.0
+pitch_scale = 0.80
 max_polyphony = 1

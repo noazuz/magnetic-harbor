@@ -32,7 +32,7 @@ func _run() -> void:
 	loaded.setup(path)
 	check(loaded.inventory == ledger.inventory and loaded.coins == 0, "Landed inventory persists")
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	check(data.inventory.has("rusty_nails") and data.inventory.rusty_nails == 2 and data.version == 3, "On-disk stable keys/version")
+	check(data.inventory.has("rusty_nails") and data.inventory.rusty_nails == 2 and data.version == Ledger.SAVE_VERSION, "On-disk stable keys/version")
 	check(loaded.sell_one(0, 2) and loaded.sell_one(0, 2), "Sell two distinct owned units")
 	check(loaded.inventory[0] == 0 and loaded.coins == 4 and loaded.total_quantity() == 1, "Sales account exactly once")
 	var digest := FileAccess.get_sha256(path)
@@ -54,7 +54,7 @@ func _run() -> void:
 	var repaired := Ledger.new()
 	repaired.setup(path)
 	check(repaired.inventory[5] == 1 and repaired.coins == 2, "Next transaction repairs primary from backup")
-	write_text(path, '{"version":4,"coins":99,"inventory":{}}')
+	write_text(path, JSON.stringify({"version":Ledger.SAVE_VERSION+1,"coins":99,"inventory":{}}))
 	var future_digest := FileAccess.get_sha256(path)
 	var newer := Ledger.new()
 	newer.setup(path)
@@ -98,7 +98,11 @@ func _run() -> void:
 	check(not bad_rules.valid(), "Non-finite values rejected")
 	bad_rules = rules.duplicate()
 	bad_rules.speed_cap = 10001
-	check(not bad_rules.valid(), "Cap must fit persisted level range")
+	check(bad_rules.valid() and bad_rules.cap("speed") == 10001, "Editable cap may exceed the historical 10000 levels")
+	bad_rules.speed_cap = Ledger.MAX_EXACT_INTEGER
+	check(bad_rules.valid() and bad_rules.cap("speed") == Ledger.MAX_EXACT_INTEGER, "Largest exactly persisted level is supported")
+	bad_rules.speed_cap = Ledger.MAX_EXACT_INTEGER + 1
+	check(not bad_rules.valid(), "Cap beyond exact persisted level range rejected")
 	bad_rules = rules.duplicate()
 	bad_rules.time_first_price = 0
 	check(not bad_rules.valid(), "First price must be positive")
@@ -107,18 +111,18 @@ func _run() -> void:
 	check(not bad_rules.valid(), "Non-monotonic price growth rejected")
 	bad_rules = rules.duplicate()
 	bad_rules.line_price_growth = 1e100
-	check(not bad_rules.valid(), "Overflowing maximum price rejected")
+	check_quote_limit("line", bad_rules)
 	bad_rules = rules.duplicate()
 	bad_rules.speed_increment = 1e100
 	check(not bad_rules.valid(), "Numerically unreasonable max movement rejected")
 	check(migrant.can_buy("line", rules) and migrant.buy("line", rules), "Affordable line upgrade can be purchased")
 	check(migrant.coins == 14 and migrant.upgrade_level("line") == 1 and migrant.total_quantity() == 6, "Buy debits exact cost while preserving inventory")
 	var migrated: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	check(migrated.version == 3 and migrated.upgrades.line == 1 and migrated.upgrades.time == 0, "First purchase writes stable v3 upgrade keys")
+	check(migrated.version == Ledger.SAVE_VERSION and migrated.upgrades.line == 1 and migrated.upgrades.time == 0, "First purchase writes stable current upgrade keys")
 	check(FileAccess.get_sha256(path + ".bak") == legacy_digest, "v1 save remains intact as backup")
 	var again := Ledger.new()
 	again.setup(path)
-	check(again.coins == 14 and again.upgrade_level("line") == 1 and again.inventory[5] == 2, "v3 round-trip")
+	check(again.coins == 14 and again.upgrade_level("line") == 1 and again.inventory[5] == 2, "Current-version round-trip")
 	check(again.buy("line", rules) and again.coins == 10 and again.upgrade_level("line") == 2, "Second purchase uses next-level price")
 	check(not again.buy("nonsense", rules) and again.upgrade_level("nonsense") == 0, "Invalid upgrade rejected")
 	check(again.buy("time", rules) and again.buy("speed", rules) and again.upgrade_level("time") == 1 and again.upgrade_level("speed") == 1, "Separate upgrade groups")
@@ -127,7 +131,7 @@ func _run() -> void:
 		var monotonic := true
 		for level in range(1, rules.cap(id)):
 			monotonic = monotonic and rules.effective(id, level) > rules.effective(id, level - 1) and rules.price(id, level) >= rules.price(id, level - 1)
-		check(monotonic and rules.price(id, rules.cap(id)) == 0 and rules.effective(id, rules.cap(id) + 1) == rules.effective(id, rules.cap(id)), "Monotonic progression with cap: " + id)
+		check(monotonic and rules.price(id, rules.cap(id)) == 0 and rules.effective(id, rules.cap(id) + 1) > rules.effective(id, rules.cap(id)), "Monotonic progression with cap: " + id)
 	var limited := Ledger.new()
 	limited.setup("")
 	var cheap := rules.duplicate()
@@ -150,17 +154,27 @@ func _run() -> void:
 	check(not v2.persistence_blocked and v2.coins == 1000 and v2.total_quantity() == 6 and v2.upgrade_level("line") == 2 and v2.upgrade_level("time") == 3 and v2.upgrade_level("speed") == 1 and v2.upgrade_level("spawn") == 0 and v2.water_world.is_empty(), "v2 migration retains existing progress, spawn starts zero")
 	check(FileAccess.get_sha256(path) == previous_v2, "v2 setup does not rewrite saves")
 	for id in ["line", "time", "speed"]:
-		check(rules.price(id, 0) == 2 and rules.price(id, 1) == 4 and rules.price(id, 2) == 8 and rules.price(id, 3) == 14, "Expected rounded original prices: " + id)
-	check(rules.price("spawn", 0) == 50 and rules.price("spawn", 1) == 125 and rules.price("spawn", 2) == 313, "Spawn upgrade geometric prices")
+		check(rules.price(id, 0) == 2 and rules.price(id, 1) == 4 and rules.price(id, 2) == 8 and rules.price(id, 3) == 14 and rules.price(id, 6) == 0 and rules.cap(id) == 6, "Expected rounded original prices: " + id)
+	check(rules.price("spawn", 0) == 50 and rules.price("spawn", 1) == 0 and rules.price("spawn", 2) == 0 and rules.cap("spawn") == 1, "More Scrap can be bought exactly once")
 	check(rules.effective("spawn", 0) == 1.0 and rules.effective("spawn", 1) == 1.5 and rules.effective("spawn", 2) == 2.25, "Spawn rate geometric multiplier")
-	check(v2.buy("spawn", rules) and v2.buy("spawn", rules) and v2.coins == 825 and v2.upgrade_level("spawn") == 2, "Two spawn purchases charge exactly 50 and 125")
-	check(FileAccess.get_sha256(path + ".bak") != previous_v2, "Subsequent transaction rotates the current verified save")
+	check(v2.buy("spawn", rules) and not v2.buy("spawn", rules) and v2.coins == 950 and v2.upgrade_level("spawn") == 1, "More Scrap charges exactly 50, then refuses additional purchase")
+	check(FileAccess.get_sha256(path + ".bak") == previous_v2, "Only the first purchase rotates the previous v2 save")
 	var all_levels := Ledger.new()
 	all_levels.setup(path)
-	check(all_levels.upgrade_level("line") == 2 and all_levels.upgrade_level("time") == 3 and all_levels.upgrade_level("speed") == 1 and all_levels.upgrade_level("spawn") == 2 and all_levels.total_quantity() == 6 and all_levels.coins == 825, "All four owned upgrade levels survive v3 round-trip")
+	check(all_levels.upgrade_level("line") == 2 and all_levels.upgrade_level("time") == 3 and all_levels.upgrade_level("speed") == 1 and all_levels.upgrade_level("spawn") == 1 and all_levels.total_quantity() == 6 and all_levels.coins == 950, "All four owned upgrade levels survive v4 round-trip")
 	var capped = rules.duplicate()
-	capped.spawn_cap = 2
-	check(capped.valid() and not all_levels.buy("spawn", capped) and all_levels.coins == 825, "Spawn cap prevents additional charge")
+	capped.spawn_cap = 6
+	var extended := Ledger.new()
+	extended.setup("")
+	extended.upgrades["spawn"] = 1
+	extended.coins = 20000
+	check(capped.valid() and capped.cap("spawn") == 6 and capped.price("spawn", 1) == 125, "Raised spawn cap quotes the next level")
+	for owned in range(1, 6):
+		var before_buy := extended.coins
+		var delta: int = capped.price("spawn", owned)
+		check(delta > 0 and extended.buy("spawn", capped) and extended.coins == before_buy - delta and extended.upgrade_level("spawn") == owned + 1, "Editable spawn cap charges exact cost for level %d" % (owned + 1))
+	var capped_balance := extended.coins
+	check(capped.price("spawn", 6) == 0 and not extended.can_buy("spawn", capped) and not extended.buy("spawn", capped) and extended.coins == capped_balance and extended.upgrade_level("spawn") == 6, "Edited spawn cap prevents additional charge")
 	capped.spawn_multiplier = 0.5
 	check(not capped.valid(), "Invalid slow-down multiplier rejected")
 	capped = rules.duplicate()
@@ -168,7 +182,8 @@ func _run() -> void:
 	check(not capped.valid(), "Non-finite spawn multiplier rejected")
 	capped = rules.duplicate()
 	capped.spawn_price_growth = 1e100
-	check(not capped.valid(), "Spawn price overflow rejected")
+	capped.spawn_cap = 6
+	check_quote_limit("spawn", capped)
 	# World envelope is optional, opaque and written together with stock when landed.
 	var world := {"version": 1, "slots": [{"id": 3, "xy": [120.0, 400.0], "clock": 7.5}]}
 	all_levels.water_world = world.duplicate(true)
@@ -223,7 +238,7 @@ func _run() -> void:
 	overflow.coins = 0
 	overflow.inventory[1] = Ledger.MAX_EXACT_INTEGER
 	check(overflow.sell_all(prices) == 0 and overflow.inventory[1] == Ledger.MAX_EXACT_INTEGER and overflow.coins == 0, "Huge quantity times price is rejected before multiplication")
-	write_text(bulk_path,'{"version":4,"coins":99,"inventory":{}}')
+	write_text(bulk_path,JSON.stringify({"version":Ledger.SAVE_VERSION+1,"coins":99,"inventory":{}}))
 	var future_bytes := FileAccess.get_sha256(bulk_path)
 	var protected := Ledger.new()
 	protected.setup(bulk_path)
@@ -232,8 +247,58 @@ func _run() -> void:
 	check(protected.persistence_blocked and FileAccess.get_sha256(bulk_path) == future_bytes, "Bulk sale cannot overwrite future-schema data")
 	DirAccess.remove_absolute(bulk_path)
 	DirAccess.remove_absolute(bulk_path + ".bak")
+	# Rapid separate requests can each grant only one level, and caps stop all further debit.
+	var rapid := Ledger.new()
+	rapid.setup("")
+	rapid.coins = 1000
+	for id in rules.IDS:
+		var cap_value: int = rules.cap(id)
+		var initial_value: int = rapid.coins
+		var paid: int = 0
+		for level in range(cap_value):
+			var cost: int = rules.price(id, level)
+			var before_coins: int = rapid.coins
+			check(rapid.buy(id,rules) and rapid.upgrade_level(id)==level+1 and rapid.coins==before_coins-cost, "Exactly one level and charge: " + id)
+			paid += cost
+		for attempt in range(8):
+			check(not rapid.buy(id,rules) and rapid.upgrade_level(id)==cap_value, "Rapid MAX requests rejected: " + id)
+		check(rapid.coins==initial_value-paid,"No extra charge after cap: " + id)
+	# Historic v3 levels from the older limits survive reload and keep old effects.
+	var historic_path := path + ".historic"
+	var historic_levels := {"line":8,"time":8,"speed":7,"spawn":6}
+	var historic_inventory := {"rusty_nails":1,"torn_boot":0,"crushed_can":0,"bent_fork":0,"tangled_wire":1,"bottle_shard":0}
+	write_text(historic_path, JSON.stringify({"version":3,"coins":2000,"inventory":historic_inventory,"upgrades":historic_levels,"water_world":{"version":1,"serial":5}}))
+	check(FileAccess.file_exists(historic_path), "Write genuine v3 legacy high-level fixture")
+	var historic := Ledger.new()
+	historic.setup(historic_path)
+	for id in historic_levels:
+		var owned: int = historic.upgrade_level(id)
+		check(owned==historic_levels[id] and not historic.can_buy(id,rules) and not historic.buy(id,rules) and rules.price(id,owned)==0,"Grandfathered ownership retained but MAX blocks purchase: " + id)
+	check(historic.upgrade_level("value")==0 and historic.can_buy("value",rules) and historic.water_world.serial==5,"Old v3 four-key save gets zero-level value and keeps world")
+	check(rules.effective("line",8)==520.0 and rules.effective("time",8)==30.0 and rules.effective("speed",7)==170.0 and is_equal_approx(rules.effective("spawn",6),11.390625),"Historic earned effects unchanged")
+	check(historic.total_quantity()==2 and historic.coins==2000,"Historic inventory and wallet unchanged")
+	DirAccess.remove_absolute(historic_path)
+	DirAccess.remove_absolute(historic_path+".bak")
 	# Clean up only our two uniquely named files.
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path + ".bak")
 	print("LEDGER_TEST ", checks - failures, "/", checks)
 	quit(1 if failures else 0)
+
+# A representable first purchase remains valid when later prices exceed the wallet.
+# Zero means "no quote" (not free); even the largest wallet must not be debited.
+func check_quote_limit(id: String, fixture: Resource) -> void:
+	var book := Ledger.new()
+	book.setup("")
+	book.land([0, 5])
+	book.coins = Ledger.MAX_EXACT_INTEGER
+	var first: int = fixture.price(id, 0)
+	check(fixture.valid() and first > 0 and book.buy(id, fixture) and book.coins == Ledger.MAX_EXACT_INTEGER - first, "Affordable first quote before overflow: " + id)
+	book.coins = Ledger.MAX_EXACT_INTEGER
+	for owned in [1, 4]:
+		# The line fixture's default cap is 3, so expand it to exercise actual
+		# finite and infinite price overflows, not just the ordinary MAX limit.
+		fixture.set(id + "_cap", 6)
+		book.upgrades[id] = owned
+		check(fixture.cap(id) > owned and fixture.effective(id, owned + 1) > fixture.effective(id, owned) and fixture.price(id, owned) == 0, "Unrepresentable price has no quote: %s/%d" % [id, owned])
+		check(not book.can_buy(id, fixture) and not book.buy(id, fixture) and book.coins == Ledger.MAX_EXACT_INTEGER and book.upgrade_level(id) == owned and book.inventory[0] == 1 and book.inventory[5] == 1, "Overflow preserves funds, upgrade level, and stock: %s/%d" % [id, owned])

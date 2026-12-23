@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+ <!-- Magnetic Harbor original capacity upgrade, engraved bronze magnet and two scraps. -->
+ <path d="M7 30V18C7 8 14 3 24 3s17 5 17 15v12H29V18c0-3-2-5-5-5s-5 2-5 5v12Z" fill="#203b3e" stroke="#182d31" stroke-width="2.5" stroke-linejoin="round"/>
+ <path d="M9 28V18C9 9 15 5 24 5s15 4 15 13v10h-8V18c0-4-3-7-7-7s-7 3-7 7v10Z" fill="#8b7755" stroke="#d0a66c" stroke-width="1.5" stroke-linejoin="round"/>
+ <path d="M10 17c1-6 5-10 13-10" fill="none" stroke="#f0d7a0" stroke-width="2" stroke-linecap="round"/>
+ <path d="M9 22h8v6H9zM31 22h8v6h-8z" fill="#cba06a" stroke="#755b42" stroke-width="1"/>
+ <path d="M13 30v4M35 30v4" fill="none" stroke="#9cc1b4" stroke-width="1.8" stroke-dasharray="2 1.5"/>
+ <path d="m7 35 9-2 6 5-4 7-9-1z" fill="#617e76" stroke="#20383b" stroke-width="2" stroke-linejoin="round"/>
+ <path d="m28 35 8-3 6 6-3 7-10-2z" fill="#b08657" stroke="#20383b" stroke-width="2" stroke-linejoin="round"/>
+ <path d="m10 36 6-1 3 3M30 36l6-2 4 4" fill="none" stroke="#d0bd91" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

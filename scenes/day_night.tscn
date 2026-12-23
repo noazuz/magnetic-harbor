@@ -1,0 +1,25 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/day_night.gd" id="Cycle"]
+[ext_resource type="Texture2D" path="res://art/celestial/stars.png" id="Stars"]
+[ext_resource type="Texture2D" path="res://art/celestial/sun.png" id="Sun"]
+[ext_resource type="Texture2D" path="res://art/celestial/moon.png" id="Moon"]
+
+[node name="ЦиклДняІНочі" type="Node2D"]
+script = ExtResource("Cycle")
+texture_filter = 1
+
+[node name="Зорі" type="Sprite2D" parent="."]
+centered = false
+texture = ExtResource("Stars")
+self_modulate = Color(1, 1, 1, 0)
+
+[node name="Сонце" type="Sprite2D" parent="."]
+position = Vector2(283, 28)
+texture = ExtResource("Sun")
+
+[node name="Місяць" type="Sprite2D" parent="."]
+position = Vector2(283, 28)
+texture = ExtResource("Moon")
+self_modulate = Color(1, 1, 1, 0)
+

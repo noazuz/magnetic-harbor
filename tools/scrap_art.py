@@ -11,10 +11,10 @@ CELL = 32
 ICON_CELL = 24
 ITEM_COUNT = 6
 DEPTH_GRADES = (
-    ((46, 127, 135), 0.16),
-    ((39, 102, 118), 0.27),
-    ((31, 78, 98), 0.38),
-    ((28, 64, 83), 0.46),
+    ((48, 131, 150), 0.25),
+    ((39, 106, 130), 0.36),
+    ((32, 83, 109), 0.46),
+    ((28, 69, 95), 0.54),
 )
 
 
@@ -170,6 +170,71 @@ def harbor_material(icon, reference):
     cell.alpha_composite(shaded,((CELL-shaded.width)//2,(CELL-shaded.height)//2))
     return cell
 
+def detail_material(tile, kind):
+    """A little more readable material at the actual 24px and 21px draw sizes.
+    This deliberately changes only the existing opaque texels. No halo, enlarged
+    outline, or transparency/footprint change. Tiny worn high points come from
+    the icon's actual shading, so scratches follow its material and silhouette.
+    """
+    source = tile.copy()
+    result = tile.copy()
+    visible = [lightness(c) for c in source.getdata() if c[3] > 128]
+    pivot = (min(visible) + max(visible)) * .5
+    # Warm rust/leather, cool metal, tarnished copper and glass keep distinct ramps.
+    warm = [(1.0, .34, -.25), (.65, .36, -.18), (.54, .42, -.16),
+            (.18, .52, .50), (.7, .48, -.15), (-.2, .55, .62)][kind]
+    for y in range(source.height):
+        for x in range(source.width):
+            pixel = source.getpixel((x,y))
+            if pixel[3] == 0:
+                continue
+            luminance = lightness(pixel)
+            neighbors = [source.getpixel((nx,ny))
+                         for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))
+                         if 0<=nx<source.width and 0<=ny<source.height]
+            tones = [lightness(c) for c in neighbors if c[3] > 128]
+            local = sum(tones)/max(1,len(tones))
+            # Enhance the baked material accents instead of globally filtering the image.
+            relief = (luminance-pivot)*.22 + (luminance-local)*.17 + 3
+            top_exposed = y>0 and source.getpixel((x,y-1))[3]<100
+            bottom_exposed = y+1<source.height and source.getpixel((x,y+1))[3]<100
+            if top_exposed and luminance>=pivot-12:
+                relief += 6
+            if bottom_exposed and luminance<pivot:
+                relief -= 3
+            # A handful of deterministic 2px-wide worn high points on already lit surfaces.
+            if luminance>pivot+6 and ((x//2)*187+y*113+kind*79)%31<3:
+                relief += 7
+            # Modest per-texel bound; no neon or black crush.
+            lift=max(-13,min(20,relief))
+            accent=max(0,min(5,(luminance-pivot)*.06))
+            rgb=tuple(max(0,min(255,round(channel+lift+accent*bias)))
+                      for channel,bias in zip(pixel[:3],warm))
+            result.putpixel((x,y),(*rgb,pixel[3]))
+    assert source.getchannel('A').tobytes()==result.getchannel('A').tobytes()
+    return result
+
+
+# Exact pre-Tidebook physical ink boxes, in 32x32 world-atlas coordinates.
+# The new original art is fitted inside these fixed rectangles; no item hitbox,
+# renderer offsets, depth band or sprite-cell dimension changes.
+TIDEBOOK_BOXES = ((4,5,27,26),(6,4,25,27),(6,3,26,28),
+                  (7,4,25,28),(4,4,28,28),(5,5,26,26))
+
+def tidebook_cell(source, box):
+    x0,y0,x1,y1 = box
+    size = (x1-x0,y1-y0)
+    body = source.crop(source.getbbox()).resize(size,Image.Resampling.NEAREST)
+    # Tight normalization handles a thin extremity missed by a nearest sample.
+    for _ in range(3):
+        if body.getbbox()==(0,0,*size):
+            break
+        body=body.crop(body.getbbox()).resize(size,Image.Resampling.NEAREST)
+    cell=Image.new('RGBA',(CELL,CELL))
+    cell.paste(body,(x0,y0))
+    assert cell.getbbox()==box,(cell.getbbox(),box)
+    return cell
+
 def paint_scrap(output):
     """Replace only the first six atlas cells per underwater depth row."""
     output = Path(output)
@@ -177,8 +242,13 @@ def paint_scrap(output):
     atlas = Image.open(atlas_path).convert('RGBA')
     original = atlas.copy()
     ui = Path(__file__).resolve().parents[1] / 'assets' / 'ui'
-    icons_by_kind = [Image.open(ui / (name+'.png')).convert('RGBA') for name in ITEM_IDS]
-    tiles = [harbor_material(icon,ref) for icon,ref in zip(icons_by_kind,sprites())]
+    # Original hand-painted Tidepool salvage on the actual 32px game grid, shared by dock and water.
+    from tidebook_scrap import sprites as tidebook_sprites
+    masters=tidebook_sprites()
+    icons_by_kind=[tile.resize((32,32),Image.Resampling.NEAREST) for tile in masters]
+    for name,icon in zip(ITEM_IDS,icons_by_kind):
+        icon.save(ui/(name+'.png'),optimize=True)
+    tiles=[tidebook_cell(tile,box) for tile,box in zip(masters,TIDEBOOK_BOXES)]
     for band, (tint, amount) in enumerate(DEPTH_GRADES):
         for index, tile in enumerate(tiles):
             atlas.paste(underwater(tile, tint, amount), (index * CELL, band * CELL))
@@ -188,6 +258,16 @@ def paint_scrap(output):
     assert atlas.crop((0, y_end, atlas.width, atlas.height)).tobytes() == original.crop((0, y_end, atlas.width, atlas.height)).tobytes()
     assert atlas.crop((x_end, 0, atlas.width, y_end)).tobytes() == original.crop((x_end, 0, atlas.width, y_end)).tobytes()
     atlas.save(atlas_path, optimize=True)
+    # The scene's native loose-item Sprite2D references an independently
+    # imported Texture2D atlas. Keep its item cells in exact RGBA sync with
+    # the CPU attached-item Image atlas; preserve every unrelated scene pixel.
+    scene_atlas_path = output / 'scene' / 'предмети.png'
+    if scene_atlas_path.exists():
+        scene_atlas = Image.open(scene_atlas_path).convert('RGBA')
+        assert scene_atlas.size == atlas.size
+        scene_atlas.paste(atlas.crop((0,0,x_end,y_end)),(0,0))
+        assert scene_atlas.crop((0,0,x_end,y_end)).tobytes() == atlas.crop((0,0,x_end,y_end)).tobytes()
+        scene_atlas.save(scene_atlas_path,optimize=True)
 
     icons = Image.new('RGBA', (ITEM_COUNT * ICON_CELL, ICON_CELL))
     for index, tile in enumerate(icons_by_kind):

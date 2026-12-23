@@ -4,6 +4,7 @@ from math import sin, cos, exp, pi, sqrt
 from pathlib import Path
 import random
 from PIL import Image, ImageDraw, ImageFilter, ImageColor
+from day_night_art import clear_sky_base
 
 S=3
 W=960
@@ -24,26 +25,8 @@ class Ink:
 def make_surface(out):
     out=Path(out);out.mkdir(exist_ok=True)
     rng=random.Random(7279)
-    sky=Image.new('RGB',(W*S,93*S));pix=sky.load()
-    grad=[(0,'#7e8ba8'),(.27,'#b09cae'),(.57,'#d4a9aa'),(.81,'#ecc0a5'),(1,'#e3c6ad')]
-    for yy in range(sky.height):
-        y=yy/S; base=slope(grad,y/93)
-        for xx in range(sky.width):
-            x=xx/S
-            halo=.28*exp(-((x-456)/83)**2-((y-58)/37)**2)
-            v=.022*(.5+.5*sin(x*.027+y*.051))
-            pix[xx,yy]=mix(mix(base,'#ffe0ad',halo),'#d7bbbd',v)
-    # Soft sun under atmosphere, not a bright flat coin.
-    sk=Ink(sky)
-    for yy in range(41*S,82*S):
-        for xx in range(437*S,483*S):
-            x=xx/S;y=yy/S;rr=sqrt(((x-460)/14.8)**2+((y-61)/14.45)**2)
-            halo=.22*exp(-max(0,rr-1)*4) if rr<1.55 else 0
-            disk=clamp((1.035-rr)*14)
-            c=mix(pix[xx,yy],'#f7cfa0',halo)
-            # Atmospheric absorption warms the lower half without hard concentric bands.
-            c=mix(c,mix('#ffdfab','#f9cfa0',clamp((y-52)/24)),disk*.92)
-            pix[xx,yy]=c
+    # Independent celestial bodies; no baked disk or halo.
+    sky=clear_sky_base(S,W)
     sky.save(out/'daybreak-sky.png',optimize=True)
     # Feathered and streaked altocumulus; soft alpha edges, darker cool undersides.
     # These are individual authored sprites, never scaled up from a tiny atlas.

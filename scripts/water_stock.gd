@@ -1,8 +1,9 @@
 extends RefCounted
 ## Water stock belongs to the bay, not to a cast. All motion is in world pixels.
 ## Rows are stable site IDs. Selling an item never creates a new one.
-enum Stage { EMPTY, ARRIVING, LOOSE, TOWED, FALLING, SETTLED, IN_CURRENT }
-const SNAPSHOT_VERSION := 1
+enum Stage { EMPTY, ARRIVING, LOOSE, TOWED, FALLING, SETTLED, IN_CURRENT, FADING }
+const SNAPSHOT_VERSION := 2
+const LEGACY_DRIFT_VERSION := 1
 const MAX_SERIAL := 100000000
 const GOLDEN_PHASE := 2.399963
 const WORLD_MARGIN := 15.0
@@ -18,6 +19,7 @@ class Site:
 	var origin := Vector2.ZERO
 	var age := 0.0
 	var duration := 1.0
+	var losses_replaced := 0
 
 var game
 var sites: Array[Site] = []
@@ -58,9 +60,7 @@ func _bounded(p: Vector2) -> Vector2:
 	return Vector2(x, clampf(p.y, game.SURFACE + WORLD_MARGIN, game._cargo_ceiling(x)))
 
 func _bobbing(i: int) -> Vector2:
-	if game.tuning.suspended_depth[i] <= 0.0:
-		return Vector2.ZERO
-	return Vector2(sin(elapsed*.81+i), sin(elapsed*1.17+i))*BOB_SIZE
+	return game.течія_знахідок.offset(i,game.tuning.spawn_kinds[i],elapsed,game.tuning.suspended_depth[i]>0.0)
 
 func position(i: int) -> Vector2:
 	var s: Site = sites[i]
@@ -69,11 +69,11 @@ func position(i: int) -> Vector2:
 		var target := s.anchor + _bobbing(i)
 		var flow := Vector2(2.1*sin(PI*u + float(i))*sin(PI*u), 0)
 		return _bounded(s.origin.lerp(target, smoothstep(0, 1, u)) + flow)
-	if s.stage in [Stage.FALLING,Stage.IN_CURRENT]:
+	if s.stage in [Stage.FALLING, Stage.FADING]:
 		var t := clampf(s.age/s.duration, 0, 1)
 		# Ease into and out of the silt without jumping when the diver returns to the dock.
 		var sway := Vector2(sin(t*TAU+i)*sin(t*PI)*2.2, 0)
-		var target := s.anchor + (_bobbing(i) if s.stage==Stage.IN_CURRENT else Vector2.ZERO)
+		var target := s.anchor
 		return _bounded(s.origin.lerp(target, smoothstep(0, 1, t))+sway)
 	if s.stage == Stage.LOOSE:
 		return _bounded(s.anchor + _bobbing(i))
@@ -85,10 +85,12 @@ func visibility(i: int) -> float:
 		return 0.0
 	if site.stage == Stage.ARRIVING:
 		return smoothstep(0, 1, site.age/site.duration)
+	if site.stage == Stage.FADING:
+		return 1.0 - smoothstep(0, 1, site.age/site.duration)
 	return 1.0
 
 func available(i: int) -> bool:
-	return sites[i].stage in [Stage.LOOSE, Stage.SETTLED, Stage.IN_CURRENT]
+	return sites[i].stage == Stage.LOOSE
 
 func take(i: int) -> bool:
 	if not available(i):
@@ -106,12 +108,64 @@ func release(i: int, source: Vector2) -> void:
 	var site := sites[i]
 	if site.stage != Stage.TOWED:
 		return
+	_begin_fall(site, i, source)
+
+func _begin_fall(site: Site, i: int, source: Vector2) -> void:
 	site.stage = Stage.FALLING
 	site.origin = _bounded(source)
-	var landing_x := clampf(source.x + sin(i*GOLDEN_PHASE)*DROP_SIDE_PX, game.tuning.left_water_limit, game.MAP.x-game.tuning.right_edge_padding)
-	site.anchor = Vector2(landing_x, game._cargo_ceiling(landing_x))
-	site.age = 0
-	site.duration = clampf(site.origin.distance_to(site.anchor)/game.tuning.lost_item_sink_speed, DROP_SECONDS_MIN, DROP_SECONDS_MAX)
+	var drop := Vector2(sin(i * GOLDEN_PHASE) * DROP_SIDE_PX, game.tuning.loss_sink_distance)
+	site.anchor = _bounded(site.origin + drop)
+	site.age = 0.0
+	site.duration = clampf(site.origin.distance_to(site.anchor) / game.tuning.lost_item_sink_speed, DROP_SECONDS_MIN, DROP_SECONDS_MAX)
+
+func _begin_fading(site: Site) -> void:
+	site.stage = Stage.FADING
+	site.origin = site.anchor
+	# The item continues its downward drift as it vanishes, unless the bed stops it.
+	site.anchor = _bounded(site.origin + Vector2.DOWN * game.tuning.loss_sink_distance * 0.35)
+	site.duration = game.tuning.loss_fade_seconds
+	site.age = 0.0
+
+func _replacement_anchor(i: int, vanished: Vector2) -> Vector2:
+	var s := sites[i]
+	var home := _target(i, s.losses_replaced, true)
+	var beginner: bool = i in game.tuning.shallow_drift_sites
+	var cable: float = game.rules.effective("line", 0) if beginner else game.cable_limit
+	var budget: float = game.rules.effective("time", 0) if beginner else game.dive_budget
+	var cast_min: float = game.tuning.cast_min_x
+	var cast_max: float = clampf(game.pulley_anchor.x + cable * game.tuning.cast_reach_per_line_pixel, cast_min, game.VIEW.x - game.CAST_RIGHT_MARGIN)
+	# A straight cast over the item leaves a real return margin on the starter timer.
+	var depth_limit: float = minf(cable * 0.82, game.tuning.descend_entry_depth + game.tuning.sink_speed * budget * 0.46)
+	var spread: float = maxf(game.tuning.loss_relocation, game.tuning.arrival_drift * 2.5)
+	var avoid: float = spread + game.tuning.arrival_drift
+	var first_side := 1.0 if (s.losses_replaced + i) % 2 else -1.0
+	var best := Vector2.ZERO
+	var best_score := -INF
+	# Try the home area first; the farther candidates and cast limits also cover
+	# ghosts released at their own berth or at the extreme left/right of the bay.
+	for off: float in [0.0, first_side, -first_side, 2.0 * first_side, -2.0 * first_side, 4.0 * first_side, -4.0 * first_side]:
+		var x := clampf(home.x + off * spread, cast_min, cast_max)
+		var p := _bounded(Vector2(x, minf(home.y, game.SURFACE + depth_limit)))
+		var clearance := INF
+		for other in range(sites.size()):
+			if other != i and sites[other].stage in [Stage.LOOSE, Stage.ARRIVING]:
+				clearance = minf(clearance, p.distance_to(sites[other].anchor))
+		var distance := p.distance_to(vanished)
+		var score := minf(distance, avoid) + minf(clearance, game.tuning.pickup_radius)
+		if score > best_score:
+			best_score = score
+			best = p
+		if distance >= avoid and clearance >= game.tuning.pickup_radius:
+			return p
+	return best
+
+func _start_loss_replacement(i: int) -> void:
+	var s := sites[i]
+	s.losses_replaced = (s.losses_replaced + 1) % MAX_SERIAL
+	# Reuse the same reserved site/material. This is not an ordinary timed deposit:
+	# neither its serial, progress, nor the number of allocated sites is changed.
+	var destination := _replacement_anchor(i, s.anchor)
+	_animate_arrival(i, destination, s.losses_replaced)
 
 func _next_empty() -> int:
 	var any_empty: Array[int] = []
@@ -129,10 +183,13 @@ func _next_empty() -> int:
 	return pool[(serial*3 + serial/2) % pool.size()]
 
 func _start_arrival(i: int) -> void:
-	var s := sites[i]
 	serial = (serial+1) % MAX_SERIAL
-	s.anchor = _target(i, serial, true)
-	var side := -1.0 if (i + serial)%2 else 1.0
+	_animate_arrival(i, _target(i, serial, true), serial)
+
+func _animate_arrival(i: int, destination: Vector2, generation: int) -> void:
+	var s := sites[i]
+	s.anchor = destination
+	var side := -1.0 if (i + generation)%2 else 1.0
 	var drift: float = game.tuning.arrival_drift
 	s.origin = _bounded(s.anchor + Vector2(side*drift, -drift*.67))
 	s.age = 0
@@ -145,27 +202,20 @@ func tick(dt: float, rate_multiplier: float) -> void:
 	elapsed += dt
 	for i in range(sites.size()):
 		var site := sites[i]
-		if site.stage==Stage.SETTLED and i in game.tuning.shallow_drift_sites:
-			site.age=minf(site.age+dt,site.duration)
-			if site.age>=site.duration:
-				# Loose starter scrap cannot strand a bankrupt player forever.
-				# A near-shore upwelling carries the SAME visible object out of the silt.
-				site.origin=site.anchor
-				site.anchor=_target(i,serial+1,true)
-				site.duration=maxf(1.0,site.origin.distance_to(site.anchor)/game.tuning.return_current_speed)
-				site.age=0.0
-				site.stage=Stage.IN_CURRENT
+		if site.stage not in [Stage.ARRIVING, Stage.FALLING, Stage.FADING]:
 			continue
-		if site.stage not in [Stage.ARRIVING,Stage.FALLING,Stage.IN_CURRENT]:
+		site.age = minf(site.age + dt, site.duration)
+		if site.age < site.duration:
 			continue
-		site.age=minf(site.age+dt,site.duration)
-		if site.age>=site.duration:
-			if site.stage==Stage.FALLING:
-				site.stage=Stage.SETTLED
-				site.age=0.0
-				site.duration=game.tuning.seabed_rest_seconds
-			else:
-				site.stage=Stage.LOOSE
+		match site.stage:
+			Stage.FALLING:
+				_begin_fading(site)
+			Stage.FADING:
+				# The outgoing instance is now fully transparent. Start the distant
+				# incoming one at alpha zero on THIS tick, never two visible objects.
+				_start_loss_replacement(i)
+			Stage.ARRIVING:
+				site.stage = Stage.LOOSE
 	var vacancy := _next_empty()
 	if vacancy < 0:
 		progress = 0.0 # A full bay doesn't accrue an invisible backlog.
@@ -189,11 +239,13 @@ func snapshot() -> Dictionary:
 			stage = Stage.FALLING
 			var tow_slot: int = game.carry.find(i)
 			var attached: Vector2 = game.renderer._attachment(i, maxi(tow_slot,0)) if tow_slot >= 0 else game.hook
-			origin = _bounded(attached)
-			anchor = Vector2(origin.x,game._cargo_ceiling(origin.x))
-			age = 0
-			duration = clampf(origin.distance_to(anchor)/game.tuning.lost_item_sink_speed, DROP_SECONDS_MIN, DROP_SECONDS_MAX)
-		rows.append({"stage":stage,"x":anchor.x,"y":anchor.y,"from_x":origin.x,"from_y":origin.y,"age":age,"duration":duration})
+			var falling := Site.new()
+			_begin_fall(falling, i, attached)
+			origin = falling.origin
+			anchor = falling.anchor
+			age = 0.0
+			duration = falling.duration
+		rows.append({"stage":stage,"x":anchor.x,"y":anchor.y,"from_x":origin.x,"from_y":origin.y,"age":age,"duration":duration,"losses_replaced":s.losses_replaced})
 	return {"version":SNAPSHOT_VERSION,"sites":rows,"progress":progress,"serial":serial,"elapsed":elapsed}
 
 func _numeric(value: Variant) -> bool:
@@ -201,7 +253,11 @@ func _numeric(value: Variant) -> bool:
 
 func _restore(data: Dictionary) -> bool:
 	var entries: Variant = data.get("sites")
-	if data.get("version")!=SNAPSHOT_VERSION or not entries is Array or entries.size()!=sites.size():
+	var version: Variant = data.get("version")
+	# JSON parses integral values as float; Array.has compares numeric types strictly.
+	if not _numeric(version) or float(version) not in [float(LEGACY_DRIFT_VERSION), float(SNAPSHOT_VERSION)]:
+		return false
+	if not entries is Array or entries.size()!=sites.size():
 		return false
 	for field in ["progress","serial","elapsed"]:
 		if not _numeric(data.get(field)):
@@ -217,7 +273,7 @@ func _restore(data: Dictionary) -> bool:
 				return false
 		var site := Site.new()
 		site.stage = int(record.stage)
-		if site.stage not in [Stage.EMPTY,Stage.LOOSE,Stage.ARRIVING,Stage.SETTLED,Stage.FALLING,Stage.IN_CURRENT] or float(site.stage)!=float(record.stage):
+		if site.stage not in [Stage.EMPTY,Stage.LOOSE,Stage.ARRIVING,Stage.SETTLED,Stage.FALLING,Stage.IN_CURRENT,Stage.FADING] or float(site.stage)!=float(record.stage):
 			return false
 		site.anchor = Vector2(record.x,record.y)
 		site.origin = Vector2(record.from_x,record.from_y)
@@ -225,6 +281,23 @@ func _restore(data: Dictionary) -> bool:
 		site.duration = float(record.duration)
 		if site.anchor.distance_to(_bounded(site.anchor))>.1 or site.origin.distance_to(_bounded(site.origin))>.1 or site.duration<=0 or site.age<0 or site.age>site.duration:
 			return false
+		var generation: Variant = record.get("losses_replaced", 0)
+		if not _numeric(generation) or float(generation) != float(int(generation)) or int(generation) < 0 or int(generation) >= MAX_SERIAL:
+			return false
+		site.losses_replaced = int(generation)
+		# Migrate an old resting/ascending object from its saved visible position,
+		# never snap it to the old or new berth and never touch docked inventory.
+		if site.stage == Stage.SETTLED:
+			_begin_fading(site)
+		elif site.stage == Stage.IN_CURRENT:
+			var i := restored.size()
+			var t := clampf(site.age / site.duration, 0, 1)
+			var bob := Vector2.ZERO
+			if game.tuning.suspended_depth[i] > 0.0:
+				bob = Vector2(sin(float(data.elapsed)*.81+i)*1.4, sin(float(data.elapsed)*1.17+i)*1.15)
+			var side := Vector2(sin(t*TAU+i)*sin(t*PI)*2.2, 0)
+			site.anchor = _bounded(site.origin.lerp(site.anchor + bob, smoothstep(0, 1, t)) + side)
+			_begin_fading(site)
 		restored.append(site)
 	sites=restored
 	progress = float(data.progress)

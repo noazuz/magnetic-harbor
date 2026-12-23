@@ -71,7 +71,7 @@ func wait_for_wire() -> bool:
 func _run() -> void:
 	scene()
 	await process_frame
-	expect(g.tuning.sink_speed==26 and g.tuning.spawn_interval==14, "Published balance: modest faster sink, genuinely slow 14-second base cadence")
+	expect(is_equal_approx(g.tuning.sink_speed,26.0*1.12) and is_equal_approx(g.tuning.spawn_interval,12.25), "Published balance: modest faster sink, 12.25-second base cadence")
 	expect(g.water.sites.size()==g.tuning.spawn_kinds.size(), "Finite site capacity")
 	var occupied := 0
 	for i in range(g.water.sites.size()):
@@ -82,7 +82,7 @@ func _run() -> void:
 		g._begin_cast(235)
 		g._finish(true)
 	expect(g.water.snapshot()==initial and g.ledger.total_quantity()==0, "Repeated casting cannot create/refresh/remove items or award stock")
-	tick(13.0)
+	tick(g.tuning.spawn_interval-1.0)
 	expect(g.water.serial==0 and g.water.progress>.90, "No early deposit")
 	var occupied_id := 0
 	var steady_pos: Vector2 = g.water.position(occupied_id)
@@ -119,17 +119,25 @@ func _run() -> void:
 	var tow_position: Vector2 = g.renderer._attachment(WIRE, g.carry.find(WIRE))
 	g._snap()
 	expect(g.water.sites[WIRE].stage==Store.Stage.FALLING and g.water.position(WIRE).distance_to(tow_position)<1, "Line break releases actual cargo at its physical tow position")
-	var passed := true
-	var previous: Vector2 = g.water.position(WIRE)
+	var emitted := false
+	var saw_fade := false
+	var safe := true
 	for j in range(900):
+		var prior_p: Vector2 = g.water.position(WIRE)
+		var prior_alpha: float = g.water.visibility(WIRE)
 		g._step(DT)
 		var here: Vector2 = g.water.position(WIRE)
-		passed=passed and here.distance_to(previous)<3.1 and g.water.visibility(WIRE)>.995 and here.y<=g._cargo_ceiling(here.x)+.01
-		previous=here
-	expect(passed and g.water.sites[WIRE].stage==Store.Stage.SETTLED and g.ledger.total_quantity()==0, "Lost scrap smoothly sinks/stays through camera transition; no teleport or bank")
-	var final_pos := previous
+		var alpha: float = g.water.visibility(WIRE)
+		if here.distance_to(prior_p) > 6.0:
+			safe = safe and prior_alpha < .01 and alpha == 0.0
+			emitted = true
+		if g.water.sites[WIRE].stage == Store.Stage.FADING and alpha > .1 and alpha < .9:
+			saw_fade = true
+		safe = safe and here.y <= g._cargo_ceiling(here.x) + .01
+	expect(safe and saw_fade and emitted and g.water.available(WIRE) and g.ledger.total_quantity()==0, "Snapped wire sinks, fades out, then returns elsewhere without visible teleport or bank")
+	var counter: int = g.water.sites[WIRE].losses_replaced
 	g._begin_cast(235)
-	expect(g.water.position(WIRE).distance_to(final_pos)<.001,"A new cast cannot put a fallen item back at its original spawn")
+	expect(counter==1 and g.water.sites[WIRE].losses_replaced==counter,"Recasting cannot duplicate a loss replacement")
 
 	scene()
 	# Simulate the actual starter economy until the 50-coin rate upgrade is earned.
@@ -142,9 +150,9 @@ func _run() -> void:
 	var carry_progress: float = g.water.progress
 	expect(g.buy_upgrade("spawn") and g.ledger.coins==0 and g.ledger.upgrade_level("spawn")==1, "Real dock purchase costs 50 and persists one level")
 	expect(is_equal_approx(g.water.progress,carry_progress) and g.spawn_rate==1.5,"Upgrade speeds future time by ×1.5, preserving current progress")
-	expect(g.rules.price("spawn",1)==125 and g.rules.price("spawn",2)==313,"Next prices follow the independent ×2.5 geometric curve")
+	expect(g.rules.price("spawn",1)==0 and g.rules.price("spawn",2)==0 and g.rules.cap("spawn")==1,"More Scrap is MAX after its one purchase")
 	for key in ["line","time","speed"]:
-		expect(g.rules.price(key,1)==4 and g.rules.price(key,2)==8 and g.rules.price(key,3)==14, "Other gear now uses ×1.89: " + key)
+		expect(g.rules.price(key,1)==4 and g.rules.price(key,2)==8 and g.rules.price(key,3)==14 and g.rules.price(key,6)==0 and g.rules.cap(key)==6, "Other gear now uses ×1.89: " + key)
 	var until_next: float =(1-g.water.progress)*g.tuning.spawn_interval/1.5
 	var sequence: int =g.water.serial
 	if until_next>.15:

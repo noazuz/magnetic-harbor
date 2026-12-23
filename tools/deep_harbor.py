@@ -67,15 +67,7 @@ def paint(out,pier):
             x=rng.randrange(W);z=rng.randrange(6,30);span=rng.randrange(3,15)
             for k in range(span):
                 if x+k<W and rng.random()<.8:d.point((x+k,top(x+k)+z+k//7),blend(c,'#a5b0a0',.075))
-    # Drowned stone aqueduct: a quiet visual landmark in the deeper camera.
-    aqu=Image.new('RGBA',(180,100));a=ImageDraw.Draw(aqu)
-    a.polygon([(0,37),(35,29),(73,25),(129,21),(173,19),(170,32),(27,46),(0,48)],fill='#3c6170')
-    for x in [12,48,84,120,156]:
-        y=round(41-x*.091);a.polygon([(x,y),(x+22,y-2),(x+19,y+5),(x+13,y+8),(x+11,83),(x+5,84),(x+6,y+9)],fill='#375b6c')
-        a.line((x+6,y+8,x+5,81),fill='#527780')
-    for x in range(2,170,8):
-        y=round(37-x*.097);a.line((x,y,x+5,y-1),fill='#6d8383')
-    bg.paste(aqu,(469,317),aqu)
+    # Distant decor is rendered by its own scene node, not baked into the seabed.
     points=[(x,floor(x)) for x in range(-3,W+5,2)]
     d.polygon(points+[(W+4,H),(-4,H)],fill='#264454')
     for x in range(W):
@@ -103,22 +95,13 @@ def paint(out,pier):
                 px=x+(tx-x)*k;py=y+(ty-y)*k
                 for side in [-1,1]:d.line([(px,py),(px+side*2,py-2),(px+side*3,py-5)],fill=c)
             d.point((tx,ty),high)
+    # A few understated near-ground coral accents. Most coral grows on the distant plane.
     for x in [17,47,102,142,199,311,372,435,533,547,610,712,775,839,902,933]:
-        fan(x,floor(x)+1,rng.randrange(6,19),'#977a76','#c79883')
-    # Sloop's raised ribs pinned to bed, with an incomplete mast, porthole and shell fouling.
-    x,y=654,floor(694)-10
-    def sp(v):return [(x+a,y+b) for a,b in v]
-    d.polygon(sp([(0,-7),(16,1),(39,7),(77,5),(106,-11),(99,0),(77,15),(38,19),(14,11)]),fill='#344d5a')
-    d.line(sp([(1,-7),(18,2),(41,9),(75,6),(106,-11)]),fill='#92917f',width=2)
-    d.line(sp([(10,2),(20,7),(42,14),(78,11),(100,-4)]),fill='#677976')
-    for j in range(5):
-        u=11+j*18;v=round(5+4*sin(j*.8));d.line(sp([(u+2,v+4),(u,v-11),(u-3,v-18+j%3)]),fill='#51666a',width=3)
-        d.line(sp([(u-3,v-16),(u-1,v-9)]),fill='#85908a')
-    d.line(sp([(45,5),(42,-21),(33,-43)]),fill='#627773',width=3);d.line(sp([(35,-37),(39,-24)]),fill='#8f9583')
-    d.line(sp([(36,-37),(73,6)]),fill='#526b70');d.line(sp([(39,-26),(24,4)]),fill='#526b70')
-    # Shape language ties finds to their surroundings: an actual mooring, trap and rocky druse.
-    d.line([(270,floor(270)),(271,302),(266,247),(271,204),(271,186)],fill='#587b7c')
-    d.ellipse((269,172,278,182),fill='#6c807d',outline='#8a9586');d.line((270,176,277,175),fill='#b29c7c')
+        height=rng.randrange(6,19)
+        if x in (47,372,712,902):
+            fan(x,floor(x)+1,max(5,min(8,height//2)),'#796f6a','#9e8776')
+    # The large foreground sloop has been removed. The distant hull is its own scene node.
+    # The trap is part of the original seabed art.
     tx,ty=435,floor(435)-2
     for j in range(5):d.line([(tx-15+j*6,ty-19),(tx-12+j*5,ty-1)],fill='#526d72')
     d.line([(tx-16,ty-19),(tx+14,ty-20),(tx+12,ty),(tx-12,ty),(tx-16,ty-19)],fill='#708482')

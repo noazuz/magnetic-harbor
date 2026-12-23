@@ -4,10 +4,17 @@
 
 [resource]
 script = ExtResource("1_tuning")
-
-sink_speed = 26.0
-spawn_interval = 14.0
-emerge_seconds = 1.4
-arrival_drift = 12.0
-spawn_scatter = 12.0
-lost_item_sink_speed = 48.0
+"вільна_зона_по_горизонталі" = 0.0
+"вільна_зона_по_вертикалі" = 0.0
+"випередження_камери" = 0.0
+"межа_випередження" = 0.0
+"плавність_мітки_закидання" = 0.0
+item_names = PackedStringArray("Rusty nails", "Torn boot", "Crushed can", "Bent fork", "Tangled wire", "Bottle shard")
+item_prices = PackedInt32Array(1, 2, 1, 2, 2, 1)
+spawn_kinds = PackedInt32Array(0, 1, 2, 3, 4, 5, 2, 0, 1, 4)
+spawn_x = PackedFloat32Array(298, 194, 436, 683, 544, 591, 341, 481, 641, 235)
+height_above_bed = PackedFloat32Array(16, 11, 14, 15, 18, 13, 14, 15, 14, 14)
+suspended_depth = PackedFloat32Array(105, 0, 0, 0, 93, 0, 0, 156, 0, 118)
+initial_debris_sites = PackedInt32Array(0, 1, 3, 6, 9)
+shallow_drift_sites = PackedInt32Array(0, 9)
+spawn_interval = 12.25

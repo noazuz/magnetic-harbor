@@ -77,3 +77,6 @@ make_surface(OUT)
 
 from scrap_art import paint_scrap
 paint_scrap(OUT)
+
+from distant_boat import paint_distant_boat
+paint_distant_boat(OUT/'scene')

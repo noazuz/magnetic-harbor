@@ -22,6 +22,9 @@ var lifting := false
 var cargo_attachment_offset := Vector2(0,10)
 const CARGO_HALF_WIDTH := 9.0
 enum {SURFACE_AIM, CASTING, DESCENDING, DIVING, RETURNING, SNAPPED}
+const SalvageDrift = preload("res://scripts/salvage_drift.gd")
+@export_group("Оформлення знахідок")
+@export var течія_знахідок: SalvageDrift = SalvageDrift.new()
 @export_group("Баланс гри")
 ## Ресурс налаштувань руху, закидання, течії, знахідок та цін.
 @export var налаштування_гавані: Tuning = preload("res://balance/harbor_tuning.tres")
@@ -38,11 +41,15 @@ var rules: UpgradeRules:
 var cable_limit: float
 var dive_budget: float
 var steering_speed: float
+## Dock-synchronized maximum cargo for the next dive.
+var capacity_limit: int = 1
 var mode: int = SURFACE_AIM
 var hook := HOME
 var vel := Vector2.ZERO
 var camera_offset := Vector2.ZERO
+# The target is authoritative for clicks; the copper marker eases independently.
 var surface_x := CAST_DEFAULT_X
+var aim_marker_x := CAST_DEFAULT_X
 var entry := Vector2(CAST_DEFAULT_X, SURFACE)
 var phase := 0.0  # Continuous animation time.
 var clock := 0.0  # Time since entering the active phase.
@@ -80,18 +87,22 @@ func _item_pos(spawn: int) -> Vector2:
 	return water.position(spawn)
 
 func _world_point(screen: Vector2) -> Vector2:
-	return screen/WORLD_SCALE+camera_offset.round()
+	return screen/WORLD_SCALE+camera_offset
 
 func _screen_point(world: Vector2) -> Vector2:
-	return (world-camera_offset.round())*WORLD_SCALE
+	return (world-camera_offset)*WORLD_SCALE
 
 func max_cast_x() -> float:
 	# Dock spool controls throwing range; the water-entry float pays out the working line.
 	return clampf(pulley_anchor.x+cable_limit*tuning.cast_reach_per_line_pixel, tuning.cast_min_x, VIEW.x-CAST_RIGHT_MARGIN)
 
 func _surface_valid(screen: Vector2) -> bool:
+	if not Rect2(Vector2.ZERO,Vector2(DESIGN)).has_point(screen) or floor_points.is_empty():
+		return false
 	var point := _world_point(screen)
-	return point.x >= tuning.cast_min_x and point.x <= max_cast_x() and absf(point.y-SURFACE) <= tuning.waterline_click_slop
+	if point.x < tuning.cast_min_x or point.x > max_cast_x(): return false
+	# Roundoff near an exact waterline is not sky; sediment starts at _bed(x).
+	return (point.y >= SURFACE or is_equal_approx(point.y,SURFACE)) and point.y < _bed(point.x)
 
 func berth_offset(_index: int) -> Vector2:
 	return Vector2.ZERO

@@ -3,7 +3,7 @@ extends Resource
 ## Inspector-editable gameplay and presentation settings.
 ## World distances are 1:1 art pixels, times are seconds, speeds are pixels/second.
 @export_group("Занурення")
-@export_storage var sink_speed: float = 26.0
+@export_storage var sink_speed: float = 29.12
 ## Швидкість опускання магніту у воді, пікселів за секунду.
 @export_custom(PROPERTY_HINT_RANGE, "1,100,.5", PROPERTY_USAGE_EDITOR) var швидкість_занурення: float:
 	get: return sink_speed
@@ -176,6 +176,14 @@ extends Resource
 		snap_hold_seconds = value
 		emit_changed()
 
+@export_subgroup("Камера під водою")
+## Радіус спокійної зони: дрібні рухи магніту всередині не зсувають бухту.
+@export_range(0.0, 60.0, 0.5, "suffix:пкс") var вільна_зона_по_горизонталі: float = 18.0
+@export_range(0.0, 40.0, 0.5, "suffix:пкс") var вільна_зона_по_вертикалі: float = 11.0
+## Коротке випередження лише фактичного переміщення, не хитання спрайта чи сили тяги.
+@export_range(0.0, 0.30, 0.01, "suffix:с") var випередження_камери: float = 0.09
+@export_range(0.0, 30.0, 1.0, "suffix:пкс") var межа_випередження: float = 10.0
+
 @export_storage var camera_follow_response: float = 4.2
 ## Швидкість слідування камери за магнітом.
 @export_custom(PROPERTY_HINT_RANGE, "0.2,20,0.01", PROPERTY_USAGE_EDITOR) var плавність_слідування_камери: float:
@@ -199,6 +207,10 @@ extends Resource
 	set(value):
 		camera_height_fraction = value
 		emit_changed()
+
+@export_subgroup("")
+## Швидкість, з якою мітка наздоганяє курсор. Нуль — одразу, без згладжування.
+@export_range(0.0, 40.0, 0.5, "suffix:1/с") var плавність_мітки_закидання: float = 19.0
 
 @export_storage var keyboard_cast_step: float = 14.0
 ## Зміщення точки закидання за одне натискання клавіші, пікселів.
@@ -376,21 +388,28 @@ extends Resource
 		lost_item_sink_speed = value
 		emit_changed()
 
-## Light starter finds rest on the bed, then an upwelling brings the same physical object within reach.
-@export_storage var seabed_rest_seconds: float = 18.0
-## Секунди, протягом яких легка початкова знахідка лежить на дні перед підняттям течією.
-@export_custom(PROPERTY_HINT_RANGE, "3,120,.5", PROPERTY_USAGE_EDITOR) var час_на_дні_після_обриву: float:
-	get: return seabed_rest_seconds
+@export_storage var loss_sink_distance: float = 32.0
+## Відстань видимого падіння після обриву перед початком згасання. Дно зупиняє падіння раніше.
+@export_custom(PROPERTY_HINT_RANGE, "8,70,1", PROPERTY_USAGE_EDITOR) var відстань_падіння_знахідки: float:
+	get: return loss_sink_distance
 	set(value):
-		seabed_rest_seconds = value
+		loss_sink_distance = value
 		emit_changed()
 
-@export_storage var return_current_speed: float = 18.0
-## Швидкість, з якою течія повертає легку знахідку до доступної глибини.
-@export_custom(PROPERTY_HINT_RANGE, "4,80,.5", PROPERTY_USAGE_EDITOR) var швидкість_висхідної_течії: float:
-	get: return return_current_speed
+@export_storage var loss_fade_seconds: float = 0.85
+## Тривалість зникнення загубленої знахідки. Після цього нова плавно з’явиться в іншому місці.
+@export_custom(PROPERTY_HINT_RANGE, ".25,4,.05", PROPERTY_USAGE_EDITOR) var тривалість_згасання_знахідки: float:
+	get: return loss_fade_seconds
 	set(value):
-		return_current_speed = value
+		loss_fade_seconds = value
+		emit_changed()
+
+@export_storage var loss_relocation: float = 38.0
+## Бажане мінімальне зміщення нової знахідки від місця зникнення, у пікселях.
+@export_custom(PROPERTY_HINT_RANGE, "16,70,1", PROPERTY_USAGE_EDITOR) var відстань_повторної_появи: float:
+	get: return loss_relocation
+	set(value):
+		loss_relocation = value
 		emit_changed()
 
 ## Stable site IDs initially occupied on a brand-new save, not a cast-time reset.
@@ -416,6 +435,7 @@ const WORLD_WIDTH := 960.0
 const VIEW_WIDTH := 704.0
 
 func valid() -> bool:
+	if not is_finite(плавність_мітки_закидання) or плавність_мітки_закидання < 0.0 or плавність_мітки_закидання > 40.0: return false
 	# Inspector slider ranges do not protect resources loaded or generated in code.
 	# Reject invalid ratios, inverted limits and non-finite values before simulation.
 	var strictly_positive := [
@@ -423,12 +443,12 @@ func valid() -> bool:
 		full_steer_distance, pickup_radius, cast_reach_per_line_pixel, floor_clearance, puck_radius, descend_entry_depth,
 		entry_seconds, cast_base_seconds, dock_lift_seconds, snap_return_seconds,
 		camera_follow_response, camera_return_response, keyboard_cast_step, waterline_click_slop,
-		spawn_interval, emerge_seconds, arrival_drift, lost_item_sink_speed, seabed_rest_seconds, return_current_speed, right_edge_padding, splash_seconds, pickup_seconds, credit_seconds, stock_pop_seconds, timer_urgent_seconds
+		spawn_interval, emerge_seconds, arrival_drift, lost_item_sink_speed, loss_sink_distance, loss_fade_seconds, loss_relocation, right_edge_padding, splash_seconds, pickup_seconds, credit_seconds, stock_pop_seconds, timer_urgent_seconds
 	]
 	for value: float in strictly_positive:
 		if not is_finite(value) or value <= 0.0:
 			return false
-	for value: float in [spawn_scatter, load_drag_per_find, mouse_dead_zone, cast_seconds_per_pixel, cast_arc_height, cast_arc_per_pixel, left_water_limit, snap_hold_seconds]:
+	for value: float in [вільна_зона_по_горизонталі, вільна_зона_по_вертикалі, випередження_камери, межа_випередження, spawn_scatter, load_drag_per_find, mouse_dead_zone, cast_seconds_per_pixel, cast_arc_height, cast_arc_per_pixel, left_water_limit, snap_hold_seconds]:
 		if not is_finite(value) or value < 0.0:
 			return false
 	if not is_finite(cast_windup_fraction) or cast_windup_fraction <= 0.0 or cast_windup_fraction >= 1.0:

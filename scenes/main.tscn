@@ -1,27 +1,45 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://b1uxbesx756ss"]
 
-[ext_resource type="Script" path="res://scripts/harbor.gd" id="game"]
 [ext_resource type="PackedScene" path="res://scenes/bay.tscn" id="bay"]
-[ext_resource type="PackedScene" path="res://scenes/magnet_rig.tscn" id="rig"]
-[ext_resource type="PackedScene" path="res://scenes/audio.tscn" id="snd"]
+[ext_resource type="Script" uid="uid://vu73x04p356j" path="res://scripts/harbor.gd" id="game"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory.tscn" id="inv"]
+[ext_resource type="PackedScene" path="res://scenes/magnet_rig.tscn" id="rig"]
+[ext_resource type="PackedScene" path="res://scenes/ui/save_slots.tscn" id="saves"]
 [ext_resource type="PackedScene" path="res://scenes/ui/shop.tscn" id="shop"]
+[ext_resource type="PackedScene" path="res://scenes/audio.tscn" id="snd"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_menu.tscn" id="menu"]
 
-[node name="МагнітнаБухта" type="Node2D"]
+[node name="МагнітнаБухта" type="Node2D" unique_id=1705408065]
 script = ExtResource("game")
 
-[node name="Бухта" parent="." instance=ExtResource("bay")]
+[node name="Бухта" parent="." unique_id=1533394402 instance=ExtResource("bay")]
 scale = Vector2(0.9090909, 0.9090909)
 
-[node name="Оснащення" parent="Бухта" instance=ExtResource("rig")]
+[node name="Оснащення" parent="Бухта" unique_id=2025483463 instance=ExtResource("rig")]
 
-[node name="Звуки" parent="." instance=ExtResource("snd")]
+[node name="Звуки" parent="." unique_id=2108158655 instance=ExtResource("snd")]
 
-[node name="Інтерфейс" type="CanvasLayer" parent="."]
+[node name="Інтерфейс" type="CanvasLayer" parent="." unique_id=1071729231]
 
-[node name="Показники" parent="Інтерфейс" instance=ExtResource("hud")]
+[node name="Показники" parent="Інтерфейс" unique_id=775409845 instance=ExtResource("hud")]
+layout_mode = 3
+anchors_preset = 0
 
-[node name="Склад" parent="Інтерфейс" instance=ExtResource("inv")]
+[node name="Склад" parent="Інтерфейс" unique_id=2019485016 instance=ExtResource("inv")]
+layout_mode = 3
+anchors_preset = 0
 
-[node name="Крамниця" parent="Інтерфейс" instance=ExtResource("shop")]
+[node name="Крамниця" parent="Інтерфейс" unique_id=585753216 instance=ExtResource("shop")]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="Збереження" parent="Інтерфейс" unique_id=291788547 instance=ExtResource("saves")]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="MenuLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="TitleMenu" parent="MenuLayer" instance=ExtResource("menu")]
+visible = false

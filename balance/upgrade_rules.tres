@@ -1,26 +1,9 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" format=3 uid="uid://bnnkhecopb0h3"]
 
-[ext_resource type="Script" path="res://scripts/upgrade_rules.gd" id="1_rules"]
+[ext_resource type="Script" uid="uid://bdya8gruglm5a" path="res://scripts/upgrade_rules.gd" id="1_rules"]
 
 [resource]
 script = ExtResource("1_rules")
-line_base = 160.0
-line_increment = 45.0
-line_cap = 8
-line_first_price = 2
-line_price_growth = 1.89
-time_base = 6.0
-time_increment = 3.0
-time_cap = 8
-time_first_price = 2
-time_price_growth = 1.89
-speed_base = 86.0
-speed_increment = 12.0
-speed_cap = 7
-speed_first_price = 2
-speed_price_growth = 1.89
-spawn_base = 1.0
-spawn_multiplier = 1.5
-spawn_cap = 6
-spawn_first_price = 50
-spawn_price_growth = 2.5
+line_cap = 6
+time_cap = 6
+speed_cap = 6

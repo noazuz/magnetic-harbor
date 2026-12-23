@@ -1,0 +1,26 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/distant_shelf.gd" id="shelf"]
+[ext_resource type="Texture2D" path="res://art/scene/далека_мілина.png" id="plate"]
+[ext_resource type="Texture2D" path="res://art/scene/далекий_човен.png" id="hull"]
+
+[node name="ДалекаМілина" type="Node2D"]
+script = ExtResource("shelf")
+
+[node name="План" type="Node2D" parent="."]
+
+[node name="Мілина" type="Sprite2D" parent="План"]
+texture = ExtResource("plate")
+centered = false
+
+[node name="СтарийЧовен" type="Sprite2D" parent="План"]
+texture = ExtResource("hull")
+centered = false
+
+[node name="КрабБУкритті" type="Sprite2D" parent="План"]
+centered = false
+
+[node name="КрабБіляКаменя" type="Sprite2D" parent="План"]
+centered = false
+
+[node name="ПереднійКрай" type="MeshInstance2D" parent="."]

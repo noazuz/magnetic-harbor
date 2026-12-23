@@ -5,7 +5,11 @@ const ITEM_IDS: Array[String] = [
 	"rusty_nails", "torn_boot", "crushed_can", "bent_fork", "tangled_wire", "bottle_shard"
 ]
 const UpgradeRules := preload("res://scripts/upgrade_rules.gd")
-const SAVE_VERSION: int = 3
+const SAVE_VERSION: int = 5
+const LEGACY_VALUE_VERSION: int = 4
+const LEGACY_VALUE_IDS: Array[String] = ["line", "time", "speed", "value", "spawn"]
+const LEGACY_WORLD_VERSION: int = 3
+const LEGACY_WORLD_IDS: Array[String] = ["line", "time", "speed", "spawn"]
 const LEGACY_SAVE_VERSION: int = 1
 const LEGACY_UPGRADE_VERSION: int = 2
 const LEGACY_UPGRADE_IDS: Array[String] = ["line", "time", "speed"]
@@ -91,7 +95,9 @@ func sell_one(id: int, unit_price: int) -> bool:
 
 ## One sale for all six rows, one verified save. Validate the complete quote
 ## before mutating any slot; multiplication is guarded before it can overflow.
-func all_sale_value(unit_prices: PackedInt32Array) -> int:
+func all_sale_value(unit_prices: Variant) -> int:
+	if not (unit_prices is PackedInt32Array or unit_prices is PackedInt64Array):
+		return 0
 	if unit_prices.size() != ITEM_IDS.size() or inventory.size() != ITEM_IDS.size():
 		return 0
 	if coins < 0 or coins > MAX_EXACT_INTEGER:
@@ -110,7 +116,7 @@ func all_sale_value(unit_prices: PackedInt32Array) -> int:
 		gain += quantity * price
 	return gain
 
-func sell_all(unit_prices: PackedInt32Array) -> int:
+func sell_all(unit_prices: Variant) -> int:
 	var gain := all_sale_value(unit_prices)
 	if gain == 0:
 		return 0
@@ -188,7 +194,7 @@ func _read_save(path: String) -> Dictionary:
 		return {"status": "invalid"}
 	if int(data.version) > SAVE_VERSION:
 		return {"status": "future"}
-	if int(data.version) not in [LEGACY_SAVE_VERSION, LEGACY_UPGRADE_VERSION, SAVE_VERSION]:
+	if int(data.version) not in [LEGACY_SAVE_VERSION, LEGACY_UPGRADE_VERSION, LEGACY_WORLD_VERSION, LEGACY_VALUE_VERSION, SAVE_VERSION]:
 		return {"status": "invalid"}
 	if not _valid_count(data.get("coins")) or not data.get("inventory") is Dictionary:
 		return {"status": "invalid"}
@@ -205,7 +211,13 @@ func _read_save(path: String) -> Dictionary:
 		if not data.get("upgrades") is Dictionary:
 			return {"status": "invalid"}
 		var owned: Dictionary = data.upgrades
-		var stored_ids := LEGACY_UPGRADE_IDS if int(data.version) == LEGACY_UPGRADE_VERSION else UpgradeRules.IDS
+		var stored_ids := UpgradeRules.IDS
+		if int(data.version) == LEGACY_UPGRADE_VERSION:
+			stored_ids = LEGACY_UPGRADE_IDS
+		elif int(data.version) == LEGACY_WORLD_VERSION:
+			stored_ids = LEGACY_WORLD_IDS
+		elif int(data.version) == LEGACY_VALUE_VERSION:
+			stored_ids = LEGACY_VALUE_IDS
 		if owned.size() != stored_ids.size():
 			return {"status": "invalid"}
 		for id in stored_ids:
@@ -213,11 +225,11 @@ func _read_save(path: String) -> Dictionary:
 				return {"status": "invalid"}
 			levels[id] = int(owned[id])
 	var snapshot: Dictionary = {}
-	if int(data.version) == SAVE_VERSION and data.has("water_world"):
+	if int(data.version) >= LEGACY_WORLD_VERSION and data.has("water_world"):
 		if not data.water_world is Dictionary:
 			return {"status": "invalid"}
 		snapshot = data.water_world.duplicate(true)
-	# Older saves migrate by read. The next transaction publishes version 3
+	# Older saves migrate by read. The next transaction publishes version 5
 	# and preserves the prior valid file as the normal backup.
 	return {"status": "valid", "coins": int(data.coins), "quantities": quantities, "levels": levels, "water_world": snapshot}
 
@@ -272,4 +284,39 @@ func _save() -> void:
 	_primary_fingerprint = _fingerprint(storage_path)
 	_backup_fingerprint = _fingerprint(backup_path)
 	_primary_valid = true
+	last_error = ""
+
+
+func storage_status(path: String) -> String:
+	if path.is_empty():
+		return "empty"
+	var primary := _read_save(path)
+	var backup := _read_save(path + ".bak")
+	if primary.status == "future" or backup.status == "future":
+		return "future"
+	if primary.status == "valid" or backup.status == "valid":
+		return "ready"
+	if primary.status == "missing" and backup.status == "missing":
+		return "empty"
+	return "corrupt"
+
+func file_revision(path: String) -> String:
+	return _fingerprint(path)
+
+func snapshot() -> Dictionary:
+	return {"coins": coins, "inventory": inventory.duplicate(), "upgrades": upgrades.duplicate(true), "water_world": water_world.duplicate(true)}
+
+func commit() -> bool:
+	if storage_path.is_empty() or persistence_blocked:
+		return false
+	_save()
+	return _primary_valid and not persistence_blocked
+
+func detach() -> void:
+	# Leave the player's session intact while preventing all future disk writes.
+	storage_path = ""
+	_primary_valid = false
+	_primary_fingerprint = ""
+	_backup_fingerprint = ""
+	persistence_blocked = false
 	last_error = ""

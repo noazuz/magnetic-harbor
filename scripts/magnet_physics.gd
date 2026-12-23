@@ -11,6 +11,14 @@ extends Resource
 @export_range(0.0,0.2,0.005) var сповільнення_за_знахідку: float = 0.045
 ## Нижня межа частки швидкості з вантажем.
 @export_range(0.2,1.0,0.01) var мінімальна_частка_швидкості: float = 0.62
+## Частка поперечної швидкості керування при натягнутій лісці.
+@export_range(0.0,0.65,0.01) var керування_при_натягу: float = 0.28
+## Радіус контакту з поплавком, у світових пікселях.
+@export_range(7.0,15.0,0.5) var радіус_поплавка: float = 9.0
+## Додаткова швидкість падіння, доки натиснуто S (пкс/с).
+@export_range(0.0,120.0,1.0) var додаткова_швидкість_занурення: float = 42.0
+## Додаткова реакція на утримання S (1/с). При відпусканні діє звичайний опір води.
+@export_range(0.0,12.0,0.1) var додаткова_реакція_занурення: float = 2.2
 @export_group("Ліска")
 ## Товщина ліски у світових пікселях.
 @export_range(0.5,3.0,0.1) var товщина_ліски: float = 1.0
@@ -33,8 +41,20 @@ extends Resource
 ## Частота змінювання пози магніту (градуси на один кадр спрайта).
 @export_range(1.0,18.0,0.5) var кут_між_позами: float = 7.0
 const MIN_AXIS := 0.01
+var reel_side_fraction: float:
+	get: return керування_при_натягу
+	set(value): керування_при_натягу=value
+var mooring_radius: float:
+	get: return радіус_поплавка
+	set(value): радіус_поплавка=value
 
 # Stable programmatic accessors; only Ukrainian fields are exported to Inspector.
+var sink_boost_speed: float:
+	get: return додаткова_швидкість_занурення
+	set(value): додаткова_швидкість_занурення=value
+var sink_boost_response: float:
+	get: return додаткова_реакція_занурення
+	set(value): додаткова_реакція_занурення=value
 var buoyancy_fraction: float:
 	get: return частка_плавучості
 	set(value): частка_плавучості=value
@@ -88,10 +108,10 @@ func valid() -> bool:
 	for value: float in [lift_speed,lift_response,line_width,pose_step,tension_response]:
 		if not is_finite(value) or value<=0.0:
 			return false
-	for value: float in [buoyancy_fraction,load_drag_per_item,max_slack,surface_slack,sway_amplitude]:
+	for value: float in [buoyancy_fraction,load_drag_per_item,max_slack,surface_slack,sway_amplitude,sink_boost_speed,sink_boost_response]:
 		if not is_finite(value) or value<0.0:
 			return false
-	return buoyancy_fraction<1.0 and load_drag_per_item<=0.2 and is_finite(minimum_loaded_speed) and minimum_loaded_speed>0.0 and minimum_loaded_speed<=1.0 and is_finite(tension_start) and tension_start>0.0 and tension_start<1.0 and rope_segments>=5 and rope_segments<=48
+	return is_finite(reel_side_fraction) and reel_side_fraction>=0.0 and reel_side_fraction<=0.65 and is_finite(mooring_radius) and mooring_radius>=7.0 and mooring_radius<=15.0 and buoyancy_fraction<1.0 and load_drag_per_item<=0.2 and is_finite(minimum_loaded_speed) and minimum_loaded_speed>0.0 and minimum_loaded_speed<=1.0 and is_finite(tension_start) and tension_start>0.0 and tension_start<1.0 and rope_segments>=5 and rope_segments<=48
 
 func loaded_speed_factor(cargo_count: int) -> float:
 	return maxf(minimum_loaded_speed,1.0-float(maxi(cargo_count,0))*load_drag_per_item)

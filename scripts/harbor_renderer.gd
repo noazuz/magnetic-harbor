@@ -3,21 +3,15 @@ extends Node2D
 ## the dive, credits money, or advances a timer. Pixel offsets are sprite geometry.
 const State = preload("res://scripts/dive_state.gd")
 const SurfaceView = preload("res://scripts/surface_view.gd")
+const DistantShelf = preload("res://scripts/distant_shelf.gd")
+const ActorFxTiles = preload("res://scripts/actor_fx_tiles.gd")
 const BG = preload("res://art/brasswater.png")
 const OBJECTS = preload("res://art/salvage.png")
 const ART_TILE := 32
-const LOOSE_TILE := 24
-const OPACITY_STEPS := 20
 const DOCK_HANDOFF_START := .78
-const HARDWARE_FADE_START := .66
 const CARRIED_TILE := 21
 const MATERIAL_COUNT := 6
 const OCCLUDER_ROWS := 166
-const WAVELET_COUNT := 94
-const CAUSTIC_COUNT := 32
-const KELP_COUNT := 26
-const VENT_PARTICLES := 43
-const ROPE_SEGMENTS := 17
 const SCHOOL_COUNT := 6
 const FISH_TRANSIT_GROUPS := 3
 const FISH_GROUP_MEMBERS := [3, 4, 3, 3, 4, 3]
@@ -34,59 +28,65 @@ const LOCAL_LINGER_SECONDS := 17.0
 const LOCAL_TRAVEL_SECONDS := 15.0
 const LOCAL_SWIM_RADIUS := 24.0
 const LOCAL_ORBIT_SECONDS := 11.0
-const EFFECT_MARGIN := 24.0
 const EFFECT_FADE_FRACTION := .18
 
 var world_state: State
 var chart: Image
-var foreground: Image
 var atlas: Image
 var frame: Image
 @onready var display: Sprite2D = $ВодоростіТаБульбашки
 @onready var effects: Sprite2D = $БризкиТаУлов
 @onready var schools: Node2D = $Зграї
 @onready var berths: Node2D = $МісцяЗнахідок
-@onready var seabed: Sprite2D = $МорськеДно
 @onready var surface_view: SurfaceView = $НадВодою
-var effects_texture: ImageTexture
 var school_fish: Array = []
 var berth_sprites: Array[Sprite2D] = []
-var frame_fx: Image
+var frame_fx := ActorFxTiles.new()
 ## Частота оновлення анімованого піксельного шару, кадрів/с.
 @export_range(10, 60, 1, "suffix:кадр/с") var частота_малювання: float = 30.0
 ## Кількість ліній світла біля поверхні води.
 @export_range(0, 140, 1) var кількість_хвиль: int = 94
 ## Кількість світлових смуг під поверхнею.
 @export_range(0, 90, 1) var кількість_каустик: int = 32
+## Швидкість набігання гребінців по поверхні, у пікселях за секунду.
+@export_range(0.0, 12.0, 0.25, "suffix:пікс/с") var швидкість_поверхневих_хвиль: float = 4.0
+## Вертикальна амплітуда гребеня; не впливає на фізичний рівень води.
+@export_range(0.0, 3.0, 0.25, "suffix:пікс") var амплітуда_хвиль: float = 1.2
+## Інтенсивність рухомої сонячної доріжки на поверхні.
+@export_range(0.0, 1.0, 0.05) var яскравість_відбиття: float = 0.85
+## Швидкість повільніших підводних відблисків.
+@export_range(0.0, 5.0, 0.1, "suffix:пікс/с") var швидкість_підводних_відблисків: float = 1.5
+## Прозорість підводних світлових смужок.
+@export_range(0.0, 1.0, 0.05) var сила_підводних_відблисків: float = 0.70
+## Яскравість двох невеликих колоній біля переднього краю; далекий план налаштовується окремо.
+@export_range(0.0, 1.0, 0.05) var виразність_донних_силуетів: float = 0.72
+
 ## Кількість кущів ламінарії, що рухаються разом із течією.
 @export_range(0, 26, 1) var кількість_водоростей: int = 26
 ## Кількість бульбашок у бухті.
 @export_range(0, 128, 1) var кількість_бульбашок: int = 43
 
+## Декоративна фауна дна: маршрути, темп кроків і паузи.
+@onready var distant_shelf: DistantShelf = $ДалекаМілина
+
 var screen_texture: ImageTexture
-var small_finds: Array[Image] = []
 var carried_finds: Array[Image] = []
-var arrival_skins: Array[Image] = []
 func bind(state: State) -> void:
 	world_state = state
 	var bundle := _read_art(BG)
 	chart = bundle.get_region(Rect2i(0, 0, State.MAP.x, State.MAP.y))
-	foreground = bundle.get_region(Rect2i(0, State.MAP.y, State.MAP.x, OCCLUDER_ROWS))
 	world_state.floor_points.resize(State.MAP.x)
 	for x in range(State.MAP.x):
 		var p := bundle.get_pixel(x, State.MAP.y+OCCLUDER_ROWS)
 		world_state.floor_points[x] = p.r8+p.g8*256
+	distant_shelf.bind(state, ($МорськеДно as Sprite2D).texture)
 	atlas = _read_art(OBJECTS)
 	# Cache 6 x 4 depth-graded scaled cells once, never resize during play.
 	for band in range(State.DEPTH_BANDS):
 		for idx in range(MATERIAL_COUNT):
-			var src := atlas.get_region(Rect2i(idx*ART_TILE, band*ART_TILE, ART_TILE, ART_TILE))
-			var carried := src.duplicate()
-			src.resize(LOOSE_TILE, LOOSE_TILE, Image.INTERPOLATE_NEAREST)
+			# Loose finds are native Sprite2Ds. Only the carried copies are CPU-stamped.
+			var carried := atlas.get_region(Rect2i(idx*ART_TILE, band*ART_TILE, ART_TILE, ART_TILE))
 			carried.resize(CARRIED_TILE, CARRIED_TILE, Image.INTERPOLATE_NEAREST)
-			for opacity_index in range(OPACITY_STEPS+1):
-				arrival_skins.append(_with_opacity(src, float(opacity_index)/OPACITY_STEPS))
-			small_finds.append(src)
 			carried_finds.append(carried)
 	for school in schools.get_children():
 		school_fish.append(school.get_children())
@@ -94,12 +94,10 @@ func bind(state: State) -> void:
 		berth_sprites.append(slot.get_child(0) as Sprite2D)
 	# Only the transparent effects are rasterized; all authored art stays in real scene nodes.
 	frame = Image.create(State.MAP.x, State.MAP.y, false, Image.FORMAT_RGBA8)
-	frame_fx = Image.create(State.MAP.x, State.MAP.y, false, Image.FORMAT_RGBA8)
+	frame_fx.bind(effects,State.MAP)
 	var viewport_image := Image.create(State.VIEW.x,State.VIEW.y,false,Image.FORMAT_RGBA8)
 	screen_texture = ImageTexture.create_from_image(viewport_image)
-	effects_texture = ImageTexture.create_from_image(viewport_image)
 	display.texture = screen_texture
-	effects.texture = effects_texture
 
 func _read_art(resource: Image) -> Image:
 	var raw: Image = resource.duplicate()
@@ -110,11 +108,11 @@ func _read_art(resource: Image) -> Image:
 	return raw
 
 
-func _plot_pixel(im: Image, pos: Vector2i, color: Color) -> void:
+func _plot_pixel(im: Variant, pos: Vector2i, color: Color) -> void:
 	if pos.x >= 0 and pos.x < im.get_width() and pos.y >= 0 and pos.y < im.get_height():
 		im.set_pixelv(pos, color)
 
-func _pixel_line(im: Image, a: Vector2i, b: Vector2i, c: Color) -> void:
+func _pixel_line(im: Variant, a: Vector2i, b: Vector2i, c: Color) -> void:
 	var n := maxi(absi(b.x-a.x), absi(b.y-a.y))
 	if n == 0:
 		_plot_pixel(im, a, c)
@@ -122,7 +120,7 @@ func _pixel_line(im: Image, a: Vector2i, b: Vector2i, c: Color) -> void:
 	for k in range(n+1):
 		_plot_pixel(im, Vector2i(Vector2(a).lerp(Vector2(b), float(k)/n).round()), c)
 
-func _fill(im: Image, x: int, y: int, w: int, h: int, color: Color) -> void:
+func _fill(im: Variant, x: int, y: int, w: int, h: int, color: Color) -> void:
 	im.fill_rect(Rect2i(x, y, w, h), color)
 
 func _with_opacity(src: Image, amount: float) -> Image:
@@ -135,49 +133,175 @@ func _with_opacity(src: Image, amount: float) -> Image:
 				result.set_pixel(x, y, pixel)
 	return result
 
-func _draw_find(im: Image, idx: int, pos: Vector2i, attached := false, opacity := 1.0) -> void:
+func _draw_carried_find(im: Variant, idx: int, pos: Vector2i, opacity: float) -> void:
 	if opacity <= 0.0:
 		return
 	var skin := world_state._depth_band(pos.y)*MATERIAL_COUNT+idx
-	var cell: Image = (carried_finds if attached else small_finds)[skin]
+	var cell: Image = carried_finds[skin]
 	if opacity < .999:
-		cell = _with_opacity(cell,opacity) if attached else arrival_skins[skin*(OPACITY_STEPS+1)+clampi(roundi(opacity*OPACITY_STEPS),0,OPACITY_STEPS)]
+		cell = _with_opacity(cell,opacity)
 	im.blend_rect(cell, Rect2i(Vector2i.ZERO, cell.get_size()), pos-cell.get_size()/2)
 
-func _horizontal_stroke(im: Image, x: int, y: int, w: int, c: Color) -> void:
+func _horizontal_stroke(im: Variant, x: int, y: int, w: int, c: Color) -> void:
 	im.fill_rect(Rect2i(x, y, w, 1), c)
 
 func _draw_water_life(im: Image) -> void:
+	_draw_depth_garden(im)
 	_draw_wavelets(im)
 	_draw_caustics(im)
 	_draw_kelp(im)
 	_draw_vent_bubbles(im)
 
+## Sparse distant spines and little coral/kelp colonies, tucked against the
+## terrain behind the interactable objects. Only the transparent art layer is
+## painted; the floor contour and salvage remain exactly as before.
+func _draw_depth_garden(im: Image) -> void:
+	var strength := clampf(виразність_донних_силуетів, 0.0, 1.0)
+	if strength <= 0.0:
+		return
+	# Most growth is baked on the distant parallax shelf. Leave only two living
+	# sprigs among the near rocks, well apart from each other and from the loot.
+	var time := world_state.phase
+	var colonies := [Vector2i(180, 8), Vector2i(744, 9)]
+	for i: int in range(colonies.size()):
+		var site: Vector2i = colonies[i]
+		var base_y: int = world_state._bed(site.x)
+		if base_y < State.SURFACE + 35.0:
+			continue
+		var depth := clampf((float(base_y) - 180.0) / 380.0, 0.0, 1.0)
+		var tint := Color("#6a8b84").lerp(Color("#406e79"), depth * 0.55)
+		var soft_tip := Color("#839889").lerp(Color("#59838a"), depth * 0.64)
+		var opacity := strength * 0.55
+		for stem: int in range(3):
+			var x := site.x + (stem - 1) * 3
+			var root := Vector2i(x, world_state._bed(x) - 1)
+			var length := maxi(4, site.y - stem * 2 + ((i + stem) % 3))
+			var direction := -1 if (i + stem) % 2 == 0 else 1
+			var sway := roundi(sin(time * 0.63 + stem * 0.73 + i * 2.0))
+			var bend := root + Vector2i(direction, -floori(length * 0.45))
+			var tip := root + Vector2i(direction * (2 + stem % 2) + sway, -length)
+			_depth_growth_line(im, root, bend, tint, opacity)
+			_depth_growth_line(im, bend, tip, tint, opacity * 0.86)
+			_depth_growth_line(im, bend, bend + Vector2i(-direction * 3, -2 - stem % 2), tint, opacity * 0.75)
+			_depth_growth_pixel(im, tip, soft_tip, opacity * 0.73)
+
+func _depth_growth_pixel(im: Image, p: Vector2i, tint: Color, opacity: float) -> void:
+	if p.x < 0 or p.x >= State.MAP.x or p.y <= State.SURFACE + 14.0:
+		return
+	# The foreground sediment and its collision roof never get painted over.
+	if p.y < world_state._bed(p.x):
+		_effect_pixel(im, p, tint, opacity)
+
+func _depth_growth_line(im: Image, a: Vector2i, b: Vector2i, tint: Color, opacity: float) -> void:
+	var length := maxi(absi(b.x - a.x), absi(b.y - a.y))
+	if length <= 0:
+		_depth_growth_pixel(im, a, tint, opacity)
+		return
+	for step: int in range(length + 1):
+		var point := Vector2i(Vector2(a).lerp(Vector2(b), float(step) / length).round())
+		_depth_growth_pixel(im, point, tint, opacity)
+
+## Crests glint only briefly; their phase, depth and spacing stay independent.
+## The waterline remains a gameplay constant: these are translucent brush marks only.
 func _draw_wavelets(im: Image) -> void:
-	# Continuous waves cross the whole world. Their padded wrap is never visible.
-	for i in range(кількість_хвиль):
-		var x := roundi(fposmod(i*67+world_state.phase*(1.3+i%4), State.MAP.x+EFFECT_MARGIN*2.0)-EFFECT_MARGIN)
-		var y := 93+i%9+roundi(sin(world_state.phase*1.4+i)*1.2)
-		var width := 2+roundi((sin(world_state.phase*1.5+i*.8)+1)*(2+i%4))
-		var opacity := smoothstep(125.0, 157.0, float(x))
-		_effect_stroke(im, Vector2i(x,y), width, Color("#96bab0") if i%4==0 else Color("#6fa4a2"), opacity)
-	for i in range(22):
-		var x := roundi(460+sin(i*25.7+world_state.phase*.8)*(5+i*1.25))
-		var y := 93+i+roundi(sin(world_state.phase*.7+i*.71)*1.2)
-		var width := 2+roundi((sin(world_state.phase*2.1+i)+1)*(2+i%5))
-		_horizontal_stroke(im,x-width/2,y,width,Color("#d2c9a8") if i%3 else Color("#e4d2af"))
+	var time := world_state.phase
+	var count := ceili(кількість_хвиль * 0.48)
+	const MARGIN := 16.0
+	const WARM_WATER := Color("#92b6ab")
+	const COOL_WATER := Color("#78a6a6")
+	var span := float(State.MAP.x) + 2.0 * MARGIN
+	for i in range(count):
+		# Incommensurate seeds distribute little crests without a visible tile or lanes.
+		var seed := float(i+1)
+		var depth := fposmod(0.37 + seed * 0.618034, 1.0)
+		var phase_offset := fposmod(seed * 0.754878, 1.0) * TAU
+		var pace := 0.48 + 0.32 * depth
+		var u := fposmod(seed*0.414214 + 0.064*sin(seed*2.3),1.0)
+		var x := fposmod(u*span + time*швидкість_поверхневих_хвиль*pace,span)-MARGIN
+		var light := 0.5 + 0.5*sin(phase_offset + time*(0.54+0.21*depth) - x*0.014)
+		var presence := smoothstep(0.18,0.93,light)*smoothstep(129.0,157.0,x)
+		if presence < 0.015:
+			continue
+		var depth_y := 1.6 + 8.4*depth*depth
+		var sway := sin(phase_offset + time*0.37)*амплітуда_хвиль*0.26
+		var y := roundi(State.SURFACE + depth_y + sway)
+		var w := 4 + roundi((2.0+depth*3.0)*light)
+		var tint := COOL_WATER.lerp(WARM_WATER,light)
+		_paint_ripple_face(im,Vector2i(roundi(x),y),w,depth,presence,tint)
+	# Both sources become visible through the actual day/night transition.
+	for source: Dictionary in surface_view.light_reflections():
+		var strength := clampf(яскравість_відбиття, 0.0, 1.0) * float(source["strength"])
+		if strength > 0.001:
+			_draw_light_path(im, time, float(source["x"]), source["color"], strength)
+
+## A small, asymmetrical facet, not a foam-outline or three parallel lines.
+## The lit shoulder rolls down into the water; a more distant ripple loses
+## the bottom plane in haze. No height is applied to the actual cast surface.
+func _paint_ripple_face(im:Image, crest:Vector2i, width:int, depth:float, light:float, sun_color:Color) -> void:
+	var radius := maxi(3, roundi(width * (0.75 + depth * 0.52)))
+	var height := (1.2 + depth * 3.4) * (0.55 + light * 0.45)
+	var rim := sun_color.lerp(Color("#e2d4a8"), 0.32)
+	for column in range(-radius, radius + 1):
+		var along := float(column) / radius
+		var arch := maxf(0.0, 1.0 - along * along)
+		var ridge := crest.y - roundi(height * arch * (1.0 - 0.38 * along))
+		var thickness := roundi(height * arch)
+		var x := crest.x + column
+		for row in range(thickness + 1):
+			var slope := float(row) / maxi(1, thickness)
+			var tint := Color("#78aeaa").lerp(Color("#244e60"), slope)
+			_surface_glint(im, x, ridge + row, 1, tint, light * arch * (0.48 - 0.16 * slope))
+		if along > -0.74 and along < 0.26:
+			_surface_glint(im, x, ridge, 1, rim, light * arch * 0.67)
+
+func _draw_light_path(im: Image, time: float, source_x: float, light_color: Color, reflection_opacity: float) -> void:
+	const GLINTS := 14
+	const WATER_LIGHT := Color("#a2b5ac")
+	for i in range(GLINTS):
+		var seed := float(i+1)
+		var depth := fposmod(seed*0.618034,1.0)
+		var phase_offset := fposmod(seed*0.414214,1.0)*TAU
+		var shine := 0.5+0.5*sin(phase_offset+time*(0.51+0.23*depth))
+		var alpha := reflection_opacity*(0.14+0.22*(1.0-depth))*smoothstep(0.08,0.92,shine)
+		if alpha < 0.012:
+			continue
+		var spread := 2.6+depth*11.8
+		var side := (2.0*fposmod(seed*0.754878,1.0)-1.0)*spread
+		var x := source_x+side+sin(phase_offset+time*0.27)*1.8
+		var y := State.SURFACE+1.0+depth*15.0+sin(phase_offset+time*0.24)*0.35
+		var width := 2+roundi(shine*(1.9+1.1*depth))
+		_surface_glint(im,roundi(x)-floori(width*0.5),roundi(y),width,WATER_LIGHT.lerp(light_color,0.58),alpha)
+
+## CanvasItem blends the straight-alpha mark into the ocean; do not darken RGB
+## a second time as highlights fade. Each crest costs one native fill.
+func _surface_glint(im:Image, x:int, y:int, width:int, tint:Color, alpha:float) -> void:
+	if width<=0 or y<0 or y>=im.get_height():
+		return
+	var left := maxi(0,x)
+	var right := mini(im.get_width(),x+width)
+	if right>left:
+		im.fill_rect(Rect2i(left,y,right-left,1),Color(tint,alpha))
 
 func _draw_caustics(im: Image) -> void:
-	# Padded wrap, with a soft reduction in reflected light near the pier.
-	for i in range(кількість_каустик):
-		var cx := roundi(fposmod(161+i*39+world_state.phase*(1+i%2), State.MAP.x+EFFECT_MARGIN*2.0)-EFFECT_MARGIN)
-		var cy := 104+(i*17)%64+roundi(sin(world_state.phase*.8+i)*2)
-		var opacity := maxf(smoothstep(118.0,157.0,float(cx)),smoothstep(131.0,150.0,float(cy)))
-		var color := Color("#64a39e") if cy<121 else (Color("#478d93") if cy<146 else Color("#3e8290"))
-		var bend := roundi(2*sin(world_state.phase*1.2+i))
-		for k in range(5):
-			_effect_pixel(im,Vector2i(cx+k,cy+roundi(float(k)*bend/4.0)),color,opacity)
-		_effect_stroke(im,Vector2i(cx+4,cy+bend),4+i%7,color,opacity)
+	# Light focuses on different planes below the surface. No repeated rows,
+	# no six-pixel staircase, no white tail; just a few slow refracted facets.
+	var time := world_state.phase
+	var span := float(State.MAP.x)+32.0
+	for i: int in range(кількість_каустик):
+		var seed := float(i+1)
+		var depth := fposmod(seed * 0.618034 + 0.07,1.0)
+		var phase_offset := TAU*fposmod(seed*0.754878,1.0)
+		var intensity := smoothstep(0.22,0.92,0.5+0.5*sin(time*(0.38+depth*0.17)+phase_offset))
+		var x := fposmod(span*fposmod(0.27+seed*0.414214,1.0)+time*швидкість_підводних_відблисків*(0.75-depth*0.35),span)-16.0
+		var alpha := сила_підводних_відблисків*intensity*smoothstep(121.0,153.0,x)*(0.28-0.11*depth)
+		if alpha<0.014:
+			continue
+		var y := roundi(State.SURFACE+11.0+51.0*depth+1.8*sin(time*0.25+phase_offset))
+		var left := roundi(x)
+		var length := 2+roundi(intensity*(1.0+2.0*depth))
+		var tint := Color("#74b3af").lerp(Color("#558e9b"),depth)
+		_surface_glint(im,left,y,length,tint,alpha)
+		_surface_glint(im,left+length-1,y+1,2,tint,alpha*0.43)
 
 ## The x coordinate of a local school's center follows a continuous dwell-travel
 ## cycle. Easing has zero derivative at both ends and the orbit does not reset.
@@ -234,8 +358,16 @@ func _effect_pixel(im: Image, p: Vector2i, tint: Color, opacity: float) -> void:
 	im.set_pixelv(p,tint if opacity>=1.0 else im.get_pixelv(p).lerp(tint,clampf(opacity,0.0,1.0)))
 
 func _effect_stroke(im: Image, p: Vector2i, width: int, tint: Color, opacity: float) -> void:
-	for x in range(width):
-		_effect_pixel(im,p+Vector2i(x,0),tint,opacity)
+	if width <= 0 or opacity <= 0.0 or p.y < 0 or p.y >= im.get_height():
+		return
+	# Water glints are horizontal one-pixel ribbons painted onto a clear layer.
+	# One native fill paints the same isolated stroke as lerping every empty texel.
+	# An occasional overlap simply keeps the topmost glint; no script loop/GPU readback.
+	var start := maxi(0, p.x)
+	var end := mini(im.get_width(), p.x+width)
+	if end > start:
+		var ink := tint if opacity >= 1.0 else Color.TRANSPARENT.lerp(tint, opacity)
+		im.fill_rect(Rect2i(start,p.y,end-start,1), ink)
 
 func _vent_age(index: int,time: float) -> float:
 	return fposmod(time*(.07+(index%3)*.013)+index*.237,1.0)
@@ -255,24 +387,65 @@ func _present_fish() -> void:
 			sprite.region_rect = Rect2(Vector2(atlas_x, 180+species*16), Vector2(body_size))
 			sprite.position = (pose.position as Vector2).round()
 
+# Each original integer pose fits inside this fixed patch, including frond tips.
+const KELP_PATCH := Vector2i(36, 40)
+const KELP_MARGIN := Vector2i(17, 36)
+var _kelp_stamps: Dictionary = {}
+
+
 func _draw_kelp(im: Image) -> void:
-	# Kelp blades are segmented (root fixed, tip moves); two leaf tones belong in the local water.
+	# Native compositing preserves the previous water-life pass and its layering.
+	var visible_rect := Rect2i(_raster_origin(), State.VIEW)
 	for i in range(кількість_водоростей):
 		var x := 8+i*37+(i%3)*3
 		var y := world_state._bed(x)+2
+		var anchor := Vector2i(x, y)
+		var bounds := Rect2i(anchor-KELP_MARGIN, KELP_PATCH)
+		if not visible_rect.intersects(bounds):
+			continue
 		var height := 12+(i*11)%22
+		var pose: Array[Vector2i] = []
 		for blade in range(2):
-			var prev := Vector2i(x+blade*2, y)
+			pose.append(Vector2i(x+blade*2, y))
 			for j in range(1, 7):
 				var q := j/6.0
 				var dx := (blade*2-1)*q*5+sin(q*4.4+world_state.phase*1.3+i*.62+blade)*q*(3.5+i%3)
-				var v := Vector2i(x+blade*2+roundi(dx), y-roundi(q*(height-blade*4)))
-				var base := Color("#447777") if i%3 else Color("#4c807a")
-				_pixel_line(im, prev+Vector2i(1, 0), v+Vector2i(1, 0), base)
-				_pixel_line(im, prev, v, Color("#68968a") if (j+blade)%3 == 0 else Color("#56877f"))
-				if j in [2, 4]:
-					_pixel_line(im, v, v+Vector2i(3 if blade else -3, -3), base)
-				prev = v
+				pose.append(Vector2i(x+blade*2+roundi(dx), y-roundi(q*(height-blade*4))))
+		var stamp: Dictionary = _kelp_stamps.get(i, {})
+		if stamp.is_empty():
+			stamp = {"image": Image.create(KELP_PATCH.x, KELP_PATCH.y, false, Image.FORMAT_RGBA8), "pose": []}
+			_kelp_stamps[i] = stamp
+		var patch: Image = stamp["image"]
+		if stamp["pose"] != pose:
+			patch.fill(Color.TRANSPARENT)
+			var base := Color("#447777") if i%3 else Color("#4c807a")
+			for blade in range(2):
+				var offset := blade*7
+				for j in range(1, 7):
+					var prev := pose[offset+j-1]
+					var v := pose[offset+j]
+					_kelp_line(patch, bounds.position, prev+Vector2i(1, 0), v+Vector2i(1, 0), base)
+					_kelp_line(patch, bounds.position, prev, v, Color("#68968a") if (j+blade)%3 == 0 else Color("#56877f"))
+					if j == 2 or j == 4:
+						_kelp_line(patch, bounds.position, v, v+Vector2i(3 if blade else -3, -3), base)
+			stamp["pose"] = pose
+		# Clip world edges explicitly; visible viewport clipping still happens in the
+		# original final screen crop, so crossing a camera edge cannot change pixels.
+		var clipped := bounds.intersection(Rect2i(Vector2i.ZERO, im.get_size()))
+		if clipped.has_area():
+			im.blend_rect(patch, Rect2i(clipped.position-bounds.position, clipped.size), clipped.position)
+
+
+func _kelp_line(patch: Image, origin: Vector2i, a: Vector2i, b: Vector2i, color: Color) -> void:
+	# Round absolute world coordinates first, exactly like _pixel_line did.
+	# Translating before lerp could subtly change half-pixel ties at world edges.
+	var n := maxi(absi(b.x-a.x), absi(b.y-a.y))
+	if n == 0:
+		patch.set_pixelv(a-origin, color)
+		return
+	for k in range(n+1):
+		var point := Vector2i(Vector2(a).lerp(Vector2(b), float(k)/n).round())
+		patch.set_pixelv(point-origin, color)
 
 func _draw_vent_bubbles(im: Image) -> void:
 	# Lifetime envelope: emissions grow in, drift continuously, then dissolve.
@@ -290,7 +463,7 @@ func _draw_vent_bubbles(im: Image) -> void:
 			_effect_pixel(im,Vector2i(x+1,y),Color("#547f87"),opacity)
 			_effect_pixel(im,Vector2i(x,y+1),Color("#547f87"),opacity)
 
-func _draw_float(im: Image) -> void:
+func _draw_float(im: Variant) -> void:
 	var x := roundi(world_state.entry.x)
 	var y := roundi(State.SURFACE+sin(world_state.phase*3.0)*1.15)
 	_fill(im, x-4, y-2, 9, 4, Color("#52696c"))
@@ -327,7 +500,7 @@ func _attachment(index: int, slot: int) -> Vector2:
 	attached.y = minf(attached.y, world_state._cargo_ceiling(attached.x))
 	return attached
 
-func _draw_actor(im: Image) -> void:
+func _draw_actor(im: Variant) -> void:
 	var p := Vector2i(world_state.hook.round())
 	var snapped := world_state.mode == State.SNAPPED
 	if world_state.mode in [State.DESCENDING, State.DIVING, State.SNAPPED]:
@@ -380,10 +553,10 @@ func _draw_actor(im: Image) -> void:
 			var home_phase := (world_state.clock-world_state.return_span)/world_state.tuning.dock_lift_seconds
 			handoff = 1.0-smoothstep(DOCK_HANDOFF_START,1.0,home_phase)
 		for j in range(world_state.carry.size()-1,-1,-1):
-			_draw_find(im,world_state.tuning.spawn_kinds[world_state.carry[j]],Vector2i(_attachment(world_state.carry[j],j).round()),true,handoff)
+			_draw_carried_find(im, world_state.tuning.spawn_kinds[world_state.carry[j]], Vector2i(_attachment(world_state.carry[j],j).round()), handoff)
 	if world_state.mode == State.SURFACE_AIM:
 		# Copper plumb marker sits on the actual ripple being chosen, not on a bottom item.
-		var x := roundi(world_state.surface_x)
+		var x := roundi(world_state.aim_marker_x)
 		var y := roundi(State.SURFACE-7+sin(world_state.phase*3)*1.2)
 		for j in range(4):
 			_horizontal_stroke(im, x-3+j, y+j, 7-2*j, Color("#59686a"))
@@ -397,13 +570,30 @@ func _draw_actor(im: Image) -> void:
 		var arm := Vector2i(roundi(2*cos(world_state.phase*8*dir)), roundi(2*sin(world_state.phase*8*dir)))
 		_pixel_line(im, wheel, wheel+arm, Color("#c8aa80"))
 
+## Only texture sampling is pixel-snapped. All world layers share this smooth GPU transform.
+func place_camera() -> void:
+	position = -world_state.camera_offset * State.WORLD_SCALE
+	distant_shelf.place_camera(world_state.camera_offset)
+
+func _raster_origin() -> Vector2i:
+	return Vector2i(world_state.camera_offset.round()).clamp(Vector2i.ZERO, State.MAP-State.VIEW)
+
+## A held item, its magnet, and their trail are presented at the same cadence.
+## Do not repaint the seafloor, bubbles, fauna or weather just to move the rig.
+func present_motion() -> void:
+	var origin := _raster_origin()
+	frame_fx.begin(origin,State.VIEW)
+	_draw_actor(frame_fx)
+	effects.position = Vector2(origin)
+	frame_fx.present(origin)
+
 func render_frame() -> void:
-	var cam := Vector2i(world_state.camera_offset.round()).clamp(Vector2i.ZERO, State.MAP-State.VIEW)
-	position = -Vector2(cam)*State.WORLD_SCALE
+	var cam := _raster_origin()
+	place_camera()
 	frame.fill(Color.TRANSPARENT)
-	frame_fx.fill(Color.TRANSPARENT)
 	surface_view.present(world_state.phase, cam)
 	surface_view.draw_air()
+	distant_shelf.animate(world_state.phase)
 	_draw_water_life(frame)
 	_present_fish()
 	for i in range(berth_sprites.size()):
@@ -412,19 +602,34 @@ func render_frame() -> void:
 		item.visible = opacity > 0.0
 		if not item.visible:
 			continue
-		var p := Vector2i(world_state._item_pos(i).round())
+		var at_world := world_state._item_pos(i)
+		var p := Vector2i(at_world.round())
 		var material := world_state.tuning.spawn_kinds[i]
 		item.region_rect = Rect2(material*ART_TILE,world_state._depth_band(p.y)*ART_TILE,ART_TILE,ART_TILE)
-		item.global_position = to_global(Vector2(p))
+		# One continuous anchor for display and gameplay; never round the floating pose.
+		item.global_position = to_global(at_world)
+		var water = world_state.water
+		var stage: int = water.sites[i].stage
+		var floating: bool = world_state.tuning.suspended_depth[i]>0.0 and stage in [State.WaterStock.Stage.LOOSE,State.WaterStock.Stage.ARRIVING]
+		var tilt: float = world_state.течія_знахідок.lean(i,material,water.elapsed,floating)
+		# Lost items follow their own physical trajectory; don't make them bounce
+		# through a planted/seabed pose. Arrival rotations grow with visibility.
+		item.rotation = tilt*opacity if stage in [State.WaterStock.Stage.LOOSE,State.WaterStock.Stage.ARRIVING] else 0.0
+		var bottom := world_state._bed(at_world.x)
+		var distance_to_bed := float(bottom)-at_world.y
+		if not floating and distance_to_bed>=0.0 and distance_to_bed<15.0:
+			var shadow := 0.22*(1.0-smoothstep(5.0,15.0,distance_to_bed))*opacity
+			_surface_glint(frame,p.x-3,roundi(bottom),7,Color("#263f47"),shadow)
 		item.self_modulate.a = opacity
 		var flash := fposmod(world_state.phase*.68+i*1.39, 5.1)
 		if opacity>=1 and flash<.16:
 			var dx: int = [-4, 4, -5, 0, -1, -4][material]
 			var dy: int = [-4, -1, -4, -5, -6, -4][material]
-			_horizontal_stroke(frame_fx, p.x+dx, p.y+dy, 2, Color("#96aba1"))
+			_horizontal_stroke(frame, p.x+dx, p.y+dy, 2, Color("#96aba1"))
+	frame_fx.begin(cam,State.VIEW)
 	_draw_actor(frame_fx)
 	var region := Rect2i(cam,State.VIEW)
 	display.position = Vector2(cam)
 	effects.position = Vector2(cam)
 	screen_texture.update(frame.get_region(region))
-	effects_texture.update(frame_fx.get_region(region))
+	frame_fx.present(cam)

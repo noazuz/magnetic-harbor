@@ -5,3 +5,7 @@
 /export_credentials.cfg
 /android/build/
 /builds/
+
+# Local bytecode created by Python art generators.
+__pycache__/
+*.pyc

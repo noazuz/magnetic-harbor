@@ -26,6 +26,12 @@ var shore: Image
 @onready var air_sprite: Sprite2D = $РухНаБерезі
 var cloud_texture: ImageTexture
 var atmosphere_texture: ImageTexture
+## Повільні хмари та далека погода не потребують оновлення разом з магнітом.
+@export_range(8.0,30.0,1.0,"suffix:кадр/с") var частота_далекої_погоди: float = 15.0
+var _weather_scratch: Image
+var _sky_on_screen := true
+var _weather_frame := -1
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sky = SKY.duplicate()
@@ -39,13 +45,23 @@ func _ready() -> void:
 			im.convert(Image.FORMAT_RGBA8)
 func present(time: float, origin: Vector2i) -> void:
 	t = time
+	_sky_on_screen = origin.y < sky.get_height()
 	visible = origin.y<maxi(VISIBLE_SHORE_DEPTH, pier.get_height())
 ## Sky, shoreline and pier are different editable sprites. The two sparse moving
 ## layers stay pixel-sized; the large, static water image is never copied for them.
 func draw_air() -> void:
-	if not visible:
+	# The pier has much deeper piles than the sky. Do not redraw two full sky
+	# textures just because those piles can still be seen underwater.
+	if not visible or not _sky_on_screen:
 		return
-	var im := Image.create(sky.get_width(), sky.get_height(), false, Image.FORMAT_RGBA8)
+	var frame_id := floori(t * maxf(1.0, частота_далекої_погоди))
+	if frame_id == _weather_frame:
+		return
+	_weather_frame = frame_id
+	if _weather_scratch == null:
+		_weather_scratch = Image.create_empty(sky.get_width(), sky.get_height(), false, Image.FORMAT_RGBA8)
+	var im := _weather_scratch
+	im.fill(Color.TRANSPARENT)
 	_paint_clouds(im)
 	if cloud_texture == null:
 		cloud_texture = ImageTexture.create_from_image(im)
@@ -112,3 +128,10 @@ func paint(im: Image) -> void:
 	_paint_weather(transparent)
 	im.blend_rect(transparent, Rect2i(Vector2i.ZERO, transparent.get_size()), Vector2i(air_sprite.position))
 	im.blend_rect(pier, Rect2i(Vector2i.ZERO, pier.get_size()), Vector2i(pier_sprite.position))
+
+## Renderer can paint both softly fading footprints without coupling to clock state.
+func light_reflections() -> Array[Dictionary]:
+	var day_night = get_node_or_null("ЦиклДняІНочі")
+	if day_night == null:
+		return []
+	return day_night.light_reflections()

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/harbor_renderer.gd" id="renderer"]
 [ext_resource type="Script" path="res://scripts/surface_view.gd" id="shore"]
@@ -8,6 +8,10 @@
 [ext_resource type="Texture2D" path="res://art/scene/пірс.png" id="пірс"]
 [ext_resource type="Texture2D" path="res://art/scene/предмети.png" id="предмети"]
 
+[ext_resource type="PackedScene" path="res://scenes/day_night.tscn" id="DayNight"]
+
+[ext_resource type="PackedScene" path="res://scenes/distant_shelf.tscn" id="shelf"]
+
 [node name="Бухта" type="Node2D"]
 script = ExtResource("renderer")
 texture_filter = 1
@@ -15,6 +19,8 @@ texture_filter = 1
 [node name="МорськеДно" type="Sprite2D" parent="."]
 centered = false
 texture = ExtResource("морське_дно")
+
+[node name="ДалекаМілина" parent="." instance=ExtResource("shelf")]
 
 [node name="ВодоростіТаБульбашки" type="Sprite2D" parent="."]
 centered = false
@@ -27,6 +33,7 @@ script = ExtResource("shore")
 [node name="Небо" type="Sprite2D" parent="НадВодою"]
 centered = false
 texture = ExtResource("небо")
+[node name="ЦиклДняІНочі" parent="НадВодою" instance=ExtResource("DayNight")]
 
 [node name="Погода" type="Sprite2D" parent="НадВодою"]
 centered = false

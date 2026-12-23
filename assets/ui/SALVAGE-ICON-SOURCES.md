@@ -16,3 +16,16 @@ Adaptations: the black square backgrounds were removed; originals were rasterize
 The density-upgrade icon spawn.svg is the separate [Phosphor sparkle](https://github.com/phosphor-icons/core/blob/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/duotone/sparkle-duotone.svg), 48px recolor of the original duotone form. Phosphor Icons, MIT; include LICENSE-Phosphor.txt with releases.
 
 Gameplay atlas adaptation: the six same licensed silhouettes are fitted to the original in-water size and mapped to four local material palettes by depth. All magnet, fish and other unrelated atlas cells are unchanged.
+
+
+## Tidebook art revision
+The six current salvage PNGs and their underwater atlas cells are original, hand-authored game-specific pixel artwork generated from tools/tidebook_scrap.py and tools/scrap_art.py. They replace the earlier adapted icons above; those attribution records are preserved as project history. No new third-party source was added.
+
+## Tidepool material-art revision
+The same six original game-specific assets were redrawn directly at the 32px material grid. They now depict worn physical salvage (bent iron nails, torn leather work boot, ribbed dented tin, bent fork, insulated wire coil and broken bottle), sharing one source across dock, native loose underwater sprites and attached finds. The prior asset attributions remain historical credit; no new third-party artwork was introduced.
+
+## Selected material revision #04
+Rusty nails use the exact selected #04 artwork from the project's generated 15-style comparison, alpha-isolated and embedded as a reproducible original tile in tools/tidebook_scrap.py. Other five tiles use hand-authored matching material shading. Rebuild all six dock portraits and four depth bands of both underwater atlases with python tools/scrap_art.py; no external source is fetched. Previous notices remain intact.
+
+## Directional depth revision
+Existing selected #04 and material sprites retain their exact silhouette and alpha footprint. A restrained directional shade/rim pass adds perceived volume; native underwater depth palettes are regenerated from the same masters. No new sources.

@@ -21,6 +21,8 @@ width = 1.0
 default_color = Color(0.533,0.647,0.62,1)
 antialiased = false
 
+[node name="PixelCable" type="Node2D" parent="."]
+
 [node name="Winch" type="Marker2D" parent="."]
 position = Vector2(143,64)
 
