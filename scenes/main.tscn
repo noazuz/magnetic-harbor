@@ -1,14 +1,19 @@
 [gd_scene format=3 uid="uid://b1uxbesx756ss"]
 
 [ext_resource type="PackedScene" path="res://scenes/bay.tscn" id="bay"]
+[ext_resource type="PackedScene" path="res://scenes/ui/treasure_reveal.tscn" id="chest_reveal"]
+[ext_resource type="PackedScene" path="res://scenes/ui/debug_menu.tscn" id="debug_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/harbor_dialogue.tscn" id="dialogue"]
 [ext_resource type="Script" uid="uid://vu73x04p356j" path="res://scripts/harbor.gd" id="game"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory.tscn" id="inv"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_menu.tscn" id="menu"]
 [ext_resource type="PackedScene" path="res://scenes/magnet_rig.tscn" id="rig"]
 [ext_resource type="PackedScene" path="res://scenes/ui/save_slots.tscn" id="saves"]
 [ext_resource type="PackedScene" path="res://scenes/ui/shop.tscn" id="shop"]
 [ext_resource type="PackedScene" path="res://scenes/audio.tscn" id="snd"]
-[ext_resource type="PackedScene" path="res://scenes/ui/title_menu.tscn" id="menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/voyage_transition.tscn" id="voyage_transition"]
+[ext_resource type="PackedScene" path="res://scenes/ui/world_map.tscn" id="world_map"]
 
 [node name="МагнітнаБухта" type="Node2D" unique_id=1705408065]
 script = ExtResource("game")
@@ -38,8 +43,32 @@ anchors_preset = 0
 layout_mode = 3
 anchors_preset = 0
 
-[node name="MenuLayer" type="CanvasLayer" parent="."]
+[node name="ШарМеню" type="CanvasLayer" parent="." unique_id=343935665]
 layer = 5
 
-[node name="TitleMenu" parent="MenuLayer" instance=ExtResource("menu")]
+[node name="ГоловнеМеню" parent="ШарМеню" unique_id=88301141 instance=ExtResource("menu")]
 visible = false
+layout_mode = 3
+anchors_preset = 0
+
+[node name="ШарДіалогу" type="CanvasLayer" parent="." unique_id=1722054815]
+layer = 6
+
+[node name="ДіалогГавані" parent="ШарДіалогу" unique_id=1111286878 instance=ExtResource("dialogue")]
+
+[node name="ШарНалагодження" type="CanvasLayer" parent="." unique_id=436786271]
+layer = 12
+
+[node name="МенюНалагодження" parent="ШарНалагодження" unique_id=1926518974 instance=ExtResource("debug_menu")]
+
+[node name="ШарСкарбу" type="CanvasLayer" parent="." unique_id=1626516805]
+layer = 8
+
+[node name="ВідкриттяСкрині" parent="ШарСкарбу" unique_id=872896260 instance=ExtResource("chest_reveal")]
+
+[node name="МапаСвіту" parent="ШарСкарбу" unique_id=1198023731 instance=ExtResource("world_map")]
+
+[node name="МорськаПодорож" type="CanvasLayer" parent="." unique_id=1969882528]
+layer = 11
+
+[node name="ПерехідДоМісця" parent="МорськаПодорож" unique_id=108466038 instance=ExtResource("voyage_transition")]

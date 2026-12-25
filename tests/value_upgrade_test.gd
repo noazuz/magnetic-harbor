@@ -23,6 +23,7 @@ func write_text(path: String, text: String) -> void:
 func _run() -> void:
 	root.size = Vector2i(640,360)
 	var game = load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	game.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	game.save_path = ""
 	root.add_child(game)
 	game.set_process(false)
@@ -37,6 +38,7 @@ func _run() -> void:
 		expect(base_prices[i]==game.tuning.item_prices[i],"No multiplier before purchase "+str(i))
 	game.ledger.coins=19
 	game.shop_ui.set_open(true)
+	game.shop_ui._select_category(game.shop_ui.Category.ECONOMY,false)
 	expect(not game.buy_upgrade("value") and game.ledger.coins==19 and game.ledger.upgrade_level("value")==0,"Insufficient funds does not buy")
 	game.ledger.coins=20
 	var sale_events: int = game.sfx.fired.sale

@@ -1,0 +1,226 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/world_map.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/world_map_route.gd" id="route"]
+[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/world_map_chart.webp" id="map"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/map_route_pin.png" id="destination_pin"]
+[sub_resource type="StyleBoxEmpty" id="pin_empty"]
+[node name="КартаСвіту" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Затемнення" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.01, 0.025, 0.045, 0.82)
+
+[node name="Рамка" type="Panel" parent="."]
+layout_mode = 1
+anchor_left = 0.015
+anchor_top = 0.015
+anchor_right = 0.985
+anchor_bottom = 0.985
+mouse_filter = 0
+
+[node name="Відступ" type="MarginContainer" parent="Рамка"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 5
+theme_override_constants/margin_bottom = 5
+
+[node name="Колонка" type="Control" parent="Рамка/Відступ"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Заголовок" type="Control" parent="Рамка/Відступ/Колонка"]
+z_index = 2
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -28.0
+offset_right = -2.0
+offset_top = 2.0
+offset_bottom = 28.0
+mouse_filter = 2
+
+[node name="Закрити" type="Button" parent="Рамка/Відступ/Колонка/Заголовок"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 17
+mouse_default_cursor_shape = 2
+text = "X"
+
+[node name="Пропорції" type="AspectRatioContainer" parent="Рамка/Відступ/Колонка"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+ratio = 1.7777778
+
+[node name="Карта" type="Control" parent="Рамка/Відступ/Колонка/Пропорції"]
+layout_mode = 2
+mouse_filter = 2
+clip_contents = true
+
+[node name="Море" type="TextureRect" parent="Рамка/Відступ/Колонка/Пропорції/Карта"]
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("map")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Маршрут" type="Control" parent="Рамка/Відступ/Колонка/Пропорції/Карта"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("route")
+
+[node name="БухтаБрассвотер" type="Control" parent="Рамка/Відступ/Колонка/Пропорції/Карта/Маршрут" groups=["world_map_point"]]
+layout_mode = 1
+anchor_left = 0.142
+anchor_top = 0.747
+anchor_right = 0.142
+anchor_bottom = 0.747
+offset_left = -4.0
+offset_top = -4.0
+offset_right = 4.0
+offset_bottom = 4.0
+mouse_filter = 2
+
+[node name="ЗупинкаОдин" type="Control" parent="Рамка/Відступ/Колонка/Пропорції/Карта/Маршрут" groups=["world_map_point"]]
+layout_mode = 1
+anchor_left = 0.316
+anchor_top = 0.601
+anchor_right = 0.316
+anchor_bottom = 0.601
+offset_left = -4.0
+offset_top = -4.0
+offset_right = 4.0
+offset_bottom = 4.0
+mouse_filter = 2
+
+[node name="ЗупинкаДва" type="Control" parent="Рамка/Відступ/Колонка/Пропорції/Карта/Маршрут" groups=["world_map_point"]]
+layout_mode = 1
+anchor_left = 0.455
+anchor_top = 0.367
+anchor_right = 0.455
+anchor_bottom = 0.367
+offset_left = -4.0
+offset_top = -4.0
+offset_right = 4.0
+offset_bottom = 4.0
+mouse_filter = 2
+
+[node name="ЗупинкаТри" type="Control" parent="Рамка/Відступ/Колонка/Пропорції/Карта/Маршрут" groups=["world_map_point"]]
+layout_mode = 1
+anchor_left = 0.658
+anchor_top = 0.52
+anchor_right = 0.658
+anchor_bottom = 0.52
+offset_left = -4.0
+offset_top = -4.0
+offset_right = 4.0
+offset_bottom = 4.0
+mouse_filter = 2
+
+[node name="ЗупинкаЧотири" type="Control" parent="Рамка/Відступ/Колонка/Пропорції/Карта/Маршрут" groups=["world_map_point"]]
+layout_mode = 1
+anchor_left = 0.778
+anchor_top = 0.28
+anchor_right = 0.778
+anchor_bottom = 0.28
+offset_left = -4.0
+offset_top = -4.0
+offset_right = 4.0
+offset_bottom = 4.0
+mouse_filter = 2
+
+[node name="Скарб" type="Control" parent="Рамка/Відступ/Колонка/Пропорції/Карта/Маршрут" groups=["world_map_point"]]
+layout_mode = 1
+anchor_left = 0.886
+anchor_top = 0.768
+anchor_right = 0.886
+anchor_bottom = 0.768
+offset_left = -4.0
+offset_top = -4.0
+offset_right = 4.0
+offset_bottom = 4.0
+mouse_filter = 2
+
+[node name="ДоБухти" type="Button" parent="Рамка/Відступ/Колонка/Пропорції/Карта/Маршрут/БухтаБрассвотер" groups=["voyage_destination"]]
+visible = false
+layout_mode = 0
+offset_left = -10.0
+offset_top = -10.0
+offset_right = 18.0
+offset_bottom = 18.0
+mouse_default_cursor_shape = 2
+texture_filter = 1
+theme_override_styles/normal = SubResource("pin_empty")
+theme_override_styles/hover = SubResource("pin_empty")
+theme_override_styles/pressed = SubResource("pin_empty")
+theme_override_styles/disabled = SubResource("pin_empty")
+theme_override_styles/focus = SubResource("pin_empty")
+theme_override_constants/icon_max_width = 20
+icon = ExtResource("destination_pin")
+icon_alignment = 1
+metadata/destination = "harbor"
+
+[node name="ДоУламків" type="Button" parent="Рамка/Відступ/Колонка/Пропорції/Карта/Маршрут/ЗупинкаОдин" groups=["voyage_destination"]]
+visible = false
+layout_mode = 0
+offset_left = -10.0
+offset_top = -10.0
+offset_right = 18.0
+offset_bottom = 18.0
+mouse_default_cursor_shape = 2
+texture_filter = 1
+theme_override_styles/normal = SubResource("pin_empty")
+theme_override_styles/hover = SubResource("pin_empty")
+theme_override_styles/pressed = SubResource("pin_empty")
+theme_override_styles/disabled = SubResource("pin_empty")
+theme_override_styles/focus = SubResource("pin_empty")
+theme_override_constants/icon_max_width = 20
+icon = ExtResource("destination_pin")
+icon_alignment = 1
+metadata/destination = "wreckwater"

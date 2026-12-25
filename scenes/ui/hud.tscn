@@ -1,24 +1,29 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/harbor_hud.gd" id="Hud"]
+[ext_resource type="Script" path="res://scripts/editor_hud_preview.gd" id="EditorHud"]
 [ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="Coin"]
 [ext_resource type="Texture2D" path="res://assets/ui/inventory.svg" id="Bag"]
 [ext_resource type="Texture2D" path="res://assets/ui/timer.svg" id="Timer"]
-[ext_resource type="Theme" path="res://scenes/ui/dock_theme.tres" id="Theme"]
+[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
 
-[ext_resource type="Texture2D" path="res://art/ui/hud/dock.svg" id="DockPlate"]
-[ext_resource type="Texture2D" path="res://art/ui/hud/bag.svg" id="CargoPlate"]
-[ext_resource type="Texture2D" path="res://art/ui/hud/watch.svg" id="WatchPlate"]
+[ext_resource type="Texture2D" path="res://art/ui/copper/hud_dock.svg" id="DockPlate"]
+[ext_resource type="Texture2D" path="res://art/ui/copper/hud_bag.svg" id="CargoPlate"]
+[ext_resource type="Texture2D" path="res://art/ui/copper/hud_watch.svg" id="WatchPlate"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="ObjectivePlate"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/map.png" id="Map"]
 
 [sub_resource type="StyleBoxEmpty" id="Clear"]
 
 [sub_resource type="StyleBoxFlat" id="MeterFill"]
-bg_color = Color(0.69, 0.67, 0.48, 1.0)
+bg_color = Color(0.86, 0.56, 0.36, 1.0)
 
 [sub_resource type="StyleBoxFlat" id="MeterRail"]
-bg_color = Color(0.23, 0.35, 0.35, 1.0)
+bg_color = Color(0.16, 0.23, 0.39, 1.0)
 
-[node name="HUD" type="Control"]
+[node name="Індикатори" type="Control"]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 640.0
@@ -28,14 +33,14 @@ texture_filter = 2
 theme = ExtResource("Theme")
 script = ExtResource("Hud")
 
-[node name="Dock" type="Control" parent="."]
+[node name="Причал" type="Control" parent="."]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
 
-[node name="Plate" type="TextureRect" parent="Dock"]
+[node name="Тло" type="TextureRect" parent="Причал"]
 offset_left = 5.0
 offset_top = 7.0
 offset_right = 139.0
@@ -45,7 +50,7 @@ texture = ExtResource("DockPlate")
 expand_mode = 1
 stretch_mode = 0
 
-[node name="Coin" type="TextureRect" parent="Dock"]
+[node name="Монета" type="TextureRect" parent="Причал"]
 offset_left = 10.0
 offset_top = 12.0
 offset_right = 27.0
@@ -56,7 +61,7 @@ texture = ExtResource("Coin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Wallet" type="Label" parent="Dock"]
+[node name="Гаманець" type="Label" parent="Причал"]
 offset_left = 29.0
 offset_top = 10.0
 offset_right = 69.0
@@ -66,12 +71,12 @@ text = "0"
 vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.91, 0.86, 0.72, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_colors/font_shadow_color = Color(0.05, 0.11, 0.11, 0.6)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
-[node name="StockIcon" type="TextureRect" parent="Dock"]
+[node name="ІконкаЗапасу" type="TextureRect" parent="Причал"]
 offset_left = 78.0
 offset_top = 12.0
 offset_right = 95.0
@@ -82,7 +87,7 @@ texture = ExtResource("Bag")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Stock" type="Label" parent="Dock"]
+[node name="Запас" type="Label" parent="Причал"]
 offset_left = 97.0
 offset_top = 10.0
 offset_right = 132.0
@@ -92,12 +97,13 @@ text = "0"
 vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.91, 0.86, 0.72, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_colors/font_shadow_color = Color(0.05, 0.11, 0.11, 0.6)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
-[node name="CoinGain" type="Label" parent="Dock"]
+[node name="ПрирістМонет" type="Label" parent="Причал"]
+visible = false
 offset_left = 29.0
 offset_top = 34.0
 offset_right = 67.0
@@ -114,7 +120,8 @@ theme_override_colors/font_outline_color = Color(0.07,0.15,0.16,0.86)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
-[node name="StockGain" type="Label" parent="Dock"]
+[node name="ПрирістЗапасу" type="Label" parent="Причал"]
+visible = false
 offset_left = 97.0
 offset_top = 34.0
 offset_right = 137.0
@@ -131,7 +138,7 @@ theme_override_colors/font_outline_color = Color(0.07,0.15,0.16,0.86)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
-[node name="Cargo" type="Panel" parent="."]
+[node name="Вантаж" type="Panel" parent="."]
 offset_left = 7.0
 offset_top = 8.0
 offset_right = 60.0
@@ -140,7 +147,7 @@ mouse_filter = 2
 visible = false
 theme_override_styles/panel = SubResource("Clear")
 
-[node name="Plate" type="TextureRect" parent="Cargo"]
+[node name="Тло" type="TextureRect" parent="Вантаж"]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 53.0
@@ -150,7 +157,7 @@ texture = ExtResource("CargoPlate")
 expand_mode = 1
 stretch_mode = 0
 
-[node name="Icon" type="TextureRect" parent="Cargo"]
+[node name="Іконка" type="TextureRect" parent="Вантаж"]
 offset_left = 6.0
 offset_top = 4.0
 offset_right = 23.0
@@ -161,7 +168,7 @@ texture = ExtResource("Bag")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Quantity" type="Label" parent="Cargo"]
+[node name="Кількість" type="Label" parent="Вантаж"]
 offset_left = 25.0
 offset_top = 3.0
 offset_right = 45.0
@@ -171,12 +178,13 @@ text = "0"
 vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.89412, 0.90980, 0.84706, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_colors/font_shadow_color = Color(0.07,0.14,0.19,0.64)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
-[node name="PickupGain" type="Label" parent="Cargo"]
+[node name="ПрирістВилову" type="Label" parent="Вантаж"]
+visible = false
 offset_left = 38.0
 offset_top = 0.0
 offset_right = 58.0
@@ -186,12 +194,12 @@ text = "+1"
 vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color(0.80000, 0.85098, 0.72157, 1)
+theme_override_colors/font_color = Color(0.91, 0.80, 0.63, 1)
 theme_override_colors/font_shadow_color = Color(0.07,0.14,0.19,0.64)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
-[node name="TimerBlock" type="Panel" parent="."]
+[node name="Таймер" type="Panel" parent="."]
 offset_left = 565.0
 offset_top = 7.0
 offset_right = 632.0
@@ -200,7 +208,7 @@ mouse_filter = 2
 visible = false
 theme_override_styles/panel = SubResource("Clear")
 
-[node name="Plate" type="TextureRect" parent="TimerBlock"]
+[node name="Тло" type="TextureRect" parent="Таймер"]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 67.0
@@ -210,7 +218,7 @@ texture = ExtResource("WatchPlate")
 expand_mode = 1
 stretch_mode = 0
 
-[node name="Icon" type="TextureRect" parent="TimerBlock"]
+[node name="Іконка" type="TextureRect" parent="Таймер"]
 offset_left = 6.0
 offset_top = 4.0
 offset_right = 23.0
@@ -221,7 +229,7 @@ texture = ExtResource("Timer")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Time" type="Label" parent="TimerBlock"]
+[node name="Час" type="Label" parent="Таймер"]
 offset_left = 26.0
 offset_top = 1.0
 offset_right = 59.0
@@ -231,12 +239,12 @@ text = "6 s"
 vertical_alignment = 1
 horizontal_alignment = 2
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.89412, 0.90980, 0.84706, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_colors/font_shadow_color = Color(0.07,0.14,0.19,0.64)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
-[node name="Meter" type="ProgressBar" parent="TimerBlock"]
+[node name="Шкала" type="ProgressBar" parent="Таймер"]
 offset_left = 26.0
 offset_top = 21.0
 offset_right = 58.0
@@ -248,3 +256,60 @@ max_value = 1.0
 step = 0.01
 value = 1.0
 show_percentage = false
+
+[node name="МежаЗанурення" type="Label" parent="."]
+visible = false
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 184.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.96, 0.80, 0.53, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.15, 0.17, 0.92)
+theme_override_constants/outline_size = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Line taut · Upgrade Line"
+
+[node name="Завдання" type="Panel" parent="."]
+visible = false
+offset_left = 147.0
+offset_top = 8.0
+offset_right = 415.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("ObjectivePlate")
+
+[node name="Текст" type="Label" parent="Завдання"]
+offset_left = 6.0
+offset_top = 1.0
+offset_right = 262.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Мапа" type="Button" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -50.0
+offset_top = -52.0
+offset_right = -6.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+texture_filter = 1
+icon = ExtResource("Map")
+icon_alignment = 1
+expand_icon = true
+theme_override_constants/icon_max_width = 36
+
+[node name="ПереглядІнтерфейсу" type="Node" parent="."]
+script = ExtResource("EditorHud")

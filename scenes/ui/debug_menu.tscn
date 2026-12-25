@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/debug_menu.gd" id="script"]
+[ext_resource type="Theme" path="res://balance/menu_theme.tres" id="theme"]
+
+[node name="МенюНалагодження" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Затемнення" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.035, 0.055, 0.105, 0.68)
+
+[node name="Панель" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -146.0
+offset_top = -171.0
+offset_right = 146.0
+offset_bottom = 171.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Заголовок" type="Label" parent="Панель"]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 282.0
+offset_bottom = 44.0
+theme_type_variation = &"Heading"
+text = "Debug menu"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Підзаголовок" type="Label" parent="Панель"]
+offset_left = 12.0
+offset_top = 42.0
+offset_right = 280.0
+offset_bottom = 62.0
+theme_override_font_sizes/font_size = 12
+text = "Development build · current voyage"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="УсіПокращення" type="Button" parent="Панель"]
+offset_left = 24.0
+offset_top = 65.0
+offset_right = 268.0
+offset_bottom = 96.0
+mouse_default_cursor_shape = 2
+text = "Max upgrades: OFF"
+
+[node name="ДодатиМонети" type="Button" parent="Панель"]
+offset_left = 24.0
+offset_top = 101.0
+offset_right = 268.0
+offset_bottom = 132.0
+mouse_default_cursor_shape = 2
+text = "100,000 coins: OFF"
+
+[node name="ПропуститиНавчання" type="Button" parent="Панель"]
+offset_left = 24.0
+offset_top = 137.0
+offset_right = 268.0
+offset_bottom = 168.0
+mouse_default_cursor_shape = 2
+text = "Skip tutorial: OFF"
+
+[node name="Сповіщення" type="Label" parent="Панель"]
+offset_left = 12.0
+offset_top = 245.0
+offset_right = 280.0
+offset_bottom = 291.0
+theme_override_font_sizes/font_size = 12
+text = "Cheats affect only this voyage."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+mouse_filter = 2
+
+[node name="Закрити" type="Button" parent="Панель"]
+offset_left = 74.0
+offset_top = 300.0
+offset_right = 218.0
+offset_bottom = 330.0
+mouse_default_cursor_shape = 2
+text = "Close [Alt]"
+
+[node name="НескінченнийЧас" type="Button" parent="Панель"]
+offset_left = 24.0
+offset_top = 173.0
+offset_right = 268.0
+offset_bottom = 204.0
+mouse_default_cursor_shape = 2
+text = "Infinite charge: OFF"
+
+[node name="НескінченнаЛіска" type="Button" parent="Панель"]
+offset_left = 24.0
+offset_top = 209.0
+offset_right = 268.0
+offset_bottom = 240.0
+mouse_default_cursor_shape = 2
+text = "Infinite line: OFF"

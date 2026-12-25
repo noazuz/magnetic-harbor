@@ -1,5 +1,6 @@
 @tool
 extends Resource
+const Catalog = preload("res://scripts/salvage_catalog.gd")
 ## Inspector-editable gameplay and presentation settings.
 ## World distances are 1:1 art pixels, times are seconds, speeds are pixels/second.
 @export_group("Занурення")
@@ -297,7 +298,7 @@ extends Resource
 		emit_changed()
 
 @export_group("Знахідки та ціни")
-@export_storage var item_names: PackedStringArray = PackedStringArray(["Rusty nails", "Torn boot", "Crushed can", "Bent fork", "Tangled wire", "Bottle shard"])
+@export_storage var item_names: PackedStringArray = PackedStringArray(Catalog.DEFAULT_NAMES)
 ## Назви за незмінним порядком ID: 0 цвяхи, 1 черевик, 2 банка, 3 виделка, 4 дріт, 5 уламок пляшки.
 @export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR) var назви_знахідок: PackedStringArray:
 	get: return item_names
@@ -305,7 +306,7 @@ extends Resource
 		item_names = value
 		emit_changed()
 
-@export_storage var item_prices: PackedInt32Array = PackedInt32Array([1, 2, 1, 2, 2, 1])
+@export_storage var item_prices: PackedInt32Array = PackedInt32Array(Catalog.DEFAULT_PRICES)
 ## Ціни однієї знахідки в монетах, у тому самому незмінному порядку ID.
 @export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR) var ціни_знахідок: PackedInt32Array:
 	get: return item_prices
@@ -314,7 +315,98 @@ extends Resource
 		emit_changed()
 
 @export_group("Місця появи знахідок")
-@export_storage var spawn_kinds: PackedInt32Array = PackedInt32Array([0, 1, 2, 3, 4, 5, 2, 0, 1, 4])
+## For a designed tutorial or a deterministic fixture, authored coordinates remain available.
+## Keep more stable identity slots than active objects; lowering the cap does not
+## delete existing snapshot objects, it just lets natural catches reduce density.
+@export_storage var spawn_capacity: int = 19
+@export_custom(PROPERTY_HINT_RANGE, "1,100,1,or_greater", PROPERTY_USAGE_EDITOR) var ліміт_знахідок_у_воді: int:
+	get: return spawn_capacity
+	set(value):
+		spawn_capacity = maxi(1,value)
+		emit_changed()
+
+@export_storage var random_spawn_positions: bool = true
+@export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR) var випадкова_поява_здобичі: bool:
+	get: return random_spawn_positions
+	set(value):
+		random_spawn_positions = value
+		emit_changed()
+
+## Optional probability for right-seabed placement. Zero = uniform legal water area.
+@export_storage var bottom_right_spawn_weight: float = 0.0
+@export_custom(PROPERTY_HINT_RANGE, "0,1,0.01", PROPERTY_USAGE_EDITOR) var вага_появи_праворуч_біля_дна: float:
+	get: return bottom_right_spawn_weight
+	set(value):
+		bottom_right_spawn_weight = value
+		emit_changed()
+
+## Fraction of usable water width where the right-hand zone starts.
+@export_storage var bottom_right_start_fraction: float = 0.60
+@export_custom(PROPERTY_HINT_RANGE, "0,0.95,0.01", PROPERTY_USAGE_EDITOR) var початок_правої_зони_появи: float:
+	get: return bottom_right_start_fraction
+	set(value):
+		bottom_right_start_fraction = value
+		emit_changed()
+
+## Random distance above the legal cargo ceiling (world pixels).
+@export_storage var bottom_band_depth: float = 70.0
+@export_custom(PROPERTY_HINT_RANGE, "10,160,1", PROPERTY_USAGE_EDITOR) var товщина_придонної_зони: float:
+	get: return bottom_band_depth
+	set(value):
+		bottom_band_depth = value
+		emit_changed()
+
+@export_storage var starter_quota: int = 4
+## Reserved accessible items at the start and when refilling vacancies.
+@export_custom(PROPERTY_HINT_RANGE, "1,22,1,or_greater", PROPERTY_USAGE_EDITOR) var кількість_стартових_предметів: int:
+	get: return starter_quota
+	set(value):
+		starter_quota = value
+		emit_changed()
+
+@export_storage var placement_attempts: int = 96
+@export_custom(PROPERTY_HINT_RANGE, "8,100,1", PROPERTY_USAGE_EDITOR) var спроби_пошуку_місця_появи: int:
+	get: return placement_attempts
+	set(value):
+		placement_attempts = value
+		emit_changed()
+
+@export_storage var spawn_separation_factor: float = 1.4
+@export_custom(PROPERTY_HINT_RANGE, "0.5,3,0.05", PROPERTY_USAGE_EDITOR) var відстань_між_предметами: float:
+	get: return spawn_separation_factor
+	set(value):
+		spawn_separation_factor = value
+		emit_changed()
+
+@export_storage var starter_depth_fraction: float = 0.78
+@export_custom(PROPERTY_HINT_RANGE, "0.2,1,0.01", PROPERTY_USAGE_EDITOR) var стартова_частка_глибини: float:
+	get: return starter_depth_fraction
+	set(value):
+		starter_depth_fraction = value
+		emit_changed()
+
+@export_storage var spawn_time_fraction: float = 0.46
+@export_custom(PROPERTY_HINT_RANGE, "0.1,0.8,0.01", PROPERTY_USAGE_EDITOR) var частка_часу_для_занурення: float:
+	get: return spawn_time_fraction
+	set(value):
+		spawn_time_fraction = value
+		emit_changed()
+
+@export_storage var spawn_line_fraction: float = 0.94
+@export_custom(PROPERTY_HINT_RANGE, "0.5,1,0.01", PROPERTY_USAGE_EDITOR) var частка_ліски_для_появи: float:
+	get: return spawn_line_fraction
+	set(value):
+		spawn_line_fraction = value
+		emit_changed()
+
+@export_storage var spawn_right_reach_fraction: float = 0.82
+@export_custom(PROPERTY_HINT_RANGE, "0,0.95,0.01", PROPERTY_USAGE_EDITOR) var частка_горизонтальної_досяжності: float:
+	get: return spawn_right_reach_fraction
+	set(value):
+		spawn_right_reach_fraction = value
+		emit_changed()
+
+@export_storage var spawn_kinds: PackedInt32Array = PackedInt32Array([0, 1, 2, 3, 4, 5, 2, 0, 1, 4, 1, 2, 3, 5, 0, 4, 5, 3, 2, 1, 4, 0])
 ## Для кожного місця вказано ID типу знахідки від 0 до 5; порядок місць слід зберігати.
 @export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR) var типи_знахідок_на_місцях: PackedInt32Array:
 	get: return spawn_kinds
@@ -322,7 +414,7 @@ extends Resource
 		spawn_kinds = value
 		emit_changed()
 
-@export_storage var spawn_x: PackedFloat32Array = PackedFloat32Array([298, 194, 436, 683, 544, 591, 341, 481, 641, 235])
+@export_storage var spawn_x: PackedFloat32Array = PackedFloat32Array([298, 194, 436, 683, 544, 591, 341, 481, 641, 235, 178, 217, 265, 318, 368, 419, 505, 562, 619, 711, 789, 887])
 ## Координата X кожного місця появи, у пікселях світу.
 @export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR) var координати_місць_знахідок: PackedFloat32Array:
 	get: return spawn_x
@@ -330,7 +422,7 @@ extends Resource
 		spawn_x = value
 		emit_changed()
 
-@export_storage var height_above_bed: PackedFloat32Array = PackedFloat32Array([16, 11, 14, 15, 18, 13, 14, 15, 14, 14])
+@export_storage var height_above_bed: PackedFloat32Array = PackedFloat32Array([16, 11, 14, 15, 18, 13, 14, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14])
 ## Висота кожної знахідки над дном, якщо вона не плаває у товщі води.
 @export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR) var висота_знахідок_над_дном: PackedFloat32Array:
 	get: return height_above_bed
@@ -338,7 +430,7 @@ extends Resource
 		height_above_bed = value
 		emit_changed()
 
-@export_storage var suspended_depth: PackedFloat32Array = PackedFloat32Array([105, 0, 0, 0, 93, 0, 0, 156, 0, 118])
+@export_storage var suspended_depth: PackedFloat32Array = PackedFloat32Array([105, 0, 0, 0, 93, 0, 0, 156, 0, 118, 90, 108, 78, 112, 178, 220, 235, 255, 290, 320, 350, 270])
 ## Глибина появи під поверхнею води; нуль означає знахідку на дні.
 @export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR) var глибина_плаваючих_знахідок: PackedFloat32Array:
 	get: return suspended_depth
@@ -348,7 +440,7 @@ extends Resource
 
 @export_group("Течія та відновлення знахідок")
 ## One arrival per interval at level zero. Shop rate divides this duration.
-@export_storage var spawn_interval: float = 14.0
+@export_storage var spawn_interval: float = 8.0
 ## Секунди між появами при нульовому рівні покращення; множник швидкості ділить цей час.
 @export_custom(PROPERTY_HINT_RANGE, "1,120,.25", PROPERTY_USAGE_EDITOR) var інтервал_появи_знахідок: float:
 	get: return spawn_interval
@@ -413,7 +505,7 @@ extends Resource
 		emit_changed()
 
 ## Stable site IDs initially occupied on a brand-new save, not a cast-time reset.
-@export_storage var initial_debris_sites := PackedInt32Array([0, 1, 3, 6, 9])
+@export_storage var initial_debris_sites := PackedInt32Array([0, 1, 3, 6, 9, 10, 11, 14, 15, 16, 17, 18, 19])
 ## Індекси місць, зайнятих при створенні нового збереження. Не скидаються при закиданні.
 @export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR) var початкові_місця_знахідок: PackedInt32Array:
 	get: return initial_debris_sites
@@ -422,7 +514,7 @@ extends Resource
 		emit_changed()
 
 ## Incoming current favors these accessible sites when a starter location is vacant.
-@export_storage var shallow_drift_sites := PackedInt32Array([0, 9])
+@export_storage var shallow_drift_sites := PackedInt32Array([0, 9, 10, 11, 12, 13])
 ## Індекси доступних початківцю місць, які течія час від часу заповнює в першу чергу.
 @export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_EDITOR) var пріоритетні_мілководні_місця: PackedInt32Array:
 	get: return shallow_drift_sites
@@ -430,7 +522,7 @@ extends Resource
 		shallow_drift_sites = value
 		emit_changed()
 
-const MATERIAL_COUNT := 6
+const MATERIAL_COUNT := Catalog.COUNT
 const WORLD_WIDTH := 960.0
 const VIEW_WIDTH := 704.0
 
@@ -461,8 +553,14 @@ func valid() -> bool:
 		return false
 	if item_names.size() != MATERIAL_COUNT or item_prices.size() != MATERIAL_COUNT:
 		return false
+	# Reject invalid spawn policy values even when edited outside the Inspector.
+	for ratio: float in [bottom_right_spawn_weight,bottom_right_start_fraction,starter_depth_fraction,spawn_time_fraction,spawn_line_fraction,spawn_right_reach_fraction]:
+		if not is_finite(ratio) or ratio<0.0 or ratio>1.0:
+			return false
+	if starter_quota<1 or placement_attempts<8 or placement_attempts>500 or not is_finite(bottom_band_depth) or bottom_band_depth<10.0 or not is_finite(spawn_separation_factor) or spawn_separation_factor<=0.0:
+		return false
 	var spawn_count := spawn_kinds.size()
-	if spawn_count == 0 or spawn_x.size() != spawn_count or height_above_bed.size() != spawn_count or suspended_depth.size() != spawn_count:
+	if spawn_capacity < 1 or spawn_count == 0 or spawn_x.size() != spawn_count or height_above_bed.size() != spawn_count or suspended_depth.size() != spawn_count:
 		return false
 	for kind in range(MATERIAL_COUNT):
 		if item_names[kind].is_empty() or item_prices[kind] < 1:

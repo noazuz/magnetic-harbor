@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<!-- Magnetic Harbor original reel-speed icon: weathered spool, brass crank, upward pull arrow. -->
+<path d="M9 31 17 28 26 32 26 39 8 39 5 36Z" fill="#996d43" stroke="#182f33" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M11 13 29 15 31 29 11 32Z" fill="#60918a" stroke="#182f33" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M14 16 26 17 28 27 14 29Z" fill="#d8c9a5" stroke="#182f33" stroke-width="2" stroke-linejoin="round"/>
+<path d="M17 17 18 28M20 17.5 21 27.5M23 18 24 27" fill="none" stroke="#996d43" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="11" cy="22.5" rx="5" ry="12" fill="#c7985e" stroke="#182f33" stroke-width="2.5"/>
+<path d="M10 15Q7 20 9 26" fill="none" stroke="#eee0ba" stroke-width="1.7" stroke-linecap="round"/>
+<ellipse cx="29" cy="22" rx="4" ry="10.5" fill="#e7bd79" stroke="#182f33" stroke-width="2.5"/>
+<path d="M29 22 34 29 41 28" fill="none" stroke="#182f33" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M29 22 34 29 41 28" fill="none" stroke="#d8c9a5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M39 25 44 26 43 31 38 30Z" fill="#996d43" stroke="#182f33" stroke-width="2" stroke-linejoin="round"/>
+<path d="M35 17 35 9 31 9 39 3 45 9 41 9 41 17Z" fill="#a3c2af" stroke="#182f33" stroke-width="2.3" stroke-linejoin="round"/>
+<path d="M37 8 39 6" fill="none" stroke="#eee0ba" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

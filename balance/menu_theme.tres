@@ -1,150 +1,102 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://kiuljo54my4l"]
 
-[ext_resource type="FontFile" path="res://assets/ui/fonts/alegreya/Alegreya-Variable.ttf" id="Alegreya"]
-[ext_resource type="Texture2D" path="res://art/ui/panels/ledger_frame.png" id="Frame"]
+[ext_resource type="FontFile" uid="uid://0kq6bppws51g" path="res://assets/ui/fonts/alegreya/Alegreya-Variable.ttf" id="Alegreya"]
 [ext_resource type="FontVariation" path="res://scenes/ui/ledger_body.tres" id="Body"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="CopperButton"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button_disabled.tres" id="CopperDisabled"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button_focus.tres" id="CopperFocus"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button_hover.tres" id="CopperHover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/panel.tres" id="CopperPanel"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button_pressed.tres" id="CopperPressed"]
 
 [sub_resource type="FontVariation" id="Semibold"]
 base_font = ExtResource("Alegreya")
-variation_opentype = {"wght": 650.0}
-
-[sub_resource type="FontVariation" id="Magnetic"]
-base_font = ExtResource("Alegreya")
-variation_opentype = {"wght": 850.0}
-spacing_glyph = 5
-
-[sub_resource type="FontVariation" id="Harbor"]
-base_font = ExtResource("Alegreya")
-variation_opentype = {"wght": 900.0}
-spacing_glyph = 1
-
-[sub_resource type="StyleBoxTexture" id="Book"]
-texture = ExtResource("Frame")
-texture_margin_left = 10.0
-texture_margin_top = 10.0
-texture_margin_right = 10.0
-texture_margin_bottom = 10.0
-
-[sub_resource type="StyleBoxFlat" id="Teal"]
-content_margin_left = 5.0
-content_margin_right = 5.0
-content_margin_top = 1.0
-content_margin_bottom = 2.0
-bg_color = Color(0.077, 0.193, 0.206, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 2
-border_color = Color(0.8, 0.614, 0.36, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-corner_detail = 3
-anti_aliasing = true
-anti_aliasing_size = 0.55
-shadow_color = Color(0.035, 0.086, 0.115, 0.74)
-shadow_size = 1
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="Gold"]
-content_margin_left = 5.0
-content_margin_right = 5.0
-content_margin_top = 1.0
-content_margin_bottom = 2.0
-bg_color = Color(0.94, 0.69, 0.345, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 2
-border_color = Color(1, 0.823, 0.53, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-corner_detail = 3
-anti_aliasing = true
-anti_aliasing_size = 0.55
-shadow_color = Color(0.035, 0.086, 0.115, 0.74)
-shadow_size = 1
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="Unavailable"]
-content_margin_left = 5.0
-content_margin_right = 5.0
-content_margin_top = 1.0
-content_margin_bottom = 2.0
-bg_color = Color(0.12, 0.18, 0.2, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 2
-border_color = Color(0.32, 0.36, 0.36, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-corner_detail = 3
-anti_aliasing = true
-anti_aliasing_size = 0.55
-shadow_color = Color(0.035, 0.086, 0.115, 0.74)
-shadow_size = 1
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="Focus"]
-draw_center = false
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(1, 0.91, 0.67, 0.98)
-expand_margin_left = 2.0
-expand_margin_top = 2.0
-expand_margin_right = 2.0
-expand_margin_bottom = 2.0
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-corner_detail = 3
-anti_aliasing = true
-anti_aliasing_size = 0.55
-
-[sub_resource type="StyleBoxFlat" id="Track"]
-bg_color = Color(0.055, 0.12, 0.133, 1)
-border_width_top = 1
-border_width_bottom = 1
-border_color = Color(0.3, 0.42, 0.39, 1)
-content_margin_top = 2.0
-content_margin_bottom = 2.0
-
-[sub_resource type="StyleBoxFlat" id="Fill"]
-bg_color = Color(0.85, 0.61, 0.33, 1)
-content_margin_top = 2.0
-content_margin_bottom = 2.0
+variation_opentype = {
+"wght": 650.0
+}
 
 [sub_resource type="Gradient" id="Brass"]
 offsets = PackedFloat32Array(0, 0.25, 0.84, 1)
-colors = PackedColorArray(1, 0.97, 0.71, 1, 1, 0.82, 0.49, 1, 0.88, 0.59, 0.29, 1, 0.57, 0.31, 0.18, 1)
+colors = PackedColorArray(0.953, 0.761, 0.608, 1, 0.851, 0.549, 0.365, 1, 0.62, 0.349, 0.231, 1, 0.282, 0.173, 0.133, 1)
 
 [sub_resource type="GradientTexture2D" id="Handle"]
+gradient = SubResource("Brass")
 width = 8
 height = 14
-gradient = SubResource("Brass")
 fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="Fill"]
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.85098, 0.54902, 0.36471, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.05098, 0.08627, 0.15686, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.61961, 0.34902, 0.23137, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="FontVariation" id="Harbor"]
+base_font = ExtResource("Alegreya")
+variation_opentype = {
+"wght": 900.0
+}
+spacing_glyph = 1
+
+[sub_resource type="FontVariation" id="Magnetic"]
+base_font = ExtResource("Alegreya")
+variation_opentype = {
+"wght": 850.0
+}
+spacing_glyph = 5
 
 [resource]
 default_font = ExtResource("Body")
 default_font_size = 15
-Panel/styles/panel = SubResource("Book")
-Label/colors/font_color = Color(1, 0.907, 0.741, 1)
+Button/colors/font_color = Color(0.94902, 0.87451, 0.71765, 1)
+Button/colors/font_disabled_color = Color(0.52941, 0.50588, 0.48627, 1)
+Button/colors/font_focus_color = Color(1, 0.94118, 0.80784, 1)
+Button/colors/font_hover_color = Color(1, 0.94118, 0.80784, 1)
+Button/colors/font_pressed_color = Color(0.93333, 0.83137, 0.65882, 1)
+Button/font_sizes/font_size = 15
+Button/fonts/font = SubResource("Semibold")
+Button/styles/disabled = ExtResource("CopperDisabled")
+Button/styles/focus = ExtResource("CopperFocus")
+Button/styles/hover = ExtResource("CopperHover")
+Button/styles/hover_pressed = ExtResource("CopperPressed")
+Button/styles/normal = ExtResource("CopperButton")
+Button/styles/pressed = ExtResource("CopperPressed")
+HSlider/icons/grabber = SubResource("Handle")
+HSlider/icons/grabber_highlight = SubResource("Handle")
+HSlider/styles/focus = ExtResource("CopperFocus")
+HSlider/styles/grabber_area = SubResource("Fill")
+HSlider/styles/grabber_area_highlight = SubResource("Fill")
+HSlider/styles/slider = SubResource("Track")
+Harbor/base_type = &"Magnetic"
+Harbor/colors/font_color = Color(1, 0.786, 0.432, 1)
+Harbor/constants/outline_size = 6
+Harbor/constants/shadow_offset_y = 4
+Harbor/constants/shadow_outline_size = 6
+Harbor/font_sizes/font_size = 65
+Harbor/fonts/font = SubResource("Harbor")
 Heading/base_type = &"Label"
-Heading/fonts/font = SubResource("Semibold")
+Heading/colors/font_color = Color(0.95294, 0.76078, 0.60784, 1)
 Heading/font_sizes/font_size = 26
-Heading/colors/font_color = Color(0.984, 0.782, 0.477, 1)
+Heading/fonts/font = SubResource("Semibold")
+Label/colors/font_color = Color(0.94902, 0.87451, 0.71765, 1)
 Magnetic/base_type = &"Label"
-Magnetic/fonts/font = SubResource("Magnetic")
-Magnetic/font_sizes/font_size = 37
 Magnetic/colors/font_color = Color(1, 0.921, 0.748, 1)
 Magnetic/colors/font_outline_color = Color(0.073, 0.151, 0.193, 1)
 Magnetic/colors/font_shadow_color = Color(0.071, 0.135, 0.164, 1)
@@ -152,38 +104,17 @@ Magnetic/constants/outline_size = 5
 Magnetic/constants/shadow_offset_x = 0
 Magnetic/constants/shadow_offset_y = 3
 Magnetic/constants/shadow_outline_size = 5
-Harbor/base_type = &"Magnetic"
-Harbor/fonts/font = SubResource("Harbor")
-Harbor/font_sizes/font_size = 65
-Harbor/colors/font_color = Color(1, 0.786, 0.432, 1)
-Harbor/constants/outline_size = 6
-Harbor/constants/shadow_offset_y = 4
-Harbor/constants/shadow_outline_size = 6
-Button/fonts/font = SubResource("Semibold")
-Button/font_sizes/font_size = 15
-Button/colors/font_color = Color(1, 0.902, 0.71, 1)
-Button/colors/font_focus_color = Color(1, 0.902, 0.71, 1)
-Button/colors/font_hover_color = Color(1, 0.902, 0.71, 1)
-Button/colors/font_pressed_color = Color(1, 0.875, 0.6, 1)
-Button/colors/font_disabled_color = Color(0.64, 0.67, 0.66, 1)
-Button/styles/normal = SubResource("Teal")
-Button/styles/hover = SubResource("Teal")
-Button/styles/pressed = SubResource("Teal")
-Button/styles/disabled = SubResource("Unavailable")
-Button/styles/focus = SubResource("Focus")
+Magnetic/font_sizes/font_size = 37
+Magnetic/fonts/font = SubResource("Magnetic")
 MenuAction/base_type = &"Button"
 MenuAction/font_sizes/font_size = 20
+Panel/styles/panel = ExtResource("CopperPanel")
 Primary/base_type = &"MenuAction"
-Primary/colors/font_color = Color(0.098, 0.17, 0.185, 1)
-Primary/colors/font_focus_color = Color(0.098, 0.17, 0.185, 1)
-Primary/colors/font_hover_color = Color(0.098, 0.17, 0.185, 1)
-Primary/colors/font_pressed_color = Color(0.098, 0.17, 0.185, 1)
-Primary/styles/normal = SubResource("Gold")
-Primary/styles/hover = SubResource("Gold")
-Primary/styles/pressed = SubResource("Gold")
-HSlider/icons/grabber = SubResource("Handle")
-HSlider/icons/grabber_highlight = SubResource("Handle")
-HSlider/styles/slider = SubResource("Track")
-HSlider/styles/grabber_area = SubResource("Fill")
-HSlider/styles/grabber_area_highlight = SubResource("Fill")
-HSlider/styles/focus = SubResource("Focus")
+Primary/colors/font_color = Color(1, 0.94118, 0.80784, 1)
+Primary/colors/font_focus_color = Color(1, 0.94118, 0.80784, 1)
+Primary/colors/font_hover_color = Color(1, 0.94118, 0.80784, 1)
+Primary/colors/font_pressed_color = Color(0.93333, 0.83137, 0.65882, 1)
+Primary/styles/hover = ExtResource("CopperHover")
+Primary/styles/hover_pressed = ExtResource("CopperPressed")
+Primary/styles/normal = ExtResource("CopperHover")
+Primary/styles/pressed = ExtResource("CopperPressed")

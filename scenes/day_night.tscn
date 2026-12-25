@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/day_night.gd" id="Cycle"]
-[ext_resource type="Texture2D" path="res://art/celestial/stars.png" id="Stars"]
+[ext_resource type="Texture2D" path="res://art/scene/gameplay-stars-r37.png" id="Stars"]
 [ext_resource type="Texture2D" path="res://art/celestial/sun.png" id="Sun"]
 [ext_resource type="Texture2D" path="res://art/celestial/moon.png" id="Moon"]
 

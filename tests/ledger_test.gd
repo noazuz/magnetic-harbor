@@ -82,7 +82,7 @@ func _run() -> void:
 	migrant.setup(path)
 	check(migrant.coins == 16 and migrant.total_quantity() == 6 and migrant.upgrade_level("line") == 0, "v1 loads and initializes all upgrade levels to zero")
 	check(legacy_digest == FileAccess.get_sha256(path) and not FileAccess.file_exists(path + ".bak"), "Migration read is nondestructive")
-	var rules := preload("res://balance/upgrade_rules.tres")
+	var rules := preload("res://tests/fixtures/upgrade_rules.tres")
 	check(rules.valid() and rules.get_script().new().valid(), "Configured and fallback defaults are valid")
 	var bad_rules = rules.duplicate()
 	bad_rules.line_base = 29.0

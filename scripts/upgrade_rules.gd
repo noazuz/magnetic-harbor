@@ -8,7 +8,8 @@ const SPEED: String = "speed"
 const SPAWN: String = "spawn"
 const VALUE: String = "value"
 const CAPACITY: String = "capacity"
-const IDS: Array[String] = [LINE, TIME, SPEED, VALUE, SPAWN, CAPACITY]
+const REEL: String = "reel"
+const IDS: Array[String] = [LINE, TIME, SPEED, VALUE, SPAWN, CAPACITY, REEL]
 const MAX_VALUE_MULTIPLIER: int = 1000000
 ## JSON stores numbers as doubles: preserve exact integers in every save.
 const MAX_STORED_LEVEL: int = 9007199254740991
@@ -54,7 +55,7 @@ func world_units(distance_m: float) -> float:
 		line_cap = clampi(value, 0, MAX_STORED_LEVEL)
 		emit_changed()
 
-@export_storage var line_first_price: int = 2
+@export_storage var line_first_price: int = 3
 ## Ціна першого рівня покращення в монетах.
 @export_custom(PROPERTY_HINT_RANGE, "1,1000000,1,or_greater", PROPERTY_USAGE_EDITOR) var перша_ціна_волосіні: int:
 	get: return line_first_price
@@ -62,7 +63,7 @@ func world_units(distance_m: float) -> float:
 		line_first_price = value
 		emit_changed()
 
-@export_storage var line_price_growth: float = 1.89
+@export_storage var line_price_growth: float = 1.65
 ## Множник ціни для кожного наступного рівня.
 @export_custom(PROPERTY_HINT_RANGE, "1.0,10.0,0.01,or_greater", PROPERTY_USAGE_EDITOR) var множник_зростання_ціни_волосіні: float:
 	get: return line_price_growth
@@ -96,7 +97,7 @@ func world_units(distance_m: float) -> float:
 		time_cap = clampi(value, 0, MAX_STORED_LEVEL)
 		emit_changed()
 
-@export_storage var time_first_price: int = 2
+@export_storage var time_first_price: int = 4
 ## Ціна першого рівня покращення в монетах.
 @export_custom(PROPERTY_HINT_RANGE, "1,1000000,1,or_greater", PROPERTY_USAGE_EDITOR) var перша_ціна_часу: int:
 	get: return time_first_price
@@ -104,7 +105,7 @@ func world_units(distance_m: float) -> float:
 		time_first_price = value
 		emit_changed()
 
-@export_storage var time_price_growth: float = 1.89
+@export_storage var time_price_growth: float = 1.65
 ## Множник ціни для кожного наступного рівня.
 @export_custom(PROPERTY_HINT_RANGE, "1.0,10.0,0.01,or_greater", PROPERTY_USAGE_EDITOR) var множник_зростання_ціни_часу: float:
 	get: return time_price_growth
@@ -138,7 +139,7 @@ func world_units(distance_m: float) -> float:
 		speed_cap = clampi(value, 0, MAX_STORED_LEVEL)
 		emit_changed()
 
-@export_storage var speed_first_price: int = 2
+@export_storage var speed_first_price: int = 3
 ## Ціна першого рівня покращення в монетах.
 @export_custom(PROPERTY_HINT_RANGE, "1,1000000,1,or_greater", PROPERTY_USAGE_EDITOR) var перша_ціна_швидкості: int:
 	get: return speed_first_price
@@ -146,7 +147,7 @@ func world_units(distance_m: float) -> float:
 		speed_first_price = value
 		emit_changed()
 
-@export_storage var speed_price_growth: float = 1.89
+@export_storage var speed_price_growth: float = 1.55
 ## Множник ціни для кожного наступного рівня.
 @export_custom(PROPERTY_HINT_RANGE, "1.0,10.0,0.01,or_greater", PROPERTY_USAGE_EDITOR) var множник_зростання_ціни_швидкості: float:
 	get: return speed_price_growth
@@ -154,6 +155,40 @@ func world_units(distance_m: float) -> float:
 		speed_price_growth = value
 		emit_changed()
 
+
+@export_group("Швидкість витягування")
+## Множник базової швидкості котушки із ресурсу Фізика магніта.
+@export_storage var reel_base: float = 1.0
+@export_custom(PROPERTY_HINT_RANGE, "0.1,5.0,0.05", PROPERTY_USAGE_EDITOR) var початковий_множник_витягування: float:
+	get: return reel_base
+	set(value):
+		reel_base = value
+		emit_changed()
+## Додатковий множник за кожен придбаний рівень (0.15 = +15% бази).
+@export_storage var reel_increment: float = 0.15
+@export_custom(PROPERTY_HINT_RANGE, "0.01,1.0,0.01", PROPERTY_USAGE_EDITOR) var приріст_швидкості_витягування: float:
+	get: return reel_increment
+	set(value):
+		reel_increment = value
+		emit_changed()
+@export_storage var reel_cap: int = 6
+@export_custom(PROPERTY_HINT_RANGE, "0,10,1,or_greater", PROPERTY_USAGE_EDITOR) var максимальний_рівень_витягування: int:
+	get: return reel_cap
+	set(value):
+		reel_cap = value
+		emit_changed()
+@export_storage var reel_first_price: int = 5
+@export_custom(PROPERTY_HINT_RANGE, "1,1000000,1,or_greater", PROPERTY_USAGE_EDITOR) var перша_ціна_витягування: int:
+	get: return reel_first_price
+	set(value):
+		reel_first_price = value
+		emit_changed()
+@export_storage var reel_price_growth: float = 1.62
+@export_custom(PROPERTY_HINT_RANGE, "1.0,10.0,0.01,or_greater", PROPERTY_USAGE_EDITOR) var множник_ціни_витягування: float:
+	get: return reel_price_growth
+	set(value):
+		reel_price_growth = value
+		emit_changed()
 
 @export_group("Вартість знахідок")
 @export_storage var value_multiplier: int = 2
@@ -164,7 +199,7 @@ func world_units(distance_m: float) -> float:
 		value_multiplier = value
 		emit_changed()
 
-@export_storage var value_first_price: int = 20
+@export_storage var value_first_price: int = 40
 ## Ціна кожного рівня покращення вартості знахідок, у монетах.
 @export_custom(PROPERTY_HINT_RANGE, "1,1000000,1,or_greater", PROPERTY_USAGE_EDITOR) var ціна_покращення_вартості: int:
 	get: return value_first_price
@@ -205,7 +240,7 @@ func world_units(distance_m: float) -> float:
 		spawn_cap = clampi(value, 0, MAX_STORED_LEVEL)
 		emit_changed()
 
-@export_storage var spawn_first_price: int = 50
+@export_storage var spawn_first_price: int = 28
 ## Ціна першого рівня покращення в монетах.
 @export_custom(PROPERTY_HINT_RANGE, "1,1000000,1,or_greater", PROPERTY_USAGE_EDITOR) var перша_ціна_появи: int:
 	get: return spawn_first_price
@@ -247,7 +282,7 @@ func world_units(distance_m: float) -> float:
 		capacity_cap = clampi(value, 0, MAX_STORED_LEVEL)
 		emit_changed()
 
-@export_storage var capacity_first_price: int = 5
+@export_storage var capacity_first_price: int = 7
 ## Вартість придбання першого рівня за монети.
 @export_custom(PROPERTY_HINT_RANGE, "1,1000000,1,or_greater", PROPERTY_USAGE_EDITOR) var ціна_місткості: int:
 	get: return capacity_first_price
@@ -255,7 +290,7 @@ func world_units(distance_m: float) -> float:
 		capacity_first_price = value
 		emit_changed()
 
-@export_storage var capacity_price_growth: float = 1.89
+@export_storage var capacity_price_growth: float = 1.75
 ## Множник вартості наступного рівня.
 @export_custom(PROPERTY_HINT_RANGE, "1.0,10.0,0.01,or_greater", PROPERTY_USAGE_EDITOR) var множник_зростання_ціни_місткості: float:
 	get: return capacity_price_growth
@@ -272,6 +307,7 @@ func valid() -> bool:
 		and line_base >= MIN_LINE_LENGTH
 		and _valid_group(time_base, time_increment, time_cap, time_first_price, time_price_growth)
 		and _valid_group(speed_base, speed_increment, speed_cap, speed_first_price, speed_price_growth)
+		and _valid_group(reel_base, reel_increment, reel_cap, reel_first_price, reel_price_growth)
 		and _valid_spawn_group()
 		and _valid_value_group()
 		and _valid_group(capacity_base, capacity_increment, capacity_cap, capacity_first_price, capacity_price_growth)
@@ -309,6 +345,7 @@ func cap(id: String) -> int:
 		LINE: return clampi(line_cap, 0, MAX_STORED_LEVEL)
 		TIME: return clampi(time_cap, 0, MAX_STORED_LEVEL)
 		SPEED: return clampi(speed_cap, 0, MAX_STORED_LEVEL)
+		REEL: return clampi(reel_cap, 0, MAX_STORED_LEVEL)
 		CAPACITY: return clampi(capacity_cap, 0, MAX_STORED_LEVEL)
 		VALUE: return clampi(value_cap, 0, MAX_STORED_LEVEL)
 		SPAWN: return clampi(spawn_cap, 0, MAX_STORED_LEVEL)
@@ -340,6 +377,9 @@ func effective(id: String, level: int) -> float:
 		SPEED:
 			start = speed_base
 			increment = speed_increment
+		REEL:
+			start = reel_base
+			increment = reel_increment
 		CAPACITY:
 			start = float(capacity_base)
 			increment = float(capacity_increment)
@@ -376,6 +416,9 @@ func price(id: String, level: int) -> int:
 		SPEED:
 			first_price = speed_first_price
 			growth = speed_price_growth
+		REEL:
+			first_price = reel_first_price
+			growth = reel_price_growth
 		CAPACITY:
 			first_price = capacity_first_price
 			growth = capacity_price_growth

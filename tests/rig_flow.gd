@@ -28,6 +28,9 @@ func fresh() -> void:
 		root.remove_child(g)
 		g.free()
 	g = load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	g.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	g.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	g.save_path = ""
 func start(x: float) -> void:
 	g._begin_cast(x)
@@ -41,7 +44,7 @@ func _run() -> void:
 	dock.position += Vector2(9,-3)
 	start_hook.position += Vector2(8,2)
 	berth.position += Vector2(11,0)
-	check(g.get_node("Бухта/Зграї").get_child_count()==6 and g.get_node("Звуки").get_child_count()==18 and g.get_node_or_null("Звуки/MenuMusic") is AudioStreamPlayer and g.get_node_or_null("Звуки/ВихідЗВоди") is AudioStreamPlayer and g.get_node_or_null("Звуки/УловНаСкладі") is AudioStreamPlayer,"Packed scene already contains editable schools/audio before _ready")
+	check(g.get_node("Бухта/Зграї").get_child_count()==6 and g.get_node("Звуки").get_child_count()==21 and g.get_node_or_null("Звуки/МежаЛіски") is AudioStreamPlayer and g.get_node_or_null("Звуки/МузикаМеню") is AudioStreamPlayer and g.get_node_or_null("Звуки/ВихідЗВоди") is AudioStreamPlayer and g.get_node_or_null("Звуки/УловНаСкладі") is AudioStreamPlayer,"Packed scene already contains editable schools/audio before _ready")
 	root.add_child(g)
 	g.set_process(false)
 	await process_frame
@@ -83,10 +86,13 @@ func _run() -> void:
 	check(9 in g.carry,"Beginner can catch the wire above sediment")
 	tick(.5)
 	key(true)
-	check(until(g.RETURNING) and g.dive_left>.2,"Real player with 0.5s reaction can reach surface before six seconds")
+	for k in range(600):
+		if g.hook.y<g.SURFACE or g.mode!=g.DIVING:break
+		g._step(TICK)
+	check(g.mode==g.DIVING and g.hook.y<g.SURFACE and g.ledger.total_quantity()==0,"Surfacing does not end the dive or bank a find")
 	var budget_at_exit: float=g.dive_left
-	tick(.12)
-	check(g.dive_left==budget_at_exit,"Clock no longer drains after surfacing")
+	tick(.05)
+	check(g.dive_left<budget_at_exit,"Clock continues until the actual bank hook")
 	check(until(g.SURFACE_AIM) and g.ledger.inventory[4]==1,"Landing banks exactly once and does not auto-cast again")
 	key(false)
 	check(not g.sell_all_items(),"Sell All cannot run outside inventory")
@@ -104,7 +110,7 @@ func _run() -> void:
 		g.pressed[KEY_D] = i%60<30
 		g.pressed[KEY_A] = i%60>=30
 		g._step(TICK)
-	check(g.hook.distance_to(g.entry)<=g.cable_limit+.01 and g.hook.y<=g.floor_for_magnet(g.hook.x)+.01,"Rapid reversals stay inside cable and seabed")
+	check(g.hook.distance_to(g.pulley_anchor)<=g.paid_line_limit()+.01 and g.hook.y<=g.floor_for_magnet(g.hook.x)+.01,"Rapid reversals stay inside cable and seabed")
 
 	for fps in [30.0,60.0,120.0]:
 		fresh(); root.add_child(g);g.set_process(false)
@@ -119,20 +125,20 @@ func _run() -> void:
 			previous=g.hook
 		g.pressed.clear()
 		key(true)
-		for i in range(roundi(fps*2.5)):
+		for i in range(roundi(fps*4.5)):
 			if g.mode!=g.DIVING:break
 			g._step(dt)
 			smooth=smooth and g.hook.distance_to(previous)<140.0*dt+.5
-			in_bounds=in_bounds and g.hook.distance_to(g.entry)<=g.cable_limit+.03
+			in_bounds=in_bounds and g.hook.distance_to(g.pulley_anchor)<=g.paid_line_limit()+.03
 			previous=g.hook
-		check(g.mode==g.RETURNING and smooth and in_bounds,"Continuous legal ascent under actual held input at "+str(fps)+" Hz")
+		check(g.mode==g.SURFACE_AIM and smooth and in_bounds,"Continuous legal ascent under actual held input at "+str(fps)+" Hz")
 		key(false)
 	fresh();root.add_child(g);g.set_process(false)
 	start(235)
 	key(true)
-	g.hook=Vector2(g.entry.x,g.SURFACE+.1);g.vel=Vector2(0,-88);g.dive_left=.004
+	g.hook=g.home_anchor+Vector2(g.rig.physics.bank_contact_radius+.05,0);g.vel=Vector2(-118,0);g.dive_left=.004
 	g._step(TICK)
-	check(g.mode==g.RETURNING,"Waterline physically reached before a deadline inside one tick is safe")
+	check(g.mode==g.SURFACE_AIM,"Bank hook physically reached before a deadline inside one tick is safe")
 	key(false)
 	print("NODE_RIG_FLOW ",checks-failures,"/",checks)
 	quit(1 if failures else 0)

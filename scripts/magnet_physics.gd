@@ -4,7 +4,7 @@ extends Resource
 ## Частка швидкості падіння, компенсована плавучістю (0–1).
 @export_range(0.0,0.8,0.01) var частка_плавучості: float = 0.08
 ## Швидкість піднімання порожнього магніту при утриманні Space (пкс/с).
-@export_range(15.0,200.0,1.0) var швидкість_підйому: float = 88.0
+@export_range(15.0,200.0,1.0) var швидкість_підйому: float = 118.0
 ## Швидкість реакції підйому при натисканні Space (1/с).
 @export_range(0.1,16.0,0.1) var реакція_підйому: float = 6.2
 ## Частка втраченої швидкості за кожну знахідку.
@@ -40,6 +40,12 @@ extends Resource
 @export var колір_на_глибині := Color("#657f86")
 ## Частота змінювання пози магніту (градуси на один кадр спрайта).
 @export_range(1.0,18.0,0.5) var кут_між_позами: float = 7.0
+## Radius of the physical bank docking contact; no separate surface landing.
+@export_range(0.2,4.0,0.1,"suffix:пкс") var радіус_контакту_причалу: float = 0.5
+var bank_contact_radius: float:
+	get: return радіус_контакту_причалу
+	set(value): радіус_контакту_причалу=value
+
 const MIN_AXIS := 0.01
 var reel_side_fraction: float:
 	get: return керування_при_натягу
@@ -105,7 +111,7 @@ var tension_response: float:
 	set(value): реакція_натягу=value
 
 func valid() -> bool:
-	for value: float in [lift_speed,lift_response,line_width,pose_step,tension_response]:
+	for value: float in [lift_speed,lift_response,line_width,pose_step,tension_response,bank_contact_radius]:
 		if not is_finite(value) or value<=0.0:
 			return false
 	for value: float in [buoyancy_fraction,load_drag_per_item,max_slack,surface_slack,sway_amplitude,sink_boost_speed,sink_boost_response]:

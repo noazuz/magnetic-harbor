@@ -85,6 +85,9 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0]
 	g = load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	g.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	g.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	g.save_path = ""
 	root.add_child(g)
 	g.set_process(false)
@@ -109,7 +112,8 @@ func _run() -> void:
 	_click(g._screen_point(Vector2(221, g._bed(221)+4)))
 	test(g.mode == g.SURFACE_AIM, "Sediment click rejected")
 	_click(g._screen_point(Vector2(g.max_cast_x() + 55, g.SURFACE)))
-	test(g.mode == g.SURFACE_AIM, "Unreachable cast beyond starting line rejected")
+	test(g.mode == g.CASTING and is_equal_approx(g.entry.x,g.max_cast_x()), "Water beyond starting line clamps to legal edge")
+	g._finish(false)
 
 	var initial_budget: float = g.dive_budget
 	var initial_line: float = g.cable_limit

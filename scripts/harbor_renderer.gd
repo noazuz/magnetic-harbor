@@ -5,12 +5,15 @@ const State = preload("res://scripts/dive_state.gd")
 const SurfaceView = preload("res://scripts/surface_view.gd")
 const DistantShelf = preload("res://scripts/distant_shelf.gd")
 const ActorFxTiles = preload("res://scripts/actor_fx_tiles.gd")
+const OceanLife = preload("res://scripts/ocean_life.gd")
+const Region = preload("res://scripts/voyage_region.gd")
 const BG = preload("res://art/brasswater.png")
 const OBJECTS = preload("res://art/salvage.png")
+const Catalog = preload("res://scripts/salvage_catalog.gd")
+const CARGO_OBJECTS:Texture2D = preload("res://art/lost_cargo.png")
 const ART_TILE := 32
-const DOCK_HANDOFF_START := .78
 const CARRIED_TILE := 21
-const MATERIAL_COUNT := 6
+const MATERIAL_COUNT := Catalog.COUNT
 const OCCLUDER_ROWS := 166
 const SCHOOL_COUNT := 6
 const FISH_TRANSIT_GROUPS := 3
@@ -31,24 +34,69 @@ const LOCAL_ORBIT_SECONDS := 11.0
 const EFFECT_FADE_FRACTION := .18
 
 var world_state: State
+var region_draw_serial:int=0
+var last_drawn_region:String=""
 var chart: Image
 var atlas: Image
+var cargo_atlas:Image
+var legacy_loose_texture:Texture2D
 var frame: Image
 @onready var display: Sprite2D = $ВодоростіТаБульбашки
 @onready var effects: Sprite2D = $БризкиТаУлов
+@onready var treasure_sprite: Sprite2D = $Скриня
+@onready var treasure_link: Line2D = $КріпленняСкрині
 @onready var schools: Node2D = $Зграї
 @onready var berths: Node2D = $МісцяЗнахідок
 @onready var surface_view: SurfaceView = $НадВодою
+@onready var wave_strip: ColorRect = $ПоверхневіХвилі
+@onready var water_sprite: Sprite2D = $"МорськеДно"
+var _harbor_water_texture: Texture2D
+var _harbor_floor: PackedInt32Array
+var _region: Region
+@onready var ocean_life: OceanLife = $"ЖиттяОкеану"
+
 var school_fish: Array = []
 var berth_sprites: Array[Sprite2D] = []
+const ACTIVE_MARGIN:=52.0
+var perf_stock_drawn:=0
+var perf_harbor_fish:=0
+var _school_state:Dictionary={}
+var _harbor_clock:=0.0
+var _local_dt:=0.0
+var _last_present_phase:float=-1.0
+var _kelp_local:Dictionary={}
+var _vent_local:Dictionary={}
+var _garden_local:Dictionary={}
+
+func _ensure_berth_pool(site_count:int)->void:
+	# Storage identities persist offscreen. Only native visual nodes grow.
+	while berth_sprites.size()<site_count:
+		var slot:=Marker2D.new()
+		slot.name="Точка%02d" % (berth_sprites.size()+1)
+		slot.set_meta("_authored_berth_position",Vector2.ZERO)
+		berths.add_child(slot)
+		var find:=Sprite2D.new()
+		find.name="Знахідка"
+		find.texture=legacy_loose_texture
+		find.region_enabled=true
+		find.scale=Vector2(.75,.75)
+		find.hide()
+		slot.add_child(find)
+		berth_sprites.append(find)
+
+func _harbor_time(clocks:Dictionary,id:int)->float:
+	var t:=float(clocks.get(id,0.0))+_local_dt
+	clocks[id]=t
+	return t
+
 var frame_fx := ActorFxTiles.new()
 ## Частота оновлення анімованого піксельного шару, кадрів/с.
 @export_range(10, 60, 1, "suffix:кадр/с") var частота_малювання: float = 30.0
-## Кількість ліній світла біля поверхні води.
+## Густина об’ємних хвиль біля поверхні; нуль вимикає їх.
 @export_range(0, 140, 1) var кількість_хвиль: int = 94
 ## Кількість світлових смуг під поверхнею.
 @export_range(0, 90, 1) var кількість_каустик: int = 32
-## Швидкість набігання гребінців по поверхні, у пікселях за секунду.
+## Швидкість набігання об’ємних хвиль, у пікселях за секунду.
 @export_range(0.0, 12.0, 0.25, "suffix:пікс/с") var швидкість_поверхневих_хвиль: float = 4.0
 ## Вертикальна амплітуда гребеня; не впливає на фізичний рівень води.
 @export_range(0.0, 3.0, 0.25, "suffix:пікс") var амплітуда_хвиль: float = 1.2
@@ -73,6 +121,7 @@ var screen_texture: ImageTexture
 var carried_finds: Array[Image] = []
 func bind(state: State) -> void:
 	world_state = state
+	ocean_life.bind(state)
 	var bundle := _read_art(BG)
 	chart = bundle.get_region(Rect2i(0, 0, State.MAP.x, State.MAP.y))
 	world_state.floor_points.resize(State.MAP.x)
@@ -80,24 +129,70 @@ func bind(state: State) -> void:
 		var p := bundle.get_pixel(x, State.MAP.y+OCCLUDER_ROWS)
 		world_state.floor_points[x] = p.r8+p.g8*256
 	distant_shelf.bind(state, ($МорськеДно as Sprite2D).texture)
+	_harbor_water_texture=water_sprite.texture
+	_harbor_floor=world_state.floor_points.duplicate()
 	atlas = _read_art(OBJECTS)
-	# Cache 6 x 4 depth-graded scaled cells once, never resize during play.
+	cargo_atlas=_read_art(CARGO_OBJECTS.get_image())
+	carried_finds.clear()
+	# Separate atlases: 0..5 retain the original salvage/animation sheet;
+	# 6..15 use the authored four depth bands in the new cargo sheet.
 	for band in range(State.DEPTH_BANDS):
 		for idx in range(MATERIAL_COUNT):
-			# Loose finds are native Sprite2Ds. Only the carried copies are CPU-stamped.
-			var carried := atlas.get_region(Rect2i(idx*ART_TILE, band*ART_TILE, ART_TILE, ART_TILE))
-			carried.resize(CARRIED_TILE, CARRIED_TILE, Image.INTERPOLATE_NEAREST)
+			var source:Image=cargo_atlas if Catalog.is_cargo(idx) else atlas
+			var column:int=idx-Catalog.SCRAP_COUNT if Catalog.is_cargo(idx) else idx
+			var carried:=source.get_region(Rect2i(column*ART_TILE,band*ART_TILE,ART_TILE,ART_TILE))
+			carried.resize(CARRIED_TILE,CARRIED_TILE,Image.INTERPOLATE_NEAREST)
 			carried_finds.append(carried)
 	for school in schools.get_children():
 		school_fish.append(school.get_children())
-	for slot in berths.get_children():
-		berth_sprites.append(slot.get_child(0) as Sprite2D)
+	# One native visual per actual stock identity. Additional authored markers
+	# stay hidden when a designer chooses a smaller layout. A larger Inspector
+	# layout gets matching native nodes, so no collectible can be invisible.
+	var site_count: int = world_state.tuning.spawn_kinds.size()
+	for i in range(berths.get_child_count()):
+		var find := berths.get_child(i).get_child(0) as Sprite2D
+		if legacy_loose_texture==null:legacy_loose_texture=find.texture
+		find.hide()
+		if i < site_count:
+			berth_sprites.append(find)
+	_ensure_berth_pool(site_count)
 	# Only the transparent effects are rasterized; all authored art stays in real scene nodes.
 	frame = Image.create(State.MAP.x, State.MAP.y, false, Image.FORMAT_RGBA8)
 	frame_fx.bind(effects,State.MAP)
 	var viewport_image := Image.create(State.VIEW.x,State.VIEW.y,false,Image.FORMAT_RGBA8)
 	screen_texture = ImageTexture.create_from_image(viewport_image)
 	display.texture = screen_texture
+
+## Switch only the authored geography. Existing sprite/rig/HUD instances survive.
+func boat_wave_parameters() -> Vector2:
+	return Vector2(швидкість_поверхневих_хвиль,амплітуда_хвиль)
+
+func set_voyage_region(profile: Region) -> void:
+	last_drawn_region=""
+	_last_present_phase=-1.0
+	_region=profile
+	if profile==null:
+		water_sprite.texture=_harbor_water_texture
+		world_state.floor_points=_harbor_floor.duplicate()
+		distant_shelf.show()
+	else:
+		water_sprite.texture=profile.вода
+		world_state.floor_points.resize(world_state.world_extent().x)
+		for x in range(world_state.world_extent().x):
+			world_state.floor_points[x]=profile.floor_height(x)
+		distant_shelf.hide()
+	surface_view.set_voyage_region(profile)
+	ocean_life.visible=profile!=null
+	schools.visible=profile==null
+	display.visible=profile==null
+	wave_strip.size.x=float(world_state.world_extent().x)
+	frame_fx.bind(effects,world_state.world_extent())
+	var waves:=wave_strip.material as ShaderMaterial
+	if waves!=null:
+		waves.set_shader_parameter("pier_mask",surface_view.pier_sprite.texture)
+		waves.set_shader_parameter("strip_size",Vector2(float(world_state.world_extent().x),wave_strip.size.y))
+	treasure_sprite.hide()
+	treasure_link.hide()
 
 func _read_art(resource: Image) -> Image:
 	var raw: Image = resource.duplicate()
@@ -147,8 +242,9 @@ func _horizontal_stroke(im: Variant, x: int, y: int, w: int, c: Color) -> void:
 
 func _draw_water_life(im: Image) -> void:
 	_draw_depth_garden(im)
-	_draw_wavelets(im)
-	_draw_caustics(im)
+	if _raster_origin().y<State.SURFACE+80.0:
+		_draw_surface_reflections(im)
+		_draw_caustics(im)
 	_draw_kelp(im)
 	_draw_vent_bubbles(im)
 
@@ -161,11 +257,13 @@ func _draw_depth_garden(im: Image) -> void:
 		return
 	# Most growth is baked on the distant parallax shelf. Leave only two living
 	# sprigs among the near rocks, well apart from each other and from the loot.
-	var time := world_state.phase
+	var view:=Rect2(Vector2(_raster_origin()),Vector2(State.VIEW)).grow(ACTIVE_MARGIN)
 	var colonies := [Vector2i(180, 8), Vector2i(744, 9)]
 	for i: int in range(colonies.size()):
 		var site: Vector2i = colonies[i]
 		var base_y: int = world_state._bed(site.x)
+		if not view.has_point(Vector2(site.x,base_y)):continue
+		var time:=_harbor_time(_garden_local,i)
 		if base_y < State.SURFACE + 35.0:
 			continue
 		var depth := clampf((float(base_y) - 180.0) / 380.0, 0.0, 1.0)
@@ -201,58 +299,29 @@ func _depth_growth_line(im: Image, a: Vector2i, b: Vector2i, tint: Color, opacit
 		var point := Vector2i(Vector2(a).lerp(Vector2(b), float(step) / length).round())
 		_depth_growth_pixel(im, point, tint, opacity)
 
-## Crests glint only briefly; their phase, depth and spacing stay independent.
-## The waterline remains a gameplay constant: these are translucent brush marks only.
-func _draw_wavelets(im: Image) -> void:
+## Move the three rolling wave trains on the GPU. The material never alters
+## the collision/aim surface or edits the authored ocean pixels.
+func _present_waves(cam: Vector2i) -> void:
+	wave_strip.visible = cam.y < State.SURFACE + wave_strip.size.y and кількість_хвиль > 0
+	if not wave_strip.visible:
+		return
+	var wave_material := wave_strip.material as ShaderMaterial
+	wave_material.set_shader_parameter("phase_seconds",world_state.phase)
+	wave_material.set_shader_parameter("pier_world_offset",surface_view.pier_sprite.position)
+	if wave_material.get_shader_parameter("pier_mask")!=surface_view.pier_sprite.texture:
+		wave_material.set_shader_parameter("pier_mask",surface_view.pier_sprite.texture)
+	wave_material.set_shader_parameter("pier_roll",surface_view.pier_sprite.rotation)
+	wave_material.set_shader_parameter("travel_speed",швидкість_поверхневих_хвиль)
+	wave_material.set_shader_parameter("crest_amplitude",амплітуда_хвиль)
+	wave_material.set_shader_parameter("crest_density",float(кількість_хвиль))
+
+## Sun and moon retain their own reflection, independent of the swell shader.
+func _draw_surface_reflections(im: Image) -> void:
 	var time := world_state.phase
-	var count := ceili(кількість_хвиль * 0.48)
-	const MARGIN := 16.0
-	const WARM_WATER := Color("#92b6ab")
-	const COOL_WATER := Color("#78a6a6")
-	var span := float(State.MAP.x) + 2.0 * MARGIN
-	for i in range(count):
-		# Incommensurate seeds distribute little crests without a visible tile or lanes.
-		var seed := float(i+1)
-		var depth := fposmod(0.37 + seed * 0.618034, 1.0)
-		var phase_offset := fposmod(seed * 0.754878, 1.0) * TAU
-		var pace := 0.48 + 0.32 * depth
-		var u := fposmod(seed*0.414214 + 0.064*sin(seed*2.3),1.0)
-		var x := fposmod(u*span + time*швидкість_поверхневих_хвиль*pace,span)-MARGIN
-		var light := 0.5 + 0.5*sin(phase_offset + time*(0.54+0.21*depth) - x*0.014)
-		var presence := smoothstep(0.18,0.93,light)*smoothstep(129.0,157.0,x)
-		if presence < 0.015:
-			continue
-		var depth_y := 1.6 + 8.4*depth*depth
-		var sway := sin(phase_offset + time*0.37)*амплітуда_хвиль*0.26
-		var y := roundi(State.SURFACE + depth_y + sway)
-		var w := 4 + roundi((2.0+depth*3.0)*light)
-		var tint := COOL_WATER.lerp(WARM_WATER,light)
-		_paint_ripple_face(im,Vector2i(roundi(x),y),w,depth,presence,tint)
-	# Both sources become visible through the actual day/night transition.
 	for source: Dictionary in surface_view.light_reflections():
 		var strength := clampf(яскравість_відбиття, 0.0, 1.0) * float(source["strength"])
 		if strength > 0.001:
 			_draw_light_path(im, time, float(source["x"]), source["color"], strength)
-
-## A small, asymmetrical facet, not a foam-outline or three parallel lines.
-## The lit shoulder rolls down into the water; a more distant ripple loses
-## the bottom plane in haze. No height is applied to the actual cast surface.
-func _paint_ripple_face(im:Image, crest:Vector2i, width:int, depth:float, light:float, sun_color:Color) -> void:
-	var radius := maxi(3, roundi(width * (0.75 + depth * 0.52)))
-	var height := (1.2 + depth * 3.4) * (0.55 + light * 0.45)
-	var rim := sun_color.lerp(Color("#e2d4a8"), 0.32)
-	for column in range(-radius, radius + 1):
-		var along := float(column) / radius
-		var arch := maxf(0.0, 1.0 - along * along)
-		var ridge := crest.y - roundi(height * arch * (1.0 - 0.38 * along))
-		var thickness := roundi(height * arch)
-		var x := crest.x + column
-		for row in range(thickness + 1):
-			var slope := float(row) / maxi(1, thickness)
-			var tint := Color("#78aeaa").lerp(Color("#244e60"), slope)
-			_surface_glint(im, x, ridge + row, 1, tint, light * arch * (0.48 - 0.16 * slope))
-		if along > -0.74 and along < 0.26:
-			_surface_glint(im, x, ridge, 1, rim, light * arch * 0.67)
 
 func _draw_light_path(im: Image, time: float, source_x: float, light_color: Color, reflection_opacity: float) -> void:
 	const GLINTS := 14
@@ -320,13 +389,15 @@ func _fish_center(group: int, member: int, time: float) -> Vector2:
 	var x: float
 	var y: float
 	if group<FISH_TRANSIT_GROUPS:
-		var travel_length := float(State.MAP.x)+2.0*SCHOOL_OFFSCREEN_MARGIN
-		var progress := fposmod(time*TRANSIT_SPEED[group]+TRANSIT_OFFSETS[group],travel_length)
-		var direction := 1.0 if group%2==0 else -1.0
-		x = (-SCHOOL_OFFSCREEN_MARGIN+progress if direction>0 else State.MAP.x+SCHOOL_OFFSCREEN_MARGIN-progress)
-		x -= member*18.0*direction
-		y = TRANSIT_LANES[group]+sin(time*.34+member*.43+group)*5.0+float(member%2)*7.0
-		x += sin(time*.83+member*.91)*3.0
+		var travel_length := float(world_state.world_extent().x)+2.0*SCHOOL_OFFSCREEN_MARGIN
+		var half_span:=travel_length*.5
+		# Smooth continuous turns beyond the visible world on both sides;
+		# school member offsets are phase offsets, never flips or wrap jumps.
+		var angle:float=(time*float(TRANSIT_SPEED[group])+float(TRANSIT_OFFSETS[group])-member*18.0)/maxf(1.0,half_span)
+		if group%2!=0:angle+=PI
+		x = float(world_state.world_extent().x)*.5-half_span*cos(angle)
+		y = TRANSIT_LANES[group]+sin(time*.29+member*.43+group)*5.0+float(member%2)*7.0
+		x += sin(time*.83+member*.91)*2.0
 	else:
 		var center := _local_school_center(group,time)
 		# Neighbors swim a small continuous ellipse while their school migrates.
@@ -337,19 +408,17 @@ func _fish_center(group: int, member: int, time: float) -> Vector2:
 	# including turns on the slope, without dropping or respawning a school.
 	var floor_limit := INF
 	for dx in [-10.0,0.0,10.0]:
-		var px := clampf(x+dx,0.0,float(State.MAP.x-1))
+		var px := clampf(x+dx,0.0,float(world_state.world_extent().x-1))
 		var ix := floori(px)
-		var floor_y := lerpf(float(world_state.floor_points[ix]),float(world_state.floor_points[mini(ix+1,State.MAP.x-1)]),px-ix)
+		var floor_y := lerpf(float(world_state.floor_points[ix]),float(world_state.floor_points[mini(ix+1,world_state.world_extent().x-1)]),px-ix)
 		floor_limit = minf(floor_limit,floor_y-FISH_DEPTH_SAFETY)
 	return Vector2(x,clampf(y,State.SURFACE+18.0,floor_limit))
 
 func _fish_pose(group: int, member: int, time: float) -> Dictionary:
 	var position := _fish_center(group,member,time)
-	var facing_right := group%2==0
-	if group>=FISH_TRANSIT_GROUPS:
-		# The same centered sprite pivots in place at natural reversals; no
-		# position derived from direction, so the tail cannot teleport.
-		facing_right = _fish_center(group,member,time+.02).x>=_fish_center(group,member,time-.02).x
+	# The first original atlas bank faces right. For every group, orient
+	# from the actual continuous velocity (including a reversal).
+	var facing_right := _fish_center(group,member,time+.02).x>=_fish_center(group,member,time-.02).x
 	return {"position":position,"right":facing_right,"frame":posmod(floori(time*(5.5+member*.1)+member),4)}
 
 func _effect_pixel(im: Image, p: Vector2i, tint: Color, opacity: float) -> void:
@@ -377,15 +446,29 @@ func _vent_opacity(age: float) -> float:
 
 
 func _present_fish() -> void:
+	perf_harbor_fish=0
+	if world_state.is_ocean_region():return
+	var view:=Rect2(Vector2(_raster_origin()),Vector2(State.VIEW)).grow(ACTIVE_MARGIN)
 	for group in range(school_fish.size()):
 		for member in range(school_fish[group].size()):
-			var sprite := school_fish[group][member] as Sprite2D
-			var pose := _fish_pose(group, member, world_state.phase)
-			var species := 0 if group in [1,4] else 1
-			var body_size := FISH_BODY_SIZE if species == 0 else Vector2i(12,7)
-			var atlas_x := (0 if pose.right else 96) + 24*int(pose.frame)
-			sprite.region_rect = Rect2(Vector2(atlas_x, 180+species*16), Vector2(body_size))
-			sprite.position = (pose.position as Vector2).round()
+			var sprite:=school_fish[group][member] as Sprite2D
+			var key:=Vector2i(group,member)
+			if not _school_state.has(key):
+				_school_state[key]={"time":world_state.phase,"pose":_fish_pose(group,member,world_state.phase)}
+			var saved:Dictionary=_school_state[key]
+			var pose:Dictionary=saved.pose
+			var point:Vector2=pose.position
+			sprite.visible=view.has_point(point)
+			if not sprite.visible:continue
+			perf_harbor_fish+=1
+			saved.time=float(saved.time)+_local_dt
+			pose=_fish_pose(group,member,float(saved.time))
+			saved.pose=pose
+			var species:=0 if group in [1,4] else 1
+			var body_size:=FISH_BODY_SIZE if species==0 else Vector2i(12,7)
+			var atlas_x: int=(0 if pose.right else 96)+24*int(pose.frame)
+			sprite.region_rect=Rect2(Vector2(atlas_x,180+species*16),Vector2(body_size))
+			sprite.position=(pose.position as Vector2).round()
 
 # Each original integer pose fits inside this fixed patch, including frond tips.
 const KELP_PATCH := Vector2i(36, 40)
@@ -401,15 +484,17 @@ func _draw_kelp(im: Image) -> void:
 		var y := world_state._bed(x)+2
 		var anchor := Vector2i(x, y)
 		var bounds := Rect2i(anchor-KELP_MARGIN, KELP_PATCH)
-		if not visible_rect.intersects(bounds):
+		if not visible_rect.grow(int(ACTIVE_MARGIN)).intersects(bounds):
 			continue
+		var local_time:=_harbor_time(_kelp_local,i)
+		if not visible_rect.intersects(bounds):continue
 		var height := 12+(i*11)%22
 		var pose: Array[Vector2i] = []
 		for blade in range(2):
 			pose.append(Vector2i(x+blade*2, y))
 			for j in range(1, 7):
 				var q := j/6.0
-				var dx := (blade*2-1)*q*5+sin(q*4.4+world_state.phase*1.3+i*.62+blade)*q*(3.5+i%3)
+				var dx := (blade*2-1)*q*5+sin(q*4.4+local_time*1.3+i*.62+blade)*q*(3.5+i%3)
 				pose.append(Vector2i(x+blade*2+roundi(dx), y-roundi(q*(height-blade*4))))
 		var stamp: Dictionary = _kelp_stamps.get(i, {})
 		if stamp.is_empty():
@@ -450,11 +535,15 @@ func _kelp_line(patch: Image, origin: Vector2i, a: Vector2i, b: Vector2i, color:
 func _draw_vent_bubbles(im: Image) -> void:
 	# Lifetime envelope: emissions grow in, drift continuously, then dissolve.
 	# A particle can respawn at its vent only while its opacity is zero.
+	var view:=Rect2(Vector2(_raster_origin()),Vector2(State.VIEW)).grow(ACTIVE_MARGIN)
 	for i in range(кількість_бульбашок):
 		var vent: int = [55,174,297,473,603,714,866,937][i%8]
-		var q := _vent_age(i,world_state.phase)
+		var origin:=Vector2(vent,world_state._bed(vent))
+		if not view.intersects(Rect2(origin-Vector2(12,118),Vector2(38,124))):continue
+		var local_time:=_harbor_time(_vent_local,i)
+		var q := _vent_age(i,local_time)
 		var opacity := _vent_opacity(q)
-		var x := roundi(vent+q*12+sin(world_state.phase*1.25+i*1.7+q*6)*(1+q*4))
+		var x := roundi(vent+q*12+sin(local_time*1.25+i*1.7+q*6)*(1+q*4))
 		var y := world_state._bed(vent)-6-roundi(q*(64+i%4*15))
 		var tint := Color("#84aaa2") if i%3==0 else Color("#5f9293")
 		_effect_pixel(im,Vector2i(x,y-1),tint,opacity)
@@ -462,14 +551,6 @@ func _draw_vent_bubbles(im: Image) -> void:
 			_effect_pixel(im,Vector2i(x-1,y),Color("#6f9a9a"),opacity)
 			_effect_pixel(im,Vector2i(x+1,y),Color("#547f87"),opacity)
 			_effect_pixel(im,Vector2i(x,y+1),Color("#547f87"),opacity)
-
-func _draw_float(im: Variant) -> void:
-	var x := roundi(world_state.entry.x)
-	var y := roundi(State.SURFACE+sin(world_state.phase*3.0)*1.15)
-	_fill(im, x-4, y-2, 9, 4, Color("#52696c"))
-	_fill(im, x-3, y-3, 7, 3, Color("#c69870"))
-	_horizontal_stroke(im, x-2, y-3, 4, Color("#e1bd92"))
-	_horizontal_stroke(im, x-3, y+1, 6, Color("#809a96"))
 
 func _attachment(index: int, slot: int) -> Vector2:
 	# Stagger each find into a compact cluster rather than stacking its icon in the HUD.
@@ -487,7 +568,8 @@ func _attachment(index: int, slot: int) -> Vector2:
 	var tuck := 1.0-smoothstep(0,22.0,clearance)
 	var side_pose := Vector2(world_state.hook.x+tuck_side*(12.0+3.0*slot)+angle,world_state.hook.y+2.0+slot*.8)
 	pos=pos.lerp(side_pose,tuck)
-	pos.x=clampf(pos.x,world_state.tuning.left_water_limit,State.MAP.x-16)
+	var cargo_left: float = world_state.tuning.left_water_limit if world_state.hook.y>=State.SURFACE else 0.0
+	pos.x=clampf(pos.x,cargo_left,world_state.world_extent().x-16)
 	pos.y=minf(pos.y,world_state._cargo_ceiling(pos.x))
 	var captured: float = world_state.caught_at.get(index, world_state.phase)
 	var from: Vector2 = world_state.caught_from.get(index, pos)
@@ -498,19 +580,18 @@ func _attachment(index: int, slot: int) -> Vector2:
 	var settle := sin(maxf(0, age-.14)*22.0)*exp(-maxf(0, age-.14)*9.0)*minf(1, age*5.0)
 	attached += Vector2(clampf(-world_state.vel.x*.018, -1.7, 1.7)*eased, settle*1.65)
 	attached.y = minf(attached.y, world_state._cargo_ceiling(attached.x))
+	if world_state.is_ocean_region() and attached.y>=State.SURFACE: attached=world_state.constrain_salvage(attached,12.0)
 	return attached
 
 func _draw_actor(im: Variant) -> void:
 	var p := Vector2i(world_state.hook.round())
 	var snapped := world_state.mode == State.SNAPPED
-	if world_state.mode in [State.DESCENDING, State.DIVING, State.SNAPPED]:
-		_draw_float(im)
 	if snapped and world_state.clock < .24:
 		for i in range(5):
 			var direction := Vector2.from_angle(TAU*i/5.0+.16)
 			var start := world_state.abort_from+Vector2(0,-12)+direction*(3+world_state.clock/.24*12)
 			_pixel_line(im,Vector2i(start.round()),Vector2i((start+direction*3).round()),Color("#dfc39c"))
-	if world_state.mode in [State.DESCENDING, State.DIVING, State.RETURNING] and (world_state.mode != State.DIVING or world_state.vel.length()>18):
+	if world_state.mode in [State.DESCENDING, State.DIVING] and (world_state.mode != State.DIVING or world_state.vel.length()>18):
 		for j in range(1, world_state.trail.size(), 2):
 			var tp := Vector2i(world_state.trail[j].round())
 			if tp.y>State.SURFACE+7 and tp.distance_to(p)>4:
@@ -549,11 +630,10 @@ func _draw_actor(im: Variant) -> void:
 			_horizontal_stroke(im, roundi(pos.x), roundi(pos.y), 2 if q<.5 else 1, Color("#bfcbad") if q<.52 else Color("#709a96"))
 	if not snapped:
 		var handoff := 1.0
-		if world_state.mode == State.RETURNING:
-			var home_phase := (world_state.clock-world_state.return_span)/world_state.tuning.dock_lift_seconds
-			handoff = 1.0-smoothstep(DOCK_HANDOFF_START,1.0,home_phase)
+		if world_state.mode == State.DIVING and world_state.lifting and world_state.hook.y<State.SURFACE:
+			handoff = smoothstep(0.0,12.0,world_state.hook.distance_to(world_state.home_anchor))
 		for j in range(world_state.carry.size()-1,-1,-1):
-			_draw_carried_find(im, world_state.tuning.spawn_kinds[world_state.carry[j]], Vector2i(_attachment(world_state.carry[j],j).round()), handoff)
+			_draw_carried_find(im, world_state.water.kind(world_state.carry[j]), Vector2i(_attachment(world_state.carry[j],j).round()), handoff)
 	if world_state.mode == State.SURFACE_AIM:
 		# Copper plumb marker sits on the actual ripple being chosen, not on a bottom item.
 		var x := roundi(world_state.aim_marker_x)
@@ -565,8 +645,8 @@ func _draw_actor(im: Variant) -> void:
 		_horizontal_stroke(im, x-9, roundi(State.SURFACE+1), 5, Color("#e4c997"))
 		_horizontal_stroke(im, x+5, roundi(State.SURFACE+1), 5, Color("#e4c997"))
 	if world_state.mode != State.SURFACE_AIM:
-		var wheel := Vector2i(90, 74)
-		var dir := -1 if world_state.lifting or world_state.mode == State.RETURNING else 1
+		var wheel := Vector2i((world_state.home_anchor+Vector2(-32,-6)).round()) if world_state.is_ocean_region() else Vector2i(90,74)
+		var dir := -1 if world_state.lifting else 1
 		var arm := Vector2i(roundi(2*cos(world_state.phase*8*dir)), roundi(2*sin(world_state.phase*8*dir)))
 		_pixel_line(im, wheel, wheel+arm, Color("#c8aa80"))
 
@@ -576,53 +656,131 @@ func place_camera() -> void:
 	distant_shelf.place_camera(world_state.camera_offset)
 
 func _raster_origin() -> Vector2i:
-	return Vector2i(world_state.camera_offset.round()).clamp(Vector2i.ZERO, State.MAP-State.VIEW)
+	return Vector2i(world_state.camera_offset.round()).clamp(Vector2i.ZERO, world_state.world_extent()-State.VIEW)
 
 ## A held item, its magnet, and their trail are presented at the same cadence.
 ## Do not repaint the seafloor, bubbles, fauna or weather just to move the rig.
+func _present_treasure() -> void:
+	if world_state.is_ocean_region():
+		treasure_sprite.hide()
+		treasure_link.hide()
+		return
+	var landing: bool=world_state.treasure_recovered and world_state.phase-world_state.treasure_banked_at<world_state.налаштування_скрині.час_посадки
+	treasure_sprite.visible=not world_state.treasure_recovered or (world_state.has_method("treasure_on_dock") and world_state.treasure_on_dock())
+	treasure_link.visible=treasure_sprite.visible and world_state.treasure_attached and world_state.phase-world_state.treasure_attach_time>=.10
+	if not treasure_sprite.visible:
+		return
+	treasure_sprite.position=world_state.treasure_pose().round()
+	treasure_sprite.rotation=world_state.treasure_rotation()
+	if treasure_link.visible:
+		# A small iron attachment visibly joins the swinging cargo to the
+		# same magnet socket as normal scrap, never to the camera.
+		var socket: Vector2=(world_state.hook+world_state.cargo_attachment_offset).round()
+		var eyelet:=treasure_sprite.position+Vector2(0,-8).rotated(treasure_sprite.rotation)
+		treasure_link.points=PackedVector2Array([socket,eyelet.round()])
+	var depth := clampf((treasure_sprite.position.y-State.SURFACE)/390.0,0.0,1.0)
+	var tint:=Color.WHITE.lerp(Color(0.58,0.77,0.78),depth*0.8)
+	if world_state.treasure_attached:
+		var attach_age: float=world_state.phase-world_state.treasure_attach_time
+		tint=tint.lerp(Color(1.0,.86,.55),maxf(0.0,1.0-attach_age/.6)*.48)
+	elif landing:
+		var progress: float=clampf((world_state.phase-world_state.treasure_banked_at)/world_state.налаштування_скрині.час_посадки,0.0,1.0)
+		tint=tint.lerp(Color(1.0,.91,.63),sin(PI*progress)*.40)
+	treasure_sprite.modulate=tint
+
 func present_motion() -> void:
+	# At 60Hz the same pixel pose, cable anchor, wave contact and spool
+	# update together; expensive weather/stock raster remains at its old rate.
+	if world_state.is_ocean_region():
+		surface_view.present(world_state.phase,_raster_origin())
+		_present_waves(_raster_origin())
+	_present_treasure()
 	var origin := _raster_origin()
 	frame_fx.begin(origin,State.VIEW)
 	_draw_actor(frame_fx)
 	effects.position = Vector2(origin)
 	frame_fx.present(origin)
 
+## Full resources and at least a freshly presented target frame are required.
+## Texture import is synchronous, but upload/presentation has its own barrier.
+func region_ready(destination:String) -> bool:
+	if world_state==null or world_state.current_region_id!=destination or last_drawn_region!=destination:return false
+	if not surface_view.region_ready(_region) or water_sprite.texture==null or world_state.water.sites.is_empty():return false
+	if _region==null and water_sprite.texture!=_harbor_water_texture:return false
+	if ocean_life.visible!=(_region!=null) or distant_shelf.visible!=(_region==null):return false
+	if wave_strip.visible and wave_strip.material.get_shader_parameter("pier_mask")!=surface_view.pier_sprite.texture:return false
+	return world_state.camera_offset.distance_to(world_state.surface_camera_offset())<.5
+
 func render_frame() -> void:
+	_present_treasure()
 	var cam := _raster_origin()
 	place_camera()
-	frame.fill(Color.TRANSPARENT)
+	_local_dt=clampf(world_state.phase-_last_present_phase,0.0,.08) if _last_present_phase>=0 else 0.0
+	_last_present_phase=world_state.phase
+	if not world_state.is_ocean_region():
+		frame.fill_rect(Rect2i(cam,State.VIEW).intersection(Rect2i(Vector2i.ZERO,frame.get_size())),Color.TRANSPARENT)
 	surface_view.present(world_state.phase, cam)
 	surface_view.draw_air()
-	distant_shelf.animate(world_state.phase)
-	_draw_water_life(frame)
+	_present_waves(cam)
+	if distant_shelf.visible: distant_shelf.animate(world_state.phase)
+	if world_state.is_ocean_region():
+		ocean_life.present(world_state.phase, cam)
+	else:
+		_draw_water_life(frame)
 	_present_fish()
+	perf_stock_drawn=0
+	var stock_count:int=world_state.water.sites.size()
+	_ensure_berth_pool(stock_count)
+	var visible_stock:=Rect2(Vector2(cam),Vector2(State.VIEW)).grow(ACTIVE_MARGIN)
 	for i in range(berth_sprites.size()):
-		var opacity: float = world_state.water.visibility(i)
-		var item: Sprite2D = berth_sprites[i]
+		var item:Sprite2D=berth_sprites[i]
+		if i>=stock_count:
+			item.hide()
+			continue
+		var site=world_state.water.sites[i]
+		var opacity:float=world_state.water.visibility(i)
+		if opacity<=0.0:
+			item.hide()
+			continue
+		# Cheap static envelope before calculating any bob, collision or pose.
+		var envelope:=Rect2(site.anchor-Vector2(24,24),Vector2(48,48))
+		if site.stage!=State.WaterStock.Stage.LOOSE:
+			envelope=envelope.merge(Rect2(site.origin-Vector2(24,24),Vector2(48,48)))
+		if not visible_stock.intersects(envelope):
+			item.hide()
+			continue
 		item.visible = opacity > 0.0
 		if not item.visible:
 			continue
 		var at_world := world_state._item_pos(i)
+		if not visible_stock.has_point(at_world):
+			item.hide()
+			continue
+		perf_stock_drawn+=1
 		var p := Vector2i(at_world.round())
-		var material := world_state.tuning.spawn_kinds[i]
-		item.region_rect = Rect2(material*ART_TILE,world_state._depth_band(p.y)*ART_TILE,ART_TILE,ART_TILE)
+		var material:int=world_state.water.kind(i)
+		var cargo:=Catalog.is_cargo(material)
+		var target_texture:Texture2D=CARGO_OBJECTS if cargo else legacy_loose_texture
+		if item.texture!=target_texture:item.texture=target_texture
+		var column:int=material-Catalog.SCRAP_COUNT if cargo else material
+		item.region_rect=Rect2(column*ART_TILE,world_state._depth_band(p.y)*ART_TILE,ART_TILE,ART_TILE)
 		# One continuous anchor for display and gameplay; never round the floating pose.
 		item.global_position = to_global(at_world)
 		var water = world_state.water
 		var stage: int = water.sites[i].stage
-		var floating: bool = world_state.tuning.suspended_depth[i]>0.0 and stage in [State.WaterStock.Stage.LOOSE,State.WaterStock.Stage.ARRIVING]
+		var floating: bool = (world_state.tuning.random_spawn_positions or world_state.tuning.suspended_depth[i]>0.0) and stage in [State.WaterStock.Stage.LOOSE,State.WaterStock.Stage.ARRIVING]
 		var tilt: float = world_state.течія_знахідок.lean(i,material,water.elapsed,floating)
 		# Lost items follow their own physical trajectory; don't make them bounce
 		# through a planted/seabed pose. Arrival rotations grow with visibility.
 		item.rotation = tilt*opacity if stage in [State.WaterStock.Stage.LOOSE,State.WaterStock.Stage.ARRIVING] else 0.0
 		var bottom := world_state._bed(at_world.x)
 		var distance_to_bed := float(bottom)-at_world.y
-		if not floating and distance_to_bed>=0.0 and distance_to_bed<15.0:
+		if not world_state.is_ocean_region() and not floating and distance_to_bed>=0.0 and distance_to_bed<15.0:
 			var shadow := 0.22*(1.0-smoothstep(5.0,15.0,distance_to_bed))*opacity
 			_surface_glint(frame,p.x-3,roundi(bottom),7,Color("#263f47"),shadow)
 		item.self_modulate.a = opacity
 		var flash := fposmod(world_state.phase*.68+i*1.39, 5.1)
-		if opacity>=1 and flash<.16:
+		if not world_state.is_ocean_region() and not cargo and opacity>=1 and flash<.16:
 			var dx: int = [-4, 4, -5, 0, -1, -4][material]
 			var dy: int = [-4, -1, -4, -5, -6, -4][material]
 			_horizontal_stroke(frame, p.x+dx, p.y+dy, 2, Color("#96aba1"))
@@ -631,5 +789,7 @@ func render_frame() -> void:
 	var region := Rect2i(cam,State.VIEW)
 	display.position = Vector2(cam)
 	effects.position = Vector2(cam)
-	screen_texture.update(frame.get_region(region))
+	if not world_state.is_ocean_region(): screen_texture.update(frame.get_region(region))
 	frame_fx.present(cam)
+	region_draw_serial+=1
+	last_drawn_region=world_state.current_region_id

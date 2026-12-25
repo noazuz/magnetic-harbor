@@ -1,0 +1,87 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/editor_wreckwater_preview.gd" id="preview"]
+[ext_resource type="Script" path="res://scripts/editor_loot_preview.gd" id="loot"]
+[ext_resource type="Resource" path="res://balance/wreckwater.tres" id="profile"]
+[ext_resource type="Texture2D" path="res://art/scene/wreckwater_water.png" id="water"]
+[ext_resource type="Texture2D" path="res://art/scene/wreckwater_sky.png" id="sky"]
+[ext_resource type="Texture2D" path="res://art/scene/wreckwater_horizon.png" id="horizon"]
+[ext_resource type="Texture2D" path="res://art/scene/wreckwater_boat.png" id="boat"]
+[ext_resource type="Texture2D" path="res://art/celestial/sun.png" id="sun"]
+[ext_resource type="Texture2D" path="res://art/scene/boat_winch_poses_r41.png" id="winch"]
+[ext_resource type="Texture2D" path="res://art/wreckwater-magnet-rig-smooth-r41.png" id="magnet"]
+[ext_resource type="Shader" path="res://scripts/gameplay_waves.gdshader" id="waves"]
+[ext_resource type="Shader" path="res://scripts/pier_water_contact.gdshader" id="contact"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/shop.tscn" id="shop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory.tscn" id="inventory"]
+
+[sub_resource type="ShaderMaterial" id="WaveMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("waves")
+shader_parameter/ocean_surface = true
+shader_parameter/ocean_motion = Vector4(-8.146694,1.078258,0.404376,-0.625177)
+shader_parameter/pier_mask = ExtResource("boat")
+shader_parameter/pier_world_offset = Vector2(618,0)
+shader_parameter/strip_size = Vector2(1408,26)
+[sub_resource type="ShaderMaterial" id="ContactMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("contact")
+shader_parameter/ocean_hull = true
+shader_parameter/ocean_motion = Vector4(-8.146694,1.078258,0.404376,-0.625177)
+shader_parameter/world_origin = Vector2(618,0)
+
+[node name="ДругаЛокаціяУламки" type="Node2D"]
+texture_filter = 1
+script = ExtResource("preview")
+місцевість = ExtResource("profile")
+
+[node name="Море" type="Sprite2D" parent="."]
+centered = false
+texture = ExtResource("water")
+[node name="Хвилі" type="ColorRect" parent="."]
+material = SubResource("WaveMaterial")
+offset_top = 92.0
+offset_right = 1408.0
+offset_bottom = 118.0
+mouse_filter = 2
+[node name="Небо" type="Sprite2D" parent="."]
+centered = false
+texture = ExtResource("sky")
+[node name="Сонце" type="Sprite2D" parent="."]
+position = Vector2(283,30)
+texture = ExtResource("sun")
+[node name="Горизонт" type="Sprite2D" parent="."]
+centered = false
+texture = ExtResource("horizon")
+[node name="Човен" type="Sprite2D" parent="."]
+centered = false
+position = Vector2(618,0)
+texture = ExtResource("boat")
+material = SubResource("ContactMaterial")
+[node name="Лебідка" type="Sprite2D" parent="Човен"]
+position = Vector2(110,70)
+centered = false
+texture = ExtResource("winch")
+hframes = 8
+vframes = 11
+frame = 40
+[node name="Ліска" type="Line2D" parent="Човен"]
+points = PackedVector2Array(143,64,143,74)
+width = 1.0
+default_color = Color(0.549,0.51,0.459,1)
+[node name="Магніт" type="Sprite2D" parent="Човен"]
+position = Vector2(132,70)
+centered = false
+texture = ExtResource("magnet")
+hframes = 19
+frame = 9
+[node name="ПрикладЗдобичі" type="Node2D" parent="."]
+script = ExtResource("loot")
+налаштування_локації = ExtResource("profile")
+[node name="Інтерфейс" type="Node2D" parent="."]
+position = Vector2(352,0)
+scale = Vector2(1.1,1.1)
+[node name="Прилади" parent="Інтерфейс" instance=ExtResource("hud")]
+[node name="Магазин" parent="Інтерфейс" instance=ExtResource("shop")]
+[node name="Інвентар" parent="Інтерфейс" instance=ExtResource("inventory")]

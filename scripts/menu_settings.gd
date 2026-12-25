@@ -2,17 +2,40 @@ extends Panel
 
 const Tuning = preload("res://scripts/menu_tuning.gd")
 const AudioCues = preload("res://scripts/harbor_sound.gd")
-signal preview_sound
 signal motion_changed(reduced: bool)
-@onready var music: HSlider = $Music
-@onready var effects: HSlider = $Effects
-@onready var fullscreen: Button = $Fullscreen
-@onready var motion: Button = $Motion
-@onready var save_timer: Timer = $SaveTimer
+@onready var music: HSlider = $Музика
+@onready var effects: HSlider = $Ефекти
+@onready var fullscreen: Button = $ПовнийЕкран
+@onready var motion: Button = $Рух
+@onready var save_timer: Timer = $ТаймерЗбереження
 var config_path := "user://preferences.cfg"
 var audio: AudioCues
 var reduced := false
 var full := true
+
+var _button_change_pending := false
+
+func _reserve_setting(button: Button) -> bool:
+	if _button_change_pending:
+		return false
+	if button == null:
+		return true
+	var feedback := get_node_or_null("/root/ButtonFeedback")
+	if feedback == null or not feedback.begin_activation(button):
+		return false
+	_button_change_pending = true
+	return true
+
+func _wait_setting(button: Button) -> bool:
+	if button == null:
+		return true
+	var feedback := get_node_or_null("/root/ButtonFeedback")
+	if feedback == null:
+		_button_change_pending = false
+		return false
+	var accepted: bool = await feedback.finish_activation(button)
+	_button_change_pending = false
+	return accepted
 
 func setup(tuning: Tuning, sound: AudioCues) -> void:
 	audio = sound
@@ -22,13 +45,12 @@ func setup(tuning: Tuning, sound: AudioCues) -> void:
 	for slider: HSlider in [music, effects]:
 		slider.step = maxi(1, tuning.volume_step)
 		slider.value_changed.connect(_volume_changed)
-		slider.drag_ended.connect(_preview)
 	music.set_value_no_signal(_read_volume(config, "music", tuning.music_volume))
 	effects.set_value_no_signal(_read_volume(config, "effects", tuning.effects_volume))
 	full = _read_toggle(config, "fullscreen", tuning.fullscreen)
 	reduced = _read_toggle(config, "reduced_motion", tuning.reduced_motion)
-	fullscreen.pressed.connect(toggle_fullscreen)
-	motion.pressed.connect(_toggle_motion)
+	fullscreen.pressed.connect(toggle_fullscreen.bind(fullscreen))
+	motion.pressed.connect(_toggle_motion.bind(motion))
 	save_timer.wait_time = tuning.settings_save_delay
 	save_timer.timeout.connect(flush)
 	_apply_volume()
@@ -46,8 +68,8 @@ func _read_toggle(config: ConfigFile, key: String, fallback: bool) -> bool:
 	return value if value is bool else fallback
 
 func _apply_volume() -> void:
-	$MusicValue.text = "%d%%" % music.value
-	$EffectsValue.text = "%d%%" % effects.value
+	$РівеньМузики.text = "%d%%" % music.value
+	$РівеньЕфектів.text = "%d%%" % effects.value
 	audio.set_levels(music.value / 100.0, effects.value / 100.0)
 
 func _volume_changed(_value: float) -> void:
@@ -55,12 +77,7 @@ func _volume_changed(_value: float) -> void:
 		audio.set_muted(false)
 	_apply_volume()
 	save_timer.start()
-	if effects.has_focus() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		preview_sound.emit()
-
-func _preview(changed: bool) -> void:
-	if changed:
-		preview_sound.emit()
+	# Slider movement, track clicks and keyboard edits intentionally remain silent.
 
 func _apply_display() -> void:
 	fullscreen.text = "On" if full else "Off"
@@ -73,18 +90,37 @@ func _apply_display() -> void:
 		if not full:
 			window.move_to_center()
 
-func toggle_fullscreen() -> void:
+func toggle_fullscreen(origin: Button = null) -> void:
+	if not _reserve_setting(origin):
+		return
+	if origin != null:
+		# Finish the visible press before resizing the native window.
+		audio.cue("shop_click")
+		if not await _wait_setting(origin):
+			return
 	full = not full
 	_apply_display()
 	save_timer.start()
+	# For the direct F11 shortcut there is no visible press to wait for;
+	# play after the display switch to avoid an interrupted native voice.
+	if origin == null:
+		audio.cue("shop_click")
 
-func _toggle_motion() -> void:
+func _toggle_motion(origin: Button = null) -> void:
+	if not _reserve_setting(origin):
+		return
+	audio.cue("shop_click")
+	if not await _wait_setting(origin):
+		return
 	reduced = not reduced
 	_apply_motion()
 	save_timer.start()
 
 func _apply_motion() -> void:
 	motion.text = "Reduced" if reduced else "Full"
+	var installer := get_node_or_null("/root/ButtonFeedback")
+	if installer != null:
+		installer.set_reduced_motion(reduced)
 	motion_changed.emit(reduced)
 
 func flush() -> void:
@@ -96,7 +132,7 @@ func flush() -> void:
 	config.set_value("audio", "effects", int(effects.value))
 	config.set_value("display", "fullscreen", full)
 	config.set_value("display", "reduced_motion", reduced)
-	$Warning.visible = config.save(config_path) != OK
+	$Попередження.visible = config.save(config_path) != OK
 
 func _exit_tree() -> void:
 	if is_instance_valid(save_timer) and not save_timer.is_stopped():

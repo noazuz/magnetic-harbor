@@ -97,6 +97,7 @@ func buy_from_row(id: String, row: int) -> void:
 	var price: int = game.rules.price(id, game.ledger.upgrade_level(id))
 	var cash: int = game.ledger.coins
 	var previous: int = game.ledger.upgrade_level(id)
+	game.shop_ui._select_category(game.shop_ui.Category.ECONOMY if row in [4,5] else game.shop_ui.Category.EQUIPMENT,false)
 	click(game.shop_ui.row_buttons[row].get_global_rect().get_center())
 	expect(game.ledger.coins == cash - price and game.ledger.upgrade_level(id) == previous + 1, "Real row charges once and raises " + id)
 	expect(game.wallet_gain == 0 and game.wallet_to == game.ledger.coins, "Spending never emits positive sale credit")
@@ -107,6 +108,9 @@ func buy_from_row(id: String, row: int) -> void:
 func _run() -> void:
 	root.size = Vector2i(640,360)
 	game = load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	game.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	game.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	game.save_path = ""
 	root.add_child(game)
 	game.set_process(false)
@@ -115,7 +119,8 @@ func _run() -> void:
 	expect(game.ledger.coins == 0 and game.ledger.total_quantity() == 0, "Unseeded new player")
 	var initial_range: float = game.max_cast_x()
 	click(game._screen_point(Vector2(initial_range + 15, game.SURFACE)))
-	expect(game.mode == game.SURFACE_AIM, "Old short line rejects beyond-range target")
+	expect(game.mode == game.CASTING and is_equal_approx(game.entry.x,initial_range), "Short line casts to its nearest edge from farther water")
+	game._finish(false)
 	tap(KEY_U)
 	expect(game.shop_ui.is_open and not game.inventory_ui.is_open, "U opens shop at dock")
 	expect(not game.buy_upgrade("speed") and game.sfx.fired.purchase == 0 and game.ledger.coins == 0, "Insufficient coins no debit, level or chime")
@@ -137,7 +142,7 @@ func _run() -> void:
 	press_key(KEY_D, true)
 	advance(1.5)
 	press_key(KEY_D, false)
-	expect(game.vel.x > 88.0 and absf(game.hook.distance_to(game.entry)) <= game.cable_limit + .05, "Actual underwater movement uses purchased horizontal speed")
+	expect(game.vel.x > 88.0 and absf(game.hook.distance_to(game.pulley_anchor)) <= game.paid_line_limit() + .05, "Actual underwater movement uses purchased horizontal speed")
 	tap(KEY_U)
 	expect(not game.shop_ui.is_open and not game.buy_upgrade("line"), "No underwater transactions")
 	advance(4.52)

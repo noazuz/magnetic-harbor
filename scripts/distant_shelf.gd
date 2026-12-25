@@ -38,6 +38,8 @@ var _textures: Array[ImageTexture] = []
 var _patch_origins: Array[Vector2i] = []
 var _patch_centers: Array[int] = []
 var _last_frame := -1
+var _last_time:float=-1.0
+var _local_clock:Dictionary={}
 
 func bind(state: State, chart: Texture2D) -> void:
 	_world = state
@@ -48,6 +50,8 @@ func bind(state: State, chart: Texture2D) -> void:
 	_patch_origins.clear()
 	_patch_centers.clear()
 	_last_frame = -1
+	_last_time=-1.0
+	_local_clock.clear()
 	for i in range(crab_nodes.size()):
 		var center: float = (Crabs.ROUTES[i].x + Crabs.ROUTES[i].y) * 0.5
 		if мешканці_мілини != null:
@@ -112,7 +116,9 @@ func animate(time: float) -> void:
 	if frame_id == _last_frame:
 		return
 	_last_frame = frame_id
-	var view := Rect2(_world.camera_offset, Vector2(State.VIEW)).grow(2.0)
+	var dt:=clampf(time-_last_time,0.0,.22) if _last_time>=0.0 else 0.0
+	_last_time=time
+	var view := Rect2(_world.camera_offset, Vector2(State.VIEW)).grow(42.0)
 	for i in range(crab_nodes.size()):
 		var crab := crab_nodes[i]
 		var enabled := мешканці_мілини != null and мешканці_мілини.показувати_крабів and i < мешканці_мілини.кількість_крабів
@@ -127,7 +133,9 @@ func animate(time: float) -> void:
 			crab.visible = false
 			continue
 		_buffers[i].fill(Color.TRANSPARENT)
-		мешканці_мілини.paint_one(_buffers[i], i, time, floor_at, origin)
+		var local_time:=float(_local_clock.get(i,0.0))+dt
+		_local_clock[i]=local_time
+		мешканці_мілини.paint_one(_buffers[i], i, local_time, floor_at, origin)
 		_textures[i].update(_buffers[i])
 
 func _build_occluder() -> void:

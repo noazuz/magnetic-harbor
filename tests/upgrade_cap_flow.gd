@@ -36,6 +36,7 @@ func _run() -> void:
 		var id := gear_ids[row]
 		var cap: int = game.rules.cap(id)
 		expect(cap == (1 if id in ["spawn","value"] else 6), "Correct configured ceiling for "+id)
+		game.shop_ui._select_category(game.shop_ui.Category.ECONOMY if row in [4,5] else game.shop_ui.Category.EQUIPMENT,false)
 		var button: Button = game.shop_ui.row_buttons[row]
 		for level in range(cap):
 			var price: int = game.rules.price(id,level)

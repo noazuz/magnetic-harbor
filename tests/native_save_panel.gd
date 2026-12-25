@@ -77,7 +77,7 @@ func open_pause_saves()->void:
 		tap(KEY_ESCAPE)
 		await create_timer(g.title_menu.tuning.page_seconds*3).timeout
 	if not g.save_ui.is_open:
-		button(g.title_menu.get_node("Pause/Load"))
+		button(g.title_menu.get_node("Пауза/Завантажити"))
 		await wait_ui()
 
 func resume_game()->void:
@@ -85,7 +85,7 @@ func resume_game()->void:
 		button(g.save_ui.close_button)
 		await wait_ui()
 	if g.title_menu.visible:
-		button(g.title_menu.get_node("Pause/Resume"))
+		button(g.title_menu.get_node("Пауза/Відновити"))
 		await create_timer(g.title_menu.tuning.fade_seconds+.35).timeout
 	g.set_process(false)
 
@@ -93,7 +93,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	out=args[0]
 	root.child_entered_tree.connect(func(node:Node):
-		if node.has_node("MenuLayer/TitleMenu"):
+		if node.has_node("ШарМеню/ГоловнеМеню"):
 			node.save_path=""
 			node.slot_directory_override=args[1])
 	change_scene_to_file(str(ProjectSettings.get_setting("application/run/main_scene")))
@@ -122,11 +122,18 @@ func _run() -> void:
 	test(view.is_open and not view.confirm_open and g.slots.active_slot==0 and mode_state(1)=="empty","Escape cancels without creating")
 	await resume_game()
 	test(not view.is_open and not g.title_menu.visible,"Close and Resume restore dock")
-	click(g._screen_point(Vector2(WIRE_X,g.SURFACE)))
+	# Real current random bay, choose the shallowest available item by its live coordinate.
+	var nearest := -1
+	var depth := INF
+	for i in g.tuning.shallow_drift_sites:
+		if g.water.available(i) and g.water.position(i).y < depth:
+			nearest = i
+			depth = g.water.position(i).y
+	click(g._screen_point(Vector2(clampf(g.water.position(nearest).x,g.tuning.cast_min_x,g.max_cast_x()),g.SURFACE)))
 	for step in range(MAX_STEPS):
 		g._step(SIM_DT)
-		if WIRE_SPAWN in g.carry:break
-	test(WIRE_SPAWN in g.carry and g.mode==g.DIVING,"Real starting magnet catches wire")
+		if not g.carry.is_empty():break
+	test(not g.carry.is_empty() and g.mode==g.DIVING,"Real starting magnet catches randomized loot")
 	key(KEY_SPACE,true)
 	for step in range(MAX_STEPS):
 		g._step(SIM_DT)
@@ -137,7 +144,7 @@ func _run() -> void:
 	await wait_ui()
 	test(g.inventory_ui.is_open,"Native inventory shortcut")
 	button(g.inventory_ui.sell_all_button)
-	test(g.ledger.coins>=2 and g.ledger.total_quantity()==0 and g.sfx.fired.sale==1,"Real sale earns coins")
+	test(g.ledger.coins>=1 and g.ledger.total_quantity()==0 and g.sfx.fired.sale==1,"Real sale earns coins")
 	tap(KEY_ESCAPE)
 	await wait_ui()
 	await open_pause_saves()

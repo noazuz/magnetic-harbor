@@ -1,9 +1,8 @@
 [gd_resource type="Theme" format=3 uid="uid://hinpl8w5k8pi"]
 
 [ext_resource type="FontFile" uid="uid://0kq6bppws51g" path="res://assets/ui/fonts/alegreya/Alegreya-Variable.ttf" id="Alegreya"]
-[ext_resource type="Texture2D" uid="uid://bfilwdjoxxkq1" path="res://art/ui/panels/ledger_frame.png" id="FrameTexture"]
-
 [ext_resource type="FontVariation" path="res://scenes/ui/ledger_body.tres" id="BodyFont"]
+[ext_resource type="Texture2D" uid="uid://bfilwdjoxxkq1" path="res://art/ui/panels/ledger_frame.png" id="FrameTexture"]
 
 [sub_resource type="StyleBoxFlat" id="Disabled"]
 bg_color = Color(0.14902, 0.23529, 0.23922, 1)
@@ -23,7 +22,7 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.90196, 0.78431, 0.57255, 1)
+border_color = Color(0.66, 0.43, 0.27, 1)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -35,7 +34,7 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 2
-border_color = Color(0.83922, 0.69804, 0.47843, 1)
+border_color = Color(0.52941, 0.43922, 0.28627, 1)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -104,7 +103,7 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 2
-border_color = Color(0.83922, 0.69804, 0.47843, 1)
+border_color = Color(0.52941, 0.43922, 0.28627, 1)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -155,8 +154,8 @@ Button/styles/focus = SubResource("Focus")
 Button/styles/hover = SubResource("Hover")
 Button/styles/normal = SubResource("Normal")
 Button/styles/pressed = SubResource("Pressed")
-Label/fonts/font = ExtResource("BodyFont")
 Label/colors/font_color = Color(0.9098, 0.8549, 0.74118, 1)
+Label/fonts/font = ExtResource("BodyFont")
 LedgerHeading/base_type = &"Label"
 LedgerHeading/fonts/font = SubResource("LedgerHeadingFont")
 Panel/styles/panel = SubResource("Panel")

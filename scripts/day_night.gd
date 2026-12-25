@@ -29,6 +29,9 @@ const DAY_BLEND_HIGH := 0.30
 const TWILIGHT_WIDTH := 0.26
 
 var phase: float = 0.0
+var region_ocean:=false
+var presented_phase:float=-1.0
+var presented_ocean:=false
 @onready var sky: Sprite2D = get_node("../Небо") as Sprite2D
 @onready var world: Node2D = get_parent().get_parent() as Node2D
 @onready var sun: Sprite2D = $Сонце
@@ -36,6 +39,9 @@ var phase: float = 0.0
 @onready var stars: Sprite2D = $Зорі
 
 func _ready() -> void:
+	var star_glow:=ShaderMaterial.new()
+	star_glow.shader=preload("res://scripts/gameplay_stars_r37.gdshader")
+	stars.material=star_glow
 	phase = fposmod(початкова_фаза, 1.0)
 	_present()
 
@@ -44,7 +50,18 @@ func _process(delta: float) -> void:
 		phase = fposmod(phase + maxf(0.0, delta) / maxf(1.0, тривалість_доби), 1.0)
 	_present()
 
+## Never reset or run a second clock when the geography changes. Push the
+## current global celestial/lighting state into the new textures immediately.
+func set_region(ocean:bool) -> void:
+	region_ocean=ocean
+	_present()
+
+func sync_current_clock() -> void:
+	_present()
+
 func _present() -> void:
+	presented_phase=phase
+	presented_ocean=region_ocean
 	var altitude := sin(TAU * phase)
 	var daylight := smoothstep(DAY_BLEND_LOW, DAY_BLEND_HIGH, altitude)
 	var twilight := 1.0 - smoothstep(0.0, TWILIGHT_WIDTH, absf(altitude))
@@ -55,6 +72,14 @@ func _present() -> void:
 	world.modulate = world_light
 	sky_light.a = 1.0
 	sky.self_modulate = sky_light
+	# A far island is opaque to the celestial disks, but its fog colors
+	# naturally darken with the light. The harbor's original shore stays intact.
+	var shore:=get_parent().get("shore_sprite") as Sprite2D
+	if is_instance_valid(shore) and shore.texture!=null:
+		if region_ocean:
+			shore.self_modulate=Color(.46,.58,.76,1.0).lerp(Color.WHITE,daylight).lerp(Color(1.0,.83,.73,1.0),twilight*.37)
+		else:
+			shore.self_modulate=Color.WHITE
 	# The sprites swap halves below the horizon at zero opacity.
 	_move_celestial(sun, phase)
 	_move_celestial(moon, fposmod(phase + 0.5, 1.0))

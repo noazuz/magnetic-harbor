@@ -60,7 +60,7 @@ func _acquire(key: Vector2i) -> Tile:
 		tile.image = Image.create_empty(TILE_SIDE,TILE_SIDE,false,Image.FORMAT_RGBA8)
 		tile.sprite = Sprite2D.new()
 		_serial += 1
-		tile.sprite.name = "ActorFXTile_%d" % _serial
+		tile.sprite.name = "ЕфектАкторів_%d" % _serial
 		tile.sprite.centered = false
 		tile.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		tile.sprite.hide()

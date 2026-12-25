@@ -1,6 +1,7 @@
 extends RefCounted
 ## Three explicitly selected save files. Slot state is independent of the UI.
 const Ledger := preload("res://scripts/catch_ledger.gd")
+const Tutorial := preload("res://scripts/tutorial_progress.gd")
 const DEFAULT_DIRECTORY := "user://magnetic_harbor_slots"
 const SLOT_COUNT := 3
 const NO_SLOT := -1
@@ -168,6 +169,12 @@ func _copy_state(target: Ledger, source: Ledger, world: Dictionary) -> void:
 	target.coins = source.coins
 	target.upgrades = source.upgrades.duplicate(true)
 	target.water_world = world.duplicate(true)
+	target.tutorial_progress = source.tutorial_progress.duplicate(true)
+	target.treasure_recovered = source.treasure_recovered
+	target.treasure_quest = source.treasure_quest
+	target.treasure_page = source.treasure_page
+	target.boat_offer = source.boat_offer
+	target.boat_page = source.boat_page
 
 func _clone_memory(source: Ledger) -> Ledger:
 	var copy := Ledger.new()
@@ -237,6 +244,7 @@ func new_slot(index: int) -> Ledger:
 		return null
 	var ledger := Ledger.new()
 	ledger.setup("" if _memory else _slot_path(index))
+	ledger.tutorial_progress = Tutorial.fresh()
 	if not _memory and not ledger.commit():
 		_fail("Could not save new game")
 		return null

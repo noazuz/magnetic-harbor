@@ -1,10 +1,11 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/harbor_sound.gd" id="script"]
 [ext_resource type="AudioStream" path="res://assets/audio/harbor_loop.wav" id="loop"]
 [ext_resource type="AudioStream" path="res://assets/audio/water_entry.ogg" id="water_entry"]
 [ext_resource type="AudioStream" path="res://assets/audio/pickup.ogg" id="pickup"]
 [ext_resource type="AudioStream" path="res://assets/audio/reel.ogg" id="reel"]
+[ext_resource type="AudioStream" path="res://assets/audio/reel_winding.wav" id="reel_winding"]
 [ext_resource type="AudioStream" path="res://assets/audio/bank.ogg" id="sale"]
 [ext_resource type="AudioStream" path="res://assets/audio/snap.ogg" id="snap"]
 [ext_resource type="AudioStream" path="res://assets/audio/shop_open.ogg" id="shop_open"]
@@ -19,7 +20,7 @@ bus = &"Harbor"
 stream = ExtResource("loop")
 volume_db = -16.5
 
-[node name="MenuMusic" type="AudioStreamPlayer" parent="."]
+[node name="МузикаМеню" type="AudioStreamPlayer" parent="."]
 bus = &"Harbor"
 
 [node name="Сплеск" type="AudioStreamPlayer" parent="."]
@@ -31,13 +32,13 @@ max_polyphony = 1
 [node name="Підбір" type="AudioStreamPlayer" parent="."]
 bus = &"Harbor"
 stream = ExtResource("pickup")
-volume_db = -14
+volume_db = -9
 max_polyphony = 2
 
 [node name="Лебідка" type="AudioStreamPlayer" parent="."]
 bus = &"Harbor"
 stream = ExtResource("reel")
-volume_db = -17
+volume_db = -28
 max_polyphony = 1
 
 [node name="Продаж" type="AudioStreamPlayer" parent="."]
@@ -118,4 +119,26 @@ bus = &"Harbor"
 stream = ExtResource("shop_open")
 volume_db = -19.0
 pitch_scale = 0.80
+max_polyphony = 1
+
+[node name="ЗвукЛебідки" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("reel_winding")
+volume_db = -13.0
+max_polyphony = 1
+
+[node name="МежаЛіски" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("inventory_open")
+volume_db = -10.5
+pitch_scale = 1.12
+max_polyphony = 1
+
+
+[node name="НатисканняМагазину" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+bus = &"UI"
+stream = ExtResource("panel_close")
+volume_db = -21.0
+pitch_scale = 1.08
 max_polyphony = 1

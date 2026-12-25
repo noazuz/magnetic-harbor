@@ -54,6 +54,9 @@ func new_game()->void:
 		root.remove_child(game)
 		game.free()
 	game=load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	game.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	game.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	game.save_path=""
 	# Exhaustively test all ten debris sites in stable stock. Time-based renewal
 	# is covered by shop_flow and water_stock tests, not this geometry fixture.
@@ -180,7 +183,7 @@ func _run()->void:
 			var cargo:Vector2=game.renderer._attachment(spawn,0)
 			expect(cargo.y<=game._cargo_ceiling(cargo.x)+.001,"Attached junk does not clip into sediment")
 			key(KEY_D,true);advance(.3);key(KEY_D,false)
-			expect(game.hook.y>=floor_y-.2 and game.hook.distance_to(game.entry)<=game.cable_limit+.01,"Lateral steering cannot lift magnet/escape cable")
+			expect(game.hook.y>=floor_y-.2 and game.hook.distance_to(game.pulley_anchor)<=game.paid_line_limit()+.01,"Lateral steering cannot lift magnet/escape cable")
 		finish_dive()
 		expect(game.ledger.inventory[kind]>=quantity+1 and game.ledger.coins==0,"Each landing changes stock, not wallet")
 	expect(game.ledger.total_quantity()==10 and game.ledger.inventory[0]==2 and game.ledger.inventory[2]==2,"Same type from different pickups stacks")

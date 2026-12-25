@@ -1,8 +1,8 @@
 extends Resource
 ## Shared by the title screen and the dock pause menu.
 @export_group("First launch")
-@export_range(0, 100, 1, "suffix:%") var music_volume := 85
-@export_range(0, 100, 1, "suffix:%") var effects_volume := 90
+@export_range(0, 100, 1, "suffix:%") var music_volume := 50
+@export_range(0, 100, 1, "suffix:%") var effects_volume := 50
 @export var fullscreen := true
 @export var reduced_motion := false
 @export_range(1, 10, 1, "suffix:%") var volume_step := 5

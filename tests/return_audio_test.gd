@@ -15,6 +15,9 @@ func fresh()->void:
 		root.remove_child(game)
 		game.free()
 	game=load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	game.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	game.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	game.save_path=""
 	root.add_child(game)
 	game.set_process(false)
@@ -51,11 +54,20 @@ func _run()->void:
 	var pickups:int=game.sfx.fired.pickup
 	expect(game.sfx.fired.water_exit==0 and game.sfx.fired.deposit==0 and game.ledger.total_quantity()==0,"No success cue underwater")
 	hold(true)
-	expect(wait_mode(game.RETURNING),"Held winch actually reaches float")
+	for k in range(400):
+		if game.sfx.fired.water_exit>0 or game.mode!=game.DIVING:break
+		game._step(DT)
+	expect(game.mode==game.DIVING and game.hook.y<game.SURFACE,"Held winch emerges without a float or automatic handoff")
 	expect(game.sfx.fired.water_exit==1 and surf.playing and game.sfx.fired.deposit==0 and game.ledger.total_quantity()==0,"Surface cue plays at emergence, not early deposit")
 	expect(is_equal_approx(surf.pitch_scale,1.23),"Separate node keeps emergence pitch during playback")
+	var reel: AudioStreamPlayer=game.sfx.reel_loop
+	expect(reel.stream is AudioStreamWAV and reel.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD and reel.bus==&"Harbor","Original reel loop is on existing filtered bus")
+	game.sfx._update_reel(.075)
+	expect(reel.playing and reel.volume_linear>0.0 and reel.volume_linear<game.sfx._reel_base_gain,"Reel loop gently fades in on held pull")
 	expect(wait_mode(game.SURFACE_AIM),"Cargo-bearing magnet returns to dock")
 	hold(false)
+	for k in range(20): game.sfx._update_reel(.075)
+	expect(not reel.playing and is_zero_approx(reel.volume_linear),"Reel loop fades to silence at actual dock contact")
 	expect(game.sfx.fired.deposit==1 and deposit.playing and game.sfx.fired.water_exit==1 and game.ledger.total_quantity()>0,"Exactly one soft deposit after real stock change")
 	expect(game.sfx.fired.pickup==pickups and game.sfx.fired.sale==0 and game.ledger.coins==0,"Return is separate from pickup and sale")
 	expect(is_equal_approx(deposit.pitch_scale,.80),"Deposit retains its intended lower pitch")

@@ -1,11 +1,26 @@
 extends Node
 ## Licenses: assets/audio/SOURCES.md, UI-SOURCES.md and MUSIC-SOURCES.md.
 ## Each score keeps its playback position while the other one is audible.
-const CUE_NODES := {"water_exit": "ВихідЗВоди", "deposit": "УловНаСкладі", "water_entry": "Сплеск", "pickup": "Підбір", "reel": "Лебідка", "sale": "Продаж", "purchase": "Купівля", "snap": "Обрив", "shop_open": "ВідкриттяКрамниці", "inventory_open": "ВідкриттяСкладу", "panel_close": "Закриття", "save_open": "ВідкриттяЗбережень", "save_done": "Збережено", "load_done": "Завантажено", "delete_done": "Видалено", "new_done": "НовийРейс"}
-const IDS := ["water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done"]
+const CUE_NODES := {"shop_click": "НатисканняМагазину", "line_limit": "МежаЛіски", "water_exit": "ВихідЗВоди", "deposit": "УловНаСкладі", "water_entry": "Сплеск", "pickup": "Підбір", "reel": "Лебідка", "sale": "Продаж", "purchase": "Купівля", "snap": "Обрив", "shop_open": "ВідкриттяКрамниці", "inventory_open": "ВідкриттяСкладу", "panel_close": "Закриття", "save_open": "ВідкриттяЗбережень", "save_done": "Збережено", "load_done": "Завантажено", "delete_done": "Видалено", "new_done": "НовийРейс"}
+const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done"]
 ## Тривалість м’якого вступу музики, с.
 @export_range(0.05, 5.0, 0.05, "suffix:с") var вступ_музики: float = 1.35
 const PITCH_VARIATION := [1.0,1.035,.986]
+## Semantic IDs remain available for game/test callers, but all accepted
+## interface actions play one and the same source, pitch and UI bus.
+const UI_IDS := ["shop_click","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","sale","purchase"]
+@export_group("Звук кнопок")
+@export_range(-30.0,0.0,0.5,"suffix:дБ") var гучність_кнопок_дб: float = -21.0:
+	set(value):
+		гучність_кнопок_дб=value
+		if voices.has("shop_click"):
+			base_volume["shop_click"]=db_to_linear(value)
+			voices["shop_click"].volume_linear=base_volume["shop_click"]*effects_level
+@export_group("")
+var ui_activations := 0
+var last_ui_activation_usec := 0
+var last_ui_playback_usec := 0
+var ui_playbacks := 0
 
 const GAME_BUS: StringName = &"Harbor"
 
@@ -20,6 +35,16 @@ const GAME_BUS: StringName = &"Harbor"
 @export_range(0.05, 2.5, 0.01, "suffix:с") var час_занурення: float = 0.32
 @export_range(0.05, 2.5, 0.01, "suffix:с") var час_вирину: float = 0.50
 @export_group("")
+
+@export_group("Котушка")
+## Soft mechanical winding loop follows the reel while Space is held.
+@export_range(0.03,0.8,0.01,"suffix:с") var плавність_котушки: float = .10
+@export_group("")
+var _reel_requested := false
+var _reel_gain := 0.0
+var _reel_base_gain := 0.0
+var effects_level := 1.0
+@onready var reel_loop: AudioStreamPlayer = $ЗвукЛебідки
 
 var _depth_target := 0.0
 var _depth_mix := 0.0
@@ -39,7 +64,7 @@ var fired: Dictionary = {}
 var base_pitch: Dictionary = {}
 var muted := false
 @onready var music: AudioStreamPlayer = $Музика
-@onready var menu_music: AudioStreamPlayer = $MenuMusic
+@onready var menu_music: AudioStreamPlayer = $МузикаМеню
 var music_starts := 0
 
 func _ready() -> void:
@@ -47,9 +72,18 @@ func _ready() -> void:
 	for id in IDS:
 		var p := get_node(NodePath(CUE_NODES[id])) as AudioStreamPlayer
 		voices[id] = p
+		if id=="shop_click":
+			p.volume_db=гучність_кнопок_дб
 		base_volume[id] = p.volume_linear
 		base_pitch[id] = p.pitch_scale
 		fired[id] = 0
+	_reel_base_gain = reel_loop.volume_linear
+	reel_loop.volume_linear = 0.0
+	var reel_track := reel_loop.stream as AudioStreamWAV
+	if reel_track:
+		reel_track.loop_begin=0
+		reel_track.loop_end=roundi(reel_track.get_length()*reel_track.mix_rate)
+		reel_track.loop_mode=AudioStreamWAV.LOOP_FORWARD
 	var track := music.stream as AudioStreamWAV
 	if track and track.loop_mode != AudioStreamWAV.LOOP_FORWARD:
 		track.loop_begin = 0
@@ -100,7 +134,9 @@ func _set_mix(levels: Vector2) -> void:
 
 func set_levels(music_volume: float, effects_volume: float) -> void:
 	music_level = music_volume
+	effects_level = effects_volume
 	_set_mix(mix)
+	_apply_reel_gain()
 	for id in voices:
 		voices[id].volume_linear = base_volume[id] * effects_volume
 
@@ -122,7 +158,25 @@ func _bind_game_bus() -> void:
 			break
 	_apply_water_mix(0.0)
 
+func set_reeling(active: bool) -> void:
+	_reel_requested=active
+	if active and not muted and reel_loop.stream and not reel_loop.playing:
+		_reel_gain=0.0
+		_apply_reel_gain()
+		reel_loop.play()
+
+func _apply_reel_gain() -> void:
+	if is_instance_valid(reel_loop): reel_loop.volume_linear=_reel_base_gain*effects_level*_reel_gain
+
+func _update_reel(delta: float) -> void:
+	var target := 1.0 if _reel_requested and not muted else 0.0
+	_reel_gain=lerpf(_reel_gain,target,1.0-exp(-minf(delta,.075)/maxf(.01,плавність_котушки)))
+	if absf(_reel_gain-target)<.003: _reel_gain=target
+	_apply_reel_gain()
+	if target==0.0 and _reel_gain==0.0 and reel_loop.playing: reel_loop.stop()
+
 func _process(delta: float) -> void:
+	_update_reel(delta)
 	if _water_filter == null or _depth_mix == _depth_target:
 		return
 	var tau := час_занурення if _depth_target > _depth_mix else час_вирину
@@ -150,24 +204,37 @@ func set_muted(value: bool) -> void:
 	else:
 		_pause_silent_tracks()
 	if muted:
+		reel_loop.stop()
+		_reel_gain=0.0
+		_apply_reel_gain()
 		for p in voices.values():
 			p.stop()
 
-func cue(id: String) -> void:
+func cue(id: String, audible_ui: bool=true) -> void:
 	if not voices.has(id):
 		return
 	fired[id]+=1
-	var p: AudioStreamPlayer=voices[id]
-	if muted or not p.stream:
+	var is_ui := id in UI_IDS
+	# A transaction may confirm after its accepted button already clicked.
+	# Retain semantic counters but never replay the same UI voice.
+	if is_ui and not audible_ui: return
+	var player_id := "shop_click" if is_ui else id
+	var p: AudioStreamPlayer=voices[player_id]
+	if is_ui:
+		ui_activations+=1
+		last_ui_activation_usec=Time.get_ticks_usec()
+	if muted or not p.stream or (is_ui and effects_level<=0.0):
 		return
-	p.pitch_scale=PITCH_VARIATION[(int(fired[id])-1)%PITCH_VARIATION.size()] if id=="pickup" else float(base_pitch.get(id,1.0))
-	if id in ["purchase", "new_done", "save_done"]:
-		p.pitch_scale=.88
+	p.pitch_scale=PITCH_VARIATION[(int(fired[id])-1)%PITCH_VARIATION.size()] if id=="pickup" else float(base_pitch.get(player_id,1.0))
 	p.play()
+	if is_ui:
+		ui_playbacks+=1
+		last_ui_playback_usec=Time.get_ticks_usec()
 
 ## A normal editor restart or close does not leave a looping soundtrack behind.
 func _exit_tree() -> void:
 	_apply_water_mix(0.0)
+	if is_instance_valid(reel_loop): reel_loop.stop()
 	if is_instance_valid(music):
 		music.stop()
 	if is_instance_valid(menu_music):

@@ -1,34 +1,21 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/save_panel.gd" id="Script"]
-[ext_resource type="Theme" path="res://scenes/ui/dock_theme.tres" id="Theme"]
+[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="Coin"]
 
-[ext_resource type="Texture2D" path="res://art/ui/panels/ledger_rule.svg" id="Rule"]
+[ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="Rule"]
 [ext_resource type="Texture2D" path="res://assets/ui/shell.svg" id="Seal"]
 [ext_resource type="Texture2D" path="res://assets/ui/logbook.svg" id="LogIcon"]
 
-[sub_resource type="StyleBoxFlat" id="RowEven"]
-bg_color = Color(0.16471, 0.27451, 0.26275, 1)
-border_color = Color(0.31373, 0.40000, 0.36078, 1)
-border_width_bottom = 1
-corner_radius_top_left = 0
-corner_radius_top_right = 0
-corner_radius_bottom_left = 0
-corner_radius_bottom_right = 0
 
 
-[sub_resource type="StyleBoxFlat" id="RowOdd"]
-bg_color = Color(0.14118, 0.24706, 0.23922, 1)
-border_color = Color(0.31373, 0.40000, 0.36078, 1)
-border_width_bottom = 1
-corner_radius_top_left = 0
-corner_radius_top_right = 0
-corner_radius_bottom_left = 0
-corner_radius_bottom_right = 0
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_even.tres" id="RowEven"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_odd.tres" id="RowOdd"]
 
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="HeaderPlate"]
 
-[node name="SaveSlots" type="Control"]
+[node name="Збереження" type="Control"]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 640.0
@@ -38,7 +25,7 @@ texture_filter = 2
 theme = ExtResource("Theme")
 script = ExtResource("Script")
 
-[node name="Open" type="Button" parent="."]
+[node name="Відкрити" type="Button" parent="."]
 offset_left = 320.0
 offset_top = 10.0
 offset_right = 419.0
@@ -47,23 +34,31 @@ mouse_default_cursor_shape = 2
 text = "Saves [P]"
 icon = ExtResource("LogIcon")
 
-[node name="Overlay" type="ColorRect" parent="."]
+[node name="Підкладка" type="ColorRect" parent="."]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 640.0
 offset_bottom = 360.0
 visible = false
 mouse_filter = 0
-color = Color(0.027, 0.064, 0.066, 0.74)
+color = Color(0.024, 0.041, 0.081, 0.74)
 
-[node name="Panel" type="Panel" parent="Overlay"]
+[node name="Панель" type="Panel" parent="Підкладка"]
 offset_left = 111.0
 offset_top = 20.0
 offset_right = 529.0
 offset_bottom = 340.0
 mouse_filter = 0
 
-[node name="HeaderRule" type="TextureRect" parent="Overlay/Panel"]
+[node name="МіднаТабличкаЗаголовка" type="Panel" parent="Підкладка/Панель"]
+offset_left = 10.0
+offset_top = 7.0
+offset_right = 269.0
+offset_bottom = 38.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("HeaderPlate")
+
+[node name="РоздільникЗаголовка" type="TextureRect" parent="Підкладка/Панель"]
 offset_left = 14.0
 offset_top = 39.0
 offset_right = 404.0
@@ -73,7 +68,7 @@ texture = ExtResource("Rule")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="MaritimeSeal" type="TextureRect" parent="Overlay/Panel"]
+[node name="МорськаПечатка" type="TextureRect" parent="Підкладка/Панель"]
 offset_left = 278.0
 offset_top = 12.0
 offset_right = 302.0
@@ -84,9 +79,9 @@ texture = ExtResource("Seal")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Title" type="Label" parent="Overlay/Panel"]
+[node name="Заголовок" type="Label" parent="Підкладка/Панель"]
 theme_type_variation = &"LedgerHeading"
-offset_left = 15.0
+offset_left = 19.0
 offset_top = 11.0
 offset_right = 260.0
 offset_bottom = 36.0
@@ -94,10 +89,10 @@ mouse_filter = 2
 text = "Save slots"
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 20
 
-[node name="BalanceIcon" type="TextureRect" parent="Overlay/Panel"]
+[node name="ІконкаБалансу" type="TextureRect" parent="Підкладка/Панель"]
 offset_left = 315.0
 offset_top = 17.0
 offset_right = 328.0
@@ -107,7 +102,7 @@ texture = ExtResource("Coin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Balance" type="Label" parent="Overlay/Panel"]
+[node name="Баланс" type="Label" parent="Підкладка/Панель"]
 offset_left = 332.0
 offset_top = 13.0
 offset_right = 379.0
@@ -116,10 +111,10 @@ mouse_filter = 2
 text = "0"
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.92549,0.78431,0.57647,1)
+theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Close" type="Button" parent="Overlay/Panel"]
+[node name="Закрити" type="Button" parent="Підкладка/Панель"]
 offset_left = 382.0
 offset_top = 10.0
 offset_right = 407.0
@@ -127,7 +122,7 @@ offset_bottom = 35.0
 mouse_default_cursor_shape = 2
 text = "X"
 
-[node name="Subtitle" type="Label" parent="Overlay/Panel"]
+[node name="Підзаголовок" type="Label" parent="Підкладка/Панель"]
 offset_left = 16.0
 offset_top = 40.0
 offset_right = 401.0
@@ -136,18 +131,18 @@ mouse_filter = 2
 text = ""
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Slot0" type="Panel" parent="Overlay/Panel"]
+[node name="Комірка0" type="Panel" parent="Підкладка/Панель"]
 offset_left = 12.0
 offset_top = 70.0
 offset_right = 406.0
 offset_bottom = 135.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("RowEven")
+theme_override_styles/panel = ExtResource("RowEven")
 
-[node name="Title" type="Label" parent="Overlay/Panel/Slot0"]
+[node name="Заголовок" type="Label" parent="Підкладка/Панель/Комірка0"]
 offset_left = 9.0
 offset_top = 3.0
 offset_right = 89.0
@@ -156,10 +151,10 @@ mouse_filter = 2
 text = "Slot 1"
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 15
 
-[node name="Summary" type="Label" parent="Overlay/Panel/Slot0"]
+[node name="Огляд" type="Label" parent="Підкладка/Панель/Комірка0"]
 offset_left = 96.0
 offset_top = 3.0
 offset_right = 286.0
@@ -168,10 +163,10 @@ mouse_filter = 2
 text = "0 coins · 0 items"
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="State" type="Label" parent="Overlay/Panel/Slot0"]
+[node name="Стан" type="Label" parent="Підкладка/Панель/Комірка0"]
 offset_left = 284.0
 offset_top = 3.0
 offset_right = 383.0
@@ -180,10 +175,10 @@ mouse_filter = 2
 text = "EMPTY"
 vertical_alignment = 1
 horizontal_alignment = 2
-theme_override_colors/font_color = Color(0.92549,0.78431,0.57647,1)
+theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Save" type="Button" parent="Overlay/Panel/Slot0"]
+[node name="Зберегти" type="Button" parent="Підкладка/Панель/Комірка0"]
 offset_left = 9.0
 offset_top = 31.0
 offset_right = 97.0
@@ -191,7 +186,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "Save"
 
-[node name="Load" type="Button" parent="Overlay/Panel/Slot0"]
+[node name="Завантажити" type="Button" parent="Підкладка/Панель/Комірка0"]
 offset_left = 105.0
 offset_top = 31.0
 offset_right = 193.0
@@ -199,7 +194,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "Load"
 
-[node name="New" type="Button" parent="Overlay/Panel/Slot0"]
+[node name="НоваГра" type="Button" parent="Підкладка/Панель/Комірка0"]
 offset_left = 201.0
 offset_top = 31.0
 offset_right = 289.0
@@ -207,7 +202,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "New"
 
-[node name="Delete" type="Button" parent="Overlay/Panel/Slot0"]
+[node name="Видалити" type="Button" parent="Підкладка/Панель/Комірка0"]
 offset_left = 297.0
 offset_top = 31.0
 offset_right = 385.0
@@ -215,15 +210,15 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "Delete"
 
-[node name="Slot1" type="Panel" parent="Overlay/Panel"]
+[node name="Комірка1" type="Panel" parent="Підкладка/Панель"]
 offset_left = 12.0
 offset_top = 140.0
 offset_right = 406.0
 offset_bottom = 205.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("RowOdd")
+theme_override_styles/panel = ExtResource("RowOdd")
 
-[node name="Title" type="Label" parent="Overlay/Panel/Slot1"]
+[node name="Заголовок" type="Label" parent="Підкладка/Панель/Комірка1"]
 offset_left = 9.0
 offset_top = 3.0
 offset_right = 89.0
@@ -232,10 +227,10 @@ mouse_filter = 2
 text = "Slot 2"
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 15
 
-[node name="Summary" type="Label" parent="Overlay/Panel/Slot1"]
+[node name="Огляд" type="Label" parent="Підкладка/Панель/Комірка1"]
 offset_left = 96.0
 offset_top = 3.0
 offset_right = 286.0
@@ -244,10 +239,10 @@ mouse_filter = 2
 text = "0 coins · 0 items"
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="State" type="Label" parent="Overlay/Panel/Slot1"]
+[node name="Стан" type="Label" parent="Підкладка/Панель/Комірка1"]
 offset_left = 284.0
 offset_top = 3.0
 offset_right = 383.0
@@ -256,10 +251,10 @@ mouse_filter = 2
 text = "EMPTY"
 vertical_alignment = 1
 horizontal_alignment = 2
-theme_override_colors/font_color = Color(0.92549,0.78431,0.57647,1)
+theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Save" type="Button" parent="Overlay/Panel/Slot1"]
+[node name="Зберегти" type="Button" parent="Підкладка/Панель/Комірка1"]
 offset_left = 9.0
 offset_top = 31.0
 offset_right = 97.0
@@ -267,7 +262,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "Save"
 
-[node name="Load" type="Button" parent="Overlay/Panel/Slot1"]
+[node name="Завантажити" type="Button" parent="Підкладка/Панель/Комірка1"]
 offset_left = 105.0
 offset_top = 31.0
 offset_right = 193.0
@@ -275,7 +270,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "Load"
 
-[node name="New" type="Button" parent="Overlay/Panel/Slot1"]
+[node name="НоваГра" type="Button" parent="Підкладка/Панель/Комірка1"]
 offset_left = 201.0
 offset_top = 31.0
 offset_right = 289.0
@@ -283,7 +278,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "New"
 
-[node name="Delete" type="Button" parent="Overlay/Panel/Slot1"]
+[node name="Видалити" type="Button" parent="Підкладка/Панель/Комірка1"]
 offset_left = 297.0
 offset_top = 31.0
 offset_right = 385.0
@@ -291,15 +286,15 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "Delete"
 
-[node name="Slot2" type="Panel" parent="Overlay/Panel"]
+[node name="Комірка2" type="Panel" parent="Підкладка/Панель"]
 offset_left = 12.0
 offset_top = 210.0
 offset_right = 406.0
 offset_bottom = 275.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("RowEven")
+theme_override_styles/panel = ExtResource("RowEven")
 
-[node name="Title" type="Label" parent="Overlay/Panel/Slot2"]
+[node name="Заголовок" type="Label" parent="Підкладка/Панель/Комірка2"]
 offset_left = 9.0
 offset_top = 3.0
 offset_right = 89.0
@@ -308,10 +303,10 @@ mouse_filter = 2
 text = "Slot 3"
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 15
 
-[node name="Summary" type="Label" parent="Overlay/Panel/Slot2"]
+[node name="Огляд" type="Label" parent="Підкладка/Панель/Комірка2"]
 offset_left = 96.0
 offset_top = 3.0
 offset_right = 286.0
@@ -320,10 +315,10 @@ mouse_filter = 2
 text = "0 coins · 0 items"
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="State" type="Label" parent="Overlay/Panel/Slot2"]
+[node name="Стан" type="Label" parent="Підкладка/Панель/Комірка2"]
 offset_left = 284.0
 offset_top = 3.0
 offset_right = 383.0
@@ -332,10 +327,10 @@ mouse_filter = 2
 text = "EMPTY"
 vertical_alignment = 1
 horizontal_alignment = 2
-theme_override_colors/font_color = Color(0.92549,0.78431,0.57647,1)
+theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Save" type="Button" parent="Overlay/Panel/Slot2"]
+[node name="Зберегти" type="Button" parent="Підкладка/Панель/Комірка2"]
 offset_left = 9.0
 offset_top = 31.0
 offset_right = 97.0
@@ -343,7 +338,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "Save"
 
-[node name="Load" type="Button" parent="Overlay/Panel/Slot2"]
+[node name="Завантажити" type="Button" parent="Підкладка/Панель/Комірка2"]
 offset_left = 105.0
 offset_top = 31.0
 offset_right = 193.0
@@ -351,7 +346,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "Load"
 
-[node name="New" type="Button" parent="Overlay/Panel/Slot2"]
+[node name="НоваГра" type="Button" parent="Підкладка/Панель/Комірка2"]
 offset_left = 201.0
 offset_top = 31.0
 offset_right = 289.0
@@ -359,7 +354,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "New"
 
-[node name="Delete" type="Button" parent="Overlay/Panel/Slot2"]
+[node name="Видалити" type="Button" parent="Підкладка/Панель/Комірка2"]
 offset_left = 297.0
 offset_top = 31.0
 offset_right = 385.0
@@ -367,7 +362,7 @@ offset_bottom = 56.0
 mouse_default_cursor_shape = 2
 text = "Delete"
 
-[node name="Feedback" type="Label" parent="Overlay/Panel"]
+[node name="Сповіщення" type="Label" parent="Підкладка/Панель"]
 offset_left = 16.0
 offset_top = 286.0
 offset_right = 325.0
@@ -377,10 +372,10 @@ mouse_filter = 2
 text = "Select a slot."
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Confirm" type="Panel" parent="Overlay/Panel"]
+[node name="Підтвердження" type="Panel" parent="Підкладка/Панель"]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 418.0
@@ -388,7 +383,7 @@ offset_bottom = 320.0
 visible = false
 mouse_filter = 0
 
-[node name="Rule" type="TextureRect" parent="Overlay/Panel/Confirm"]
+[node name="Роздільник" type="TextureRect" parent="Підкладка/Панель/Підтвердження"]
 offset_left = 14.0
 offset_top = 40.0
 offset_right = 404.0
@@ -398,7 +393,7 @@ texture = ExtResource("Rule")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Seal" type="TextureRect" parent="Overlay/Panel/Confirm"]
+[node name="Печатка" type="TextureRect" parent="Підкладка/Панель/Підтвердження"]
 offset_left = 188.0
 offset_top = 182.0
 offset_right = 230.0
@@ -409,7 +404,7 @@ texture = ExtResource("Seal")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Title" type="Label" parent="Overlay/Panel/Confirm"]
+[node name="Заголовок" type="Label" parent="Підкладка/Панель/Підтвердження"]
 theme_type_variation = &"LedgerHeading"
 offset_left = 15.0
 offset_top = 11.0
@@ -419,10 +414,10 @@ mouse_filter = 2
 text = "Confirm action"
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 20
 
-[node name="Body" type="Label" parent="Overlay/Panel/Confirm"]
+[node name="Повідомлення" type="Label" parent="Підкладка/Панель/Підтвердження"]
 offset_left = 25.0
 offset_top = 65.0
 offset_right = 393.0
@@ -431,10 +426,10 @@ mouse_filter = 2
 text = "Replace this slot?"
 vertical_alignment = 1
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Cancel" type="Button" parent="Overlay/Panel/Confirm"]
+[node name="Скасувати" type="Button" parent="Підкладка/Панель/Підтвердження"]
 offset_left = 112.0
 offset_top = 247.0
 offset_right = 202.0
@@ -442,7 +437,7 @@ offset_bottom = 275.0
 mouse_default_cursor_shape = 2
 text = "Cancel"
 
-[node name="Proceed" type="Button" parent="Overlay/Panel/Confirm"]
+[node name="Погодитися" type="Button" parent="Підкладка/Панель/Підтвердження"]
 offset_left = 216.0
 offset_top = 247.0
 offset_right = 311.0

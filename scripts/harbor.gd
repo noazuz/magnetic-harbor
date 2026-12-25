@@ -8,6 +8,39 @@ const DockShop = preload("res://scripts/upgrade_shop.gd")
 const CatchLedger = preload("res://scripts/catch_ledger.gd")
 const AudioCues = preload("res://scripts/harbor_sound.gd")
 const SlotBook = preload("res://scripts/save_slots.gd")
+const Tutorial := preload("res://scripts/tutorial_progress.gd")
+const Region = preload("res://scripts/voyage_region.gd")
+const BoatPixelPose=preload("res://scripts/boat_pixel_pose.gd")
+const BoatOfferTuning = preload("res://scripts/boat_offer_tuning.gd")
+const TutorialTuning := preload("res://scripts/tutorial_tuning.gd")
+@export_group("Навчання")
+@export var налаштування_навчання: TutorialTuning = preload("res://balance/tutorial.tres")
+@export_group("")
+@export_group("Морська подорож")
+@export var місцевість_уламків: Region = preload("res://balance/wreckwater.tres")
+@export_group("")
+@onready var voyage_overlay = $"МорськаПодорож/ПерехідДоМісця"
+var voyage_in_progress := false
+var region_ready_pending:=false
+var _slot_ready_epoch:int=0
+var last_ready_region:String=""
+var last_ready_gpu_frames:int=0
+var _harbor_tuning: Tuning
+var _region_snapshots: Dictionary = {}
+var _base_pulley: Vector2
+var _base_home: Vector2
+
+var tutorial_enforced := false
+var treasure_dialogue_active := false
+var boat_offer_dialogue_active := false
+@export_group("Пропозиція човна")
+@export var налаштування_човна: BoatOfferTuning = preload("res://balance/boat_offer.tres")
+@export_group("")
+@onready var reveal_ui = $ШарСкарбу/ВідкриттяСкрині
+@onready var map_ui = $ШарСкарбу/МапаСвіту
+@onready var map_button: Button = $Інтерфейс/Показники/Мапа
+var tutorial_tuning: TutorialTuning:
+	get: return налаштування_навчання
 const NORMAL_SAVE := CatchLedger.DEFAULT_PATH
 const SIMULATION_HZ := 60.0
 const MAX_SUBSTEPS := 64
@@ -48,7 +81,9 @@ var slot_error := ""
 var uses_slot_files := true
 var _tried_starter_slot := false
 @onready var save_ui = $Інтерфейс/Збереження
-@onready var title_menu = $MenuLayer/TitleMenu
+@onready var title_menu = $ШарМеню/ГоловнеМеню
+@onready var dialogue = $ШарДіалогу/ДіалогГавані
+@onready var debug_menu = $ШарНалагодження/МенюНалагодження
 @onready var renderer: WorldRenderer = $Бухта
 @onready var rig = $Бухта/Оснащення
 @onready var hud: HarborHud = $Інтерфейс/Показники
@@ -64,7 +99,6 @@ var mouse_fresh := false
 var pointer := Vector2.ZERO
 var mouse_in_window := false
 var cast_duration := 0.0
-var return_from := Vector2.ZERO
 var last_safe_cam := Vector2.ZERO
 var render_timer := 0.0
 var _rig_timer := 0.0
@@ -78,6 +112,8 @@ var landed_count := 0
 var stock_pop_left := 0.0
 
 func _ready() -> void:
+	if налаштування_човна==null: налаштування_човна=BoatOfferTuning.new()
+	if налаштування_навчання==null: налаштування_навчання=TutorialTuning.new()
 	if tuning == null or not tuning.valid():
 		push_warning("Invalid harbor tuning. Using safe defaults for this session; the designer resource was not changed.")
 		tuning = Tuning.new()
@@ -87,33 +123,155 @@ func _ready() -> void:
 	# World simulation follows editable local markers, not screen coordinates.
 	pulley_anchor = renderer.to_local(renderer.get_node("НадВодою/Причал/Блок").global_position)
 	home_anchor = renderer.to_local(renderer.get_node("НадВодою/Причал/СтоянкаМагніту").global_position)
+	_base_pulley=pulley_anchor
+	_base_home=home_anchor
+	_harbor_tuning=tuning
 	hook = home_anchor
 	cargo_attachment_offset = rig.cargo_anchor.position
 	# A standalone game starts at the title. Embedded bays can supply their own profile.
 	var launch_from_title := get_tree().current_scene == self
+	tutorial_enforced = launch_from_title
 	_open_progress(launch_from_title)
 	_sync_outfit()
 	wallet_from = ledger.coins
 	wallet_to = ledger.coins
 	wallet_age = tuning.credit_seconds
 	renderer.bind(self)
-	water.bind(self, ledger.water_world)
+	var restored_stock:=_restore_region_from_save(ledger.water_world)
+	water.bind(self, restored_stock)
 	phase = water.elapsed
+	_update_voyage_anchor()
+	camera_offset=surface_camera_offset()
+	surface_x=normalize_cast_x(default_cast_x())
+	aim_marker_x=surface_x
+	entry=Vector2(surface_x,SURFACE)
+	hook=home_anchor
 	hud.bind(self)
 	inventory_ui.bind(self)
 	shop_ui.bind(self)
 	save_ui.bind(self)
+	debug_menu.bind(self)
+	dialogue.dismissed.connect(_dismiss_dialogue)
+	dialogue.continued.connect(func():sfx.cue("shop_click"))
+	dialogue.page_advanced.connect(_tutorial_page_advanced)
+	reveal_ui.reveal_completed.connect(_treasure_opened)
+	reveal_ui.reveal_cue.connect(sfx.cue)
+	map_ui.map_closed.connect(_map_closed)
+	map_ui.destination_requested.connect(_travel_to_region)
+	map_ui.study_completed.connect(_map_study_completed)
+	if map_ui.has_signal("button_accepted"):
+		map_ui.connect("button_accepted",func():sfx.cue("shop_click"))
+	map_button.pressed.connect(_open_world_map.bind(map_button))
 	_draw_frame()
 	if launch_from_title:
 		open_menu(false)
 	else:
 		sfx.play_harbor_music()
 
+# Reversible debug state for this active voyage only.
+var _debug_coins_on := false
+var _debug_tutorial_checkpoint: Dictionary={}
+
+func _reset_debug_session() -> void:
+	debug_unlimited_time=false
+	debug_unlimited_line=false
+	_debug_coins_on=false
+	_debug_tutorial_checkpoint.clear()
+
+func debug_coin_active() -> bool:
+	return _debug_coins_on or ledger.coins==CatchLedger.DEBUG_COINS
+
+func debug_action_error(action: int) -> String:
+	if not can_open_debug_menu() or not debug_menu.visible:
+		return "Debug actions are unavailable."
+	if ledger.persistence_blocked: return "This save cannot be changed."
+	match action:
+		CatchLedger.DebugAction.MAX_UPGRADES:
+			if not rules.valid(): return "Upgrade settings are invalid."
+			if mode!=SURFACE_AIM: return "Return to the dock to change upgrades."
+		CatchLedger.DebugAction.ADD_COINS:
+			pass
+		CatchLedger.DebugAction.SKIP_TUTORIAL:
+			if mode!=SURFACE_AIM: return "Return to the dock to change the tutorial."
+			if not tutorial_enforced: return "This voyage does not run the tutorial."
+			if ledger.treasure_recovered or ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED or ledger.boat_offer!=CatchLedger.BoatOffer.UNSEEN:
+				return "Tutorial locked after the treasure quest."
+		CatchLedger.DebugAction.INFINITE_TIME:
+			if mode==SNAPPED: return "Wait until the magnet returns."
+		CatchLedger.DebugAction.INFINITE_LINE:
+			if mode==SNAPPED: return "Wait until the magnet returns."
+			if debug_line_enabled() and mode!=SURFACE_AIM:
+				if mode!=DIVING or entry.x<min_cast_x_for(cable_limit)-.01 or entry.x>max_cast_x_for(cable_limit)+.01 or hook.distance_to(pulley_anchor)>normal_paid_line_limit():
+					return "Reel within normal reach or return to dock."
+		_:
+			return "Unknown debug action."
+	return ""
+
+## Debug UI is intentionally absent from normal release interactions.
+func can_open_debug_menu() -> bool:
+	return not _treasure_modal() and not treasure_dialogue_active and not boat_offer_dialogue_active and OS.is_debug_build() and not title_menu.visible and (not uses_slot_files or slots.active_slot != SlotBook.NO_SLOT)
+
+func prepare_debug_pause() -> void:
+	_clear_steering()
+	space_down = false
+	lifting = false
+	lift_armed = not Input.is_physical_key_pressed(KEY_SPACE)
+	mouse_in_window = false
+	sfx.set_reeling(false)
+
+func apply_debug_action(action: int) -> String:
+	var denied:=debug_action_error(action)
+	if not denied.is_empty(): return denied
+	if action==CatchLedger.DebugAction.INFINITE_TIME:
+		debug_unlimited_time=not debug_time_enabled()
+		_draw_frame()
+		return ""
+	if action==CatchLedger.DebugAction.INFINITE_LINE:
+		debug_unlimited_line=not debug_line_enabled()
+		if mode==SURFACE_AIM:
+			surface_x=normalize_cast_x(surface_x)
+			aim_marker_x=surface_x
+		_draw_frame()
+		return ""
+	var enabled: bool
+	var previous_tutorial:=ledger.tutorial_progress.duplicate(true)
+	match action:
+		CatchLedger.DebugAction.MAX_UPGRADES: enabled=not ledger.debug_upgrades_maxed(rules)
+		CatchLedger.DebugAction.ADD_COINS: enabled=not debug_coin_active()
+		CatchLedger.DebugAction.SKIP_TUTORIAL: enabled=tutorial_stage()!=Tutorial.Stage.COMPLETE
+	if not ledger.debug_apply(action,rules,water.snapshot(),enabled,_debug_tutorial_checkpoint):
+		return ledger.last_error if not ledger.last_error.is_empty() else "Could not save debug change."
+	if action==CatchLedger.DebugAction.MAX_UPGRADES:
+		_sync_outfit()
+	elif action==CatchLedger.DebugAction.ADD_COINS:
+		_debug_coins_on=enabled
+		wallet_from=ledger.coins
+		wallet_to=ledger.coins
+		wallet_gain=0
+		wallet_age=tuning.credit_seconds
+	elif action==CatchLedger.DebugAction.SKIP_TUTORIAL:
+		_debug_tutorial_checkpoint=previous_tutorial if enabled else {}
+		inventory_ui.set_open(false,false)
+		shop_ui.set_open(false,false)
+		save_ui.set_open(false,false)
+		# This explicit debug path never emits a normal dialogue advancement.
+		if dialogue.visible:
+			dialogue.close_for_debug()
+			renderer.process_mode=Node.PROCESS_MODE_INHERIT
+			set_process(true)
+	_refresh_tutorial_view()
+	save_ui.refresh()
+	_draw_frame()
+	return ""
+
+
 func open_menu(at_dock: bool) -> void:
 	if title_menu.game == null:
 		title_menu.setup(self)
 	_clear_steering()
 	space_down = false
+	lifting = false
+	if is_instance_valid(sfx): sfx.set_reeling(false)
 	mouse_in_window = false
 	set_process(false)
 	renderer.process_mode = Node.PROCESS_MODE_DISABLED
@@ -126,8 +284,155 @@ func show_harbor() -> void:
 	$Інтерфейс.show()
 
 func resume_harbor() -> void:
+	region_ready_pending=false
 	renderer.process_mode = Node.PROCESS_MODE_INHERIT
 	set_process(true)
+	_refresh_tutorial_view()
+	_tutorial_check()
+
+func tutorial_stage() -> int:
+	return int(ledger.tutorial_progress.stage) if tutorial_enforced else Tutorial.Stage.COMPLETE
+
+func dock_controls_available() -> bool:
+	return mode==SURFACE_AIM and not dialogue.visible and not _treasure_modal()
+
+func tutorial_allows_panel(panel: Control) -> bool:
+	var stage := tutorial_stage()
+	if panel==inventory_ui:
+		return stage>=Tutorial.Stage.SELL
+	if panel==shop_ui:
+		return stage>=Tutorial.Stage.BUY
+	return true
+
+func _tutorial_set_stage(stage: int) -> void:
+	var state := ledger.tutorial_progress.duplicate(true)
+	state.stage=stage
+	state.page=0
+	ledger.water_world=water.snapshot()
+	ledger.save_tutorial(state)
+	_refresh_tutorial_view()
+
+func _tutorial_page_advanced(index: int) -> void:
+	if boat_offer_dialogue_active:
+		ledger.advance_boat_offer(index,water.snapshot())
+		return
+	if treasure_dialogue_active:
+		ledger.water_world=water.snapshot()
+		ledger.advance_treasure_quest(CatchLedger.TreasureQuest.DIALOGUE,index)
+		return
+	if not tutorial_enforced:
+		return
+	var state := ledger.tutorial_progress.duplicate(true)
+	state.page=index
+	ledger.water_world=water.snapshot()
+	ledger.save_tutorial(state)
+
+func _refresh_tutorial_view() -> void:
+	inventory_ui.refresh()
+	shop_ui.refresh()
+	hud.refresh()
+
+func _cheapest_upgrade() -> int:
+	var price := 0
+	for id in UpgradeRules.IDS:
+		var level: int = ledger.upgrade_level(id)
+		if level>=rules.cap(id):
+			continue
+		var next_price: int = rules.price(id,level)
+		if next_price>0 and (price==0 or next_price<price):
+			price=next_price
+	return price
+
+func tutorial_objective() -> String:
+	if dialogue.visible or title_menu.visible or inventory_ui.is_open or shop_ui.is_open or save_ui.is_open:
+		return ""
+	match tutorial_stage():
+		Tutorial.Stage.CATCH:
+			return "Bring finds to shore: %d / %d" % [mini(int(ledger.tutorial_progress.banked),tutorial_tuning.catch_target()),tutorial_tuning.catch_target()]
+		Tutorial.Stage.SELL:
+			return "Sell a find in Inventory [I]"
+		Tutorial.Stage.BUY:
+			var price := _cheapest_upgrade()
+			if price<=0:
+				return "Visit the shop [U]"
+			if ledger.coins<price:
+				var missing: int = price-ledger.coins
+				return "Earn %d more coin%s for an upgrade" % [missing,"" if missing==1 else "s"]
+			return "Buy your first upgrade [U]"
+	return ""
+
+func _tutorial_check() -> void:
+	if ButtonFeedback.has_pending_activation(): return
+	if is_instance_valid(debug_menu) and debug_menu.visible:
+		return
+	if not tutorial_enforced or title_menu.visible or dialogue.visible or mode!=SURFACE_AIM:
+		return
+	# Counts are persisted with the actual ledger transaction. If the game
+	# closes between the catch/sale and narration, load resumes here.
+	var stage:=tutorial_stage()
+	if stage==Tutorial.Stage.CATCH and int(ledger.tutorial_progress.banked)>=tutorial_tuning.catch_target():
+		_tutorial_set_stage(Tutorial.Stage.INVENTORY_INTRO)
+	elif stage==Tutorial.Stage.SELL and int(ledger.tutorial_progress.sold)>0:
+		inventory_ui.set_open(false,false)
+		_tutorial_set_stage(Tutorial.Stage.SHOP_INTRO)
+	elif stage==Tutorial.Stage.BUY and (int(ledger.tutorial_progress.bought)>0 or (shop_ui.is_open and _cheapest_upgrade()==0)):
+		shop_ui.set_open(false,false)
+		_tutorial_set_stage(Tutorial.Stage.FAREWELL)
+	stage=tutorial_stage()
+	if stage==Tutorial.Stage.COMPLETE:
+		if ledger.boat_offer==CatchLedger.BoatOffer.DIALOGUE and not ledger.persistence_blocked and not _treasure_modal():
+			_show_boat_offer_dialogue()
+		else:
+			_treasure_check()
+		return
+	if stage in [Tutorial.Stage.INTRO,Tutorial.Stage.INVENTORY_INTRO,Tutorial.Stage.SHOP_INTRO,Tutorial.Stage.FAREWELL]:
+		var pages:=tutorial_tuning.pages_for(stage)
+		if pages.is_empty():
+			# An intentionally emptied designer text never leaves a softlock.
+			_tutorial_next_after_dialogue(stage)
+		else:
+			_open_dialogue(pages,mini(int(ledger.tutorial_progress.page),pages.size()-1))
+
+func _open_dialogue(pages: Array[String]=[], page: int=0) -> void:
+	_clear_steering()
+	space_down = false
+	lifting = false
+	lift_armed = true
+	mouse_in_window = false
+	sfx.set_reeling(false)
+	set_process(false)
+	renderer.process_mode = Node.PROCESS_MODE_DISABLED
+	dialogue.present(sfx.effects_level,sfx.muted,pages,page)
+	_refresh_tutorial_view()
+
+func _tutorial_next_after_dialogue(stage: int) -> void:
+	match stage:
+		Tutorial.Stage.INTRO: _tutorial_set_stage(Tutorial.Stage.CATCH)
+		Tutorial.Stage.INVENTORY_INTRO: _tutorial_set_stage(Tutorial.Stage.SELL)
+		Tutorial.Stage.SHOP_INTRO: _tutorial_set_stage(Tutorial.Stage.BUY)
+		Tutorial.Stage.FAREWELL: _tutorial_set_stage(Tutorial.Stage.COMPLETE)
+
+func _dismiss_dialogue() -> void:
+	if boat_offer_dialogue_active:
+		boat_offer_dialogue_active=false
+		ledger.finish_boat_offer(water.snapshot())
+		_resume_after_treasure_modal()
+		return
+	_clear_steering()
+	space_down = false
+	lift_armed = true
+	mouse_in_window = false
+	if treasure_dialogue_active:
+		treasure_dialogue_active=false
+		ledger.advance_treasure_quest(CatchLedger.TreasureQuest.OPEN_CHEST)
+		_open_treasure_reveal()
+		return
+	if tutorial_enforced:
+		_tutorial_next_after_dialogue(tutorial_stage())
+	if not title_menu.visible:
+		renderer.process_mode = Node.PROCESS_MODE_INHERIT
+		set_process(true)
+	_refresh_tutorial_view()
 
 func start_voyage(index: int, revision: String) -> bool:
 	if not title_menu.visible or title_menu.resuming or index < 0 or index >= SlotBook.SLOT_COUNT:
@@ -162,6 +467,7 @@ func _change_mode(next: int) -> void:
 	clock = 0.0
 	_clear_steering()
 	lifting = false
+	if is_instance_valid(sfx): sfx.set_reeling(false)
 	lift_armed = not space_down
 	inventory_ui.refresh()
 	shop_ui.refresh()
@@ -173,24 +479,28 @@ func _sync_outfit() -> void:
 	dive_budget = rules.effective("time", ledger.upgrade_level("time"))
 	spawn_rate = rules.effective("spawn", ledger.upgrade_level("spawn"))
 	steering_speed = rules.effective("speed", ledger.upgrade_level("speed"))
+	reel_multiplier = rules.effective("reel", ledger.upgrade_level("reel"))
+	treasure_recovered = ledger.treasure_recovered
 	capacity_limit = maxi(1, int(rules.effective("capacity", ledger.upgrade_level("capacity"))))
 	dive_left = dive_budget
-	surface_x = clampf(surface_x, tuning.cast_min_x, max_cast_x())
+	surface_x = normalize_cast_x(surface_x)
 
 func _begin_cast(x: float) -> void:
-	if mode != SURFACE_AIM or inventory_ui.is_open or shop_ui.is_open or save_ui.is_open or x<tuning.cast_min_x or x>max_cast_x():
+	if ButtonFeedback.has_pending_activation(): return
+	if _treasure_modal() or _treasure_pending() or dialogue.visible or mode != SURFACE_AIM or inventory_ui.is_open or shop_ui.is_open or save_ui.is_open or x<min_cast_x() or x>max_cast_x():
 		return
 	_start_starter_slot()
 	has_played = true
-	surface_x = x
-	entry = Vector2(x, SURFACE)
+	surface_x = normalize_cast_x(x)
+	entry = Vector2(surface_x, SURFACE)
 	hook = home_anchor
 	vel = Vector2.ZERO
 	carry.clear()
+	treasure_attached = false
 	caught_at.clear()
 	caught_from.clear()
 	trail.clear()
-	cast_duration = tuning.cast_base_seconds+absf(x-home_anchor.x)*tuning.cast_seconds_per_pixel
+	cast_duration = tuning.cast_base_seconds+absf(surface_x-home_anchor.x)*tuning.cast_seconds_per_pixel
 	dive_left = dive_budget
 	_change_mode(CASTING)
 
@@ -201,12 +511,14 @@ func _exit_tree() -> void:
 		ledger.save_water_world(water.snapshot())
 
 func _can_aim_at(screen: Vector2) -> bool:
+	if dialogue.visible or _treasure_modal() or _treasure_pending(): return false
+	if map_button.visible and map_button.get_global_rect().has_point(screen): return false
 	if not _surface_valid(screen): return false
 	for dock_panel in [inventory_ui,shop_ui,save_ui]:
 		if dock_panel.is_open: return false
 		var button: Button = dock_panel.open_button
 		if button.is_visible_in_tree() and button.get_global_rect().has_point(screen): return false
-	var dock_status: Control = hud.get_node("Dock")
+	var dock_status: Control = hud.get_node("Причал")
 	# Dock is a full-canvas, mouse-transparent layout container. Only
 	# painted readouts occlude the water; do not mask its empty rectangle.
 	for member in dock_status.get_children():
@@ -219,7 +531,7 @@ func _pointer_motion(p: Vector2) -> void:
 	pointer = p
 	mouse_in_window = Rect2(Vector2.ZERO, Vector2(DESIGN)).has_point(p)
 	if mode == SURFACE_AIM and _can_aim_at(p):
-		surface_x = _world_point(p).x
+		surface_x = normalize_cast_x(_world_point(p).x)
 	elif mode == DIVING and mouse_held:
 		mouse_fresh = true
 
@@ -230,12 +542,39 @@ func _pointer_button(p: Vector2, down: bool) -> void:
 		mouse_fresh = false
 		return
 	if mode == SURFACE_AIM and _can_aim_at(p):
-		_begin_cast(_world_point(p).x)
+		_begin_cast(normalize_cast_x(_world_point(p).x))
 	elif mode == DIVING:
 		mouse_held = true
 		mouse_fresh = true
 
 func _input(event: InputEvent) -> void:
+	if voyage_in_progress or region_ready_pending:
+		get_viewport().set_input_as_handled()
+		return
+	if ButtonFeedback.has_pending_activation() and event.is_pressed():
+		get_viewport().set_input_as_handled()
+		return
+	# Reveal owns every key/mouse event itself, including the newly ready
+	# Continue. Returning here avoids swallowing its fresh keyboard input.
+	if is_instance_valid(reveal_ui) and reveal_ui.visible: return
+	if _treasure_modal() or (_treasure_pending() and not dialogue.visible):
+		# The active modal owns pointer input; escape only closes the chart.
+		if event is InputEventKey:
+			if map_ui.visible and event.pressed and not event.echo and (event.keycode==KEY_ESCAPE or event.physical_keycode==KEY_ESCAPE):
+				map_ui.close_map()
+				get_viewport().set_input_as_handled()
+			elif not map_ui.visible:
+				get_viewport().set_input_as_handled()
+		return
+	# Mandatory dialogue accepts only a ready Continue. Other keyboard shortcuts
+	# and key releases stay inside the modal; mouse clicks reach its Control.
+	if dialogue.visible and event is InputEventKey:
+		var dialog_key: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+		if event.pressed and not event.echo:
+			if dialog_key in [KEY_ENTER, KEY_KP_ENTER]:
+				dialogue.advance(dialogue.continue_button)
+		get_viewport().set_input_as_handled()
+		return
 	# Global shortcuts precede focused Control buttons. Never let the close key
 	# also toggle fullscreen or begin a cast.
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -255,16 +594,17 @@ func _input(event: InputEvent) -> void:
 	elif key == KEY_ESCAPE and save_ui.is_open:
 		save_ui.set_open(false)
 	elif key == KEY_U and mode == SURFACE_AIM:
-		shop_ui.set_open(not shop_ui.is_open)
+		if tutorial_allows_panel(shop_ui): shop_ui.set_open(not shop_ui.is_open)
 	elif key == KEY_ESCAPE and shop_ui.is_open:
-		shop_ui.set_open(false)
+		shop_ui.go_back_or_close()
 	elif key == KEY_I and mode == SURFACE_AIM:
-		inventory_ui.set_open(not inventory_ui.is_open)
+		if tutorial_allows_panel(inventory_ui): inventory_ui.set_open(not inventory_ui.is_open)
 	elif key == KEY_ESCAPE and inventory_ui.is_open:
 		inventory_ui.set_open(false)
 	elif key == KEY_M:
 		sfx.set_muted(not sfx.muted)
 	elif key == KEY_ESCAPE:
+		sfx.cue("shop_click")
 		open_menu(true)
 	elif key in [KEY_F11, KEY_ESCAPE]:
 		_handle_window_key(key)
@@ -274,7 +614,8 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if title_menu.visible or inventory_ui.is_open or shop_ui.is_open or save_ui.is_open:
+	if voyage_in_progress or region_ready_pending or ButtonFeedback.has_pending_activation(): return
+	if _treasure_modal() or _treasure_pending() or debug_menu.visible or dialogue.visible or title_menu.visible or inventory_ui.is_open or shop_ui.is_open or save_ui.is_open:
 		return
 	if event is InputEventMouseMotion:
 		_pointer_motion(event.position)
@@ -292,17 +633,22 @@ func _unhandled_input(event: InputEvent) -> void:
 				mouse_fresh = false
 				if mode == SURFACE_AIM:
 					var direction: float = -1.0 if key in [KEY_A, KEY_LEFT] else 1.0
-					surface_x = clampf(surface_x+tuning.keyboard_cast_step*direction, tuning.cast_min_x, max_cast_x())
+					var target_x:=surface_x+tuning.keyboard_cast_step*direction
+					if is_ocean_region() and target_x>=vessel_left_edge-5.0 and target_x<=vessel_right_edge+5.0:
+						target_x=vessel_left_edge-6.0 if direction<0.0 else vessel_right_edge+6.0
+					surface_x = normalize_cast_x(target_x)
 		elif key == KEY_SPACE and not event.echo:
 			space_down = event.pressed
 			if not space_down:
 				lift_armed = true
 				lifting = false
+				sfx.set_reeling(false)
 			elif mode == SURFACE_AIM:
 				_begin_cast(surface_x)
 			elif mode == DIVING and lift_armed and not lifting:
 				lifting = true
 				sfx.cue("reel")
+				sfx.set_reeling(true)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_IN and not Input.is_physical_key_pressed(KEY_SPACE):
@@ -313,6 +659,7 @@ func _notification(what: int) -> void:
 		_clear_steering()
 		space_down = false
 		lifting = false
+		if is_instance_valid(sfx): sfx.set_reeling(false)
 		lift_armed = false
 
 func _steering_axis() -> float:
@@ -327,39 +674,100 @@ func _steering_axis() -> float:
 		return signf(distance)*strength
 	return 0.0
 
+## Resolve the contact on the inward normal, not an X wall. Substeps
+## keep fast motion from tunnelling across short ledges; the radial rope
+## and solid contact are alternated to a shared feasible position.
+func _cliff_slide(point:Vector2, radius:float) -> Vector2:
+	var p:=point
+	for pass_index in range(3):
+		var span:=ocean_water_span(p.y,radius)
+		var left:=p.x<span.x
+		if not left and p.x<=span.y: break
+		var near:=ocean_water_span(p.y-2.0,radius)
+		var far:=ocean_water_span(p.y+2.0,radius)
+		var slope:float=(far.x-near.x)/4.0 if left else (far.y-near.y)/4.0
+		var normal:=Vector2(1.0,-slope).normalized() if left else Vector2(-1.0,slope).normalized()
+		var penetration:float=(span.x-p.x) if left else (p.x-span.y)
+		p+=normal*(penetration*absf(normal.x)+0.015)
+		vel-=normal*minf(0.0,vel.dot(normal))
+	var final_span:=ocean_water_span(p.y,radius)
+	p.x=clampf(p.x,final_span.x,final_span.y)
+	return p
+
+func _ocean_bound(candidate:Vector2) -> Vector2:
+	var limit:=paid_line_limit()
+	var radius:=tuning.puck_radius
+	var start:=hook
+	var motion:=candidate-start
+	var steps:=maxi(1,ceili(motion.length()/3.0))
+	# Same water/above-water minimum as Brasswater; retain ocean cliffs.
+	var min_y:float=minf(home_anchor.y,SURFACE) if lifting or start.y<SURFACE else SURFACE
+	var p:=start
+	for step in range(steps):
+		var next:=p+motion/float(steps)
+		for attempt in range(4):
+			var offset:=next-pulley_anchor
+			if offset.length_squared()>limit*limit:
+				var n:=offset.normalized()
+				next=pulley_anchor+n*limit
+				vel-=n*maxf(0.0,vel.dot(n))
+			if next.y>=SURFACE: next=_cliff_slide(next,radius)
+			var before_y:=next.y
+			next.y=clampf(next.y,min_y,maxf(min_y,floor_for_magnet(next.x)))
+			if not lifting and ((before_y<next.y and vel.y<0.0) or (before_y>next.y and vel.y>0.0)):
+				vel.y=0.0
+		p=next
+	return p
+
 func _bound(candidate: Vector2) -> Vector2:
+	if collision_region!=null: return _ocean_bound(candidate)
 	var location := candidate
-	# The float is the only underwater pivot. First constrain the cable and
-	# remove only the outward radial component (preserving pendulum motion).
-	var radial := location-entry
-	if radial.length_squared()>cable_limit*cable_limit:
+	# The continuous line is anchored at the crane, never at the splash point.
+	var limit := paid_line_limit()
+	var radial := location-pulley_anchor
+	if radial.length_squared()>limit*limit:
 		var normal := radial.normalized()
-		location=entry+normal*cable_limit
+		location=pulley_anchor+normal*limit
 		vel-=normal*maxf(0.0,vel.dot(normal))
-	location.x=clampf(location.x,tuning.left_water_limit,MAP.x-tuning.right_edge_padding)
-	# A held winch may climb up a sloping bank using the height actually reached
-	# this step. A released magnet cannot get a free upward ride by moving sideways.
+	var above_water := location.y< SURFACE and (lifting or hook.y< SURFACE)
+	var left: float = minf(home_anchor.x,tuning.left_water_limit) if above_water else tuning.left_water_limit
+	# Above the shore lip a released magnet must drift back to water before sinking,
+	# rather than jump horizontally or fall through the dock.
+	if not lifting and hook.x<tuning.left_water_limit:
+		left=minf(hook.x,left)
+	# Remove only velocity pointing into a physical boundary. The tangent
+	# from the rope projection is valid motion and must not be discarded.
+	var unclamped_x := location.x
+	location.x=clampf(location.x,left,world_dimensions.x-tuning.right_edge_padding)
+	if not lifting and ((unclamped_x<location.x and vel.x<0.0) or (unclamped_x>location.x and vel.x>0.0)):
+		vel.x=0.0
 	var checked_depth := minf(hook.y,location.y) if lifting and vel.y<0.0 else hook.y
-	if floor_for_magnet(location.x)<checked_depth-SLOPE_TOLERANCE:
+	if location.y>=SURFACE and floor_for_magnet(location.x)<minf(checked_depth,location.y)-SLOPE_TOLERANCE:
 		location.x=hook.x
-	var dx := location.x-entry.x
-	var cable_depth := sqrt(maxf(0.0,cable_limit*cable_limit-dx*dx))
-	var max_y := minf(floor_for_magnet(location.x),SURFACE+cable_depth)
-	location.y=clampf(location.y,SURFACE,max_y)
+		if not lifting: vel.x=0.0
+	var max_y := downward_ceiling_at(location.x)
+	if location.x<tuning.left_water_limit:
+		max_y=minf(max_y,SURFACE-.1)
+	var min_y: float = minf(home_anchor.y,SURFACE) if lifting or hook.y<SURFACE else SURFACE
+	var unclamped_y := location.y
+	location.y=clampf(location.y,min_y,maxf(min_y,max_y))
+	if not lifting and ((unclamped_y<location.y and vel.y<0.0) or (unclamped_y>location.y and vel.y>0.0)):
+		vel.y=0.0
+	# Terrain response can restore X after a radial projection. Reapply
+	# the physical circle before publishing the final position.
+	var corrected := location-pulley_anchor
+	if corrected.length_squared()>limit*limit:
+		var normal := corrected.normalized()
+		location=pulley_anchor+normal*limit
+		vel-=normal*maxf(0.0,vel.dot(normal))
 	return location
 
-func _surface_handoff() -> void:
-	if mode != DIVING:
-		return
-	# From this point the hook is out of the water; only the short trip to dock is automatic.
-	return_from = hook
-	last_safe_cam = camera_offset
-	return_span = 0.0
-	splash_pos = Vector2(hook.x, SURFACE)
-	splash_time = tuning.splash_seconds
-	vel = Vector2.ZERO
-	_change_mode(RETURNING)
-	sfx.cue("water_exit")
+func _emit_water_exit(from: Vector2, to: Vector2) -> void:
+	if from.y>=SURFACE and to.y<SURFACE:
+		var fraction := clampf((SURFACE-from.y)/(to.y-from.y),0.0,1.0)
+		splash_pos = from.lerp(to,fraction)
+		splash_time = tuning.splash_seconds
+		sfx.cue("water_exit")
 
 func _snap() -> void:
 	if mode != DIVING:
@@ -370,6 +778,8 @@ func _snap() -> void:
 	for slot in range(carry.size()):
 		water.release(carry[slot], renderer._attachment(carry[slot], slot))
 	carry.clear()
+	# The unique heavy chest settles back on its original seabed ledge.
+	treasure_attached = false
 	trail.clear()
 	sfx.cue("snap")
 	_change_mode(SNAPPED)
@@ -378,24 +788,36 @@ func _finish(landed: bool) -> void:
 	if landed:
 		var cargo_types: Array[int] = []
 		for spawn in carry:
+			# Receipt belongs to the item actually caught; landing immediately
+			# rerolls the stable water slot for its next randomized find.
+			var kind: int=water.kind(spawn)
 			if water.land(spawn):
-				cargo_types.append(tuning.spawn_kinds[spawn])
-		if not cargo_types.is_empty():
+				cargo_types.append(kind)
+		var secured_chest := treasure_attached and can_recover_treasure()
+		if secured_chest: treasure_landing_from=treasure_pose()
+		if not cargo_types.is_empty() or secured_chest:
 			ledger.water_world = water.snapshot()
 			var stock_before: int = ledger.total_quantity()
-			ledger.land(cargo_types)
+			ledger.land(cargo_types, secured_chest)
+			treasure_recovered = ledger.treasure_recovered
+			if secured_chest:
+				treasure_banked_at = phase
 			landed_count = ledger.total_quantity()-stock_before
 			if landed_count>0:
 				stock_pop_left = tuning.stock_pop_seconds
+			if landed_count>0 or secured_chest:
 				sfx.cue("deposit")
 	hook = home_anchor
 	vel = Vector2.ZERO
-	camera_offset = Vector2.ZERO
+	# Direct physical docking leaves the camera free to settle gently at the shore.
+	if not landed: camera_offset = surface_camera_offset()
 	carry.clear()
+	treasure_attached = false
 	caught_from.clear()
 	caught_at.clear()
 	trail.clear()
 	_change_mode(SURFACE_AIM)
+	call_deferred("_tutorial_check")
 
 ## The UI and both sale paths consume the same authoritative quote.
 ## 64-bit prices keep a doubled custom 32-bit price exact instead of wrapping.
@@ -406,40 +828,63 @@ func sale_prices() -> PackedInt64Array:
 		quoted.append(int(base_price) * multiplier)
 	return quoted
 
-func sell_item(kind: int) -> bool:
-	if mode != SURFACE_AIM or not inventory_ui.is_open or kind<0 or kind >= tuning.item_prices.size():
+func can_sell_item(kind: int) -> bool:
+	if not tutorial_allows_panel(inventory_ui) or mode!=SURFACE_AIM or not inventory_ui.is_open or kind<0 or kind>=tuning.item_prices.size():
 		return false
+	var price:int=sale_prices()[kind]
+	return ledger.inventory[kind]>0 and price>0 and price<=CatchLedger.MAX_EXACT_INTEGER-ledger.coins
+
+func can_sell_all_items() -> bool:
+	return tutorial_allows_panel(inventory_ui) and mode==SURFACE_AIM and inventory_ui.is_open and ledger.all_sale_value(sale_prices())>0
+
+func sell_item(kind: int, refresh_ui: bool=true, audible_ui: bool=true) -> bool:
+	if not can_sell_item(kind): return false
 	var current_display := wallet_shown()
 	var unit_price: int = sale_prices()[kind]
 	ledger.water_world = water.snapshot()
 	if not ledger.sell_one(kind, unit_price):
 		return false
-	_record_sale(current_display, unit_price)
+	_record_sale(current_display, unit_price, refresh_ui, audible_ui)
 	return true
 
-func sell_all_items() -> bool:
-	if mode != SURFACE_AIM or not inventory_ui.is_open:
-		return false
+func sell_all_items(refresh_ui: bool=true, audible_ui: bool=true) -> bool:
+	if not can_sell_all_items(): return false
 	var displayed := wallet_shown()
 	ledger.water_world = water.snapshot()
 	var gained := ledger.sell_all(sale_prices())
 	if gained <= 0:
 		return false
-	_record_sale(displayed, gained)
+	_record_sale(displayed, gained, refresh_ui, audible_ui)
 	return true
 
-func _record_sale(previous: int, gain: int) -> void:
+## Category sales share the same ledger, wallet animation, save and tutorial event.
+func can_sell_category(ids:Array[int]) -> bool:
+	return tutorial_allows_panel(inventory_ui) and mode==SURFACE_AIM and inventory_ui.is_open and ledger.category_sale_value(sale_prices(),ids)>0
+
+func sell_category_items(ids:Array[int],refresh_ui:bool=true,audible_ui:bool=true) -> bool:
+	if not can_sell_category(ids):return false
+	var displayed:=wallet_shown()
+	ledger.water_world=water.snapshot()
+	var gained:=ledger.sell_category(sale_prices(),ids)
+	if gained<=0:return false
+	_record_sale(displayed,gained,refresh_ui,audible_ui)
+	return true
+
+func _record_sale(previous: int, gain: int, refresh_ui: bool=true, audible_ui: bool=true) -> void:
 	wallet_from = previous
 	wallet_to = ledger.coins
 	wallet_gain = gain
 	wallet_age = 0.0
-	sfx.cue("sale")
-	inventory_ui.refresh()
+	sfx.cue("sale",audible_ui)
+	if refresh_ui: inventory_ui.refresh()
 	hud.refresh()
+	call_deferred("_tutorial_check")
 
-func buy_upgrade(upgrade_id: String) -> bool:
-	if mode != SURFACE_AIM or not shop_ui.is_open:
-		return false
+func can_buy_upgrade(upgrade_id: String) -> bool:
+	return tutorial_allows_panel(shop_ui) and mode==SURFACE_AIM and shop_ui.can_buy_selected(upgrade_id) and ledger.can_buy(upgrade_id,rules)
+
+func buy_upgrade(upgrade_id: String, refresh_ui: bool=true, audible_ui: bool=true) -> bool:
+	if not can_buy_upgrade(upgrade_id): return false
 	var displayed := wallet_shown()
 	ledger.water_world = water.snapshot()
 	if not ledger.buy(upgrade_id, rules):
@@ -449,18 +894,45 @@ func buy_upgrade(upgrade_id: String) -> bool:
 	wallet_gain = 0  # Spending must never produce the positive sale-credit animation.
 	wallet_age = 0.0
 	_sync_outfit()
-	sfx.cue("purchase")
-	shop_ui.refresh()
+	sfx.cue("purchase",audible_ui)
+	if refresh_ui: shop_ui.refresh()
 	hud.refresh()
+	call_deferred("_tutorial_check")
 	return true
 
+## The chest is held by silt and heavier forged hoops. Only the final
+## configured reinforcement safely breaks it free; the magnet itself
+## may approach at lower levels, without any invisible collision wall.
+func can_recover_treasure() -> bool:
+	return not is_ocean_region() and ledger.upgrade_level("line") >= rules.cap("line") and not ledger.treasure_recovered
+
+func chest_locked_nearby() -> bool:
+	return not is_ocean_region() and mode==DIVING and not treasure_attached and not treasure_recovered and not can_recover_treasure() and hook.distance_to(treasure_anchor())<=налаштування_скрині.радіус_підбирання
+
+func _collect_treasure() -> void:
+	if treasure_attached or treasure_recovered or not can_recover_treasure() or cargo_count()>=capacity_limit:
+		return
+	if hook.distance_to(treasure_anchor())>налаштування_скрині.радіус_підбирання:
+		return
+	treasure_attached=true
+	treasure_attach_time=phase
+	pickup_pos=treasure_anchor()
+	pickup_time=tuning.pickup_seconds
+	sfx.cue("pickup")
+
 func _collect() -> void:
+	_collect_treasure()
 	for spawn in range(tuning.spawn_kinds.size()):
 		# Guard before taking stock or playing any feedback. Even overlapping items
 		# may never exceed the capacity available at this dive.
-		if carry.size() >= capacity_limit:
+		if cargo_count() >= capacity_limit:
 			break
 		if not water.available(spawn):
+			continue
+		# Legal ocean loose anchors reserve visual drift and rock/decor
+		# clearance. Broad-phase only for LOOSE; exact position still owns
+		# every pickup. Other stock stages and timers stay unchanged.
+		if is_ocean_region() and hook.distance_to(water.sites[spawn].anchor)>tuning.pickup_radius+48.0:
 			continue
 		var position_world := _item_pos(spawn)
 		if hook.distance_to(position_world)>tuning.pickup_radius:
@@ -475,8 +947,8 @@ func _collect() -> void:
 		sfx.cue("pickup")
 
 func _follow(position_world: Vector2) -> Vector2:
-	return Vector2(clampf(position_world.x-VIEW.x*.5, 0, MAP.x-VIEW.x),
-		clampf(position_world.y-VIEW.y*tuning.camera_height_fraction, SURFACE+SURFACE_CAMERA_MARGIN, MAP.y-VIEW.y))
+	return Vector2(clampf(position_world.x-VIEW.x*.5, 0, world_dimensions.x-VIEW.x),
+		clampf(position_world.y-VIEW.y*tuning.camera_height_fraction, SURFACE+SURFACE_CAMERA_MARGIN, world_dimensions.y-VIEW.y))
 
 func _track_magnet(previous: Vector2, dt: float) -> void:
 	if dt <= 0.0:
@@ -487,13 +959,16 @@ func _track_magnet(previous: Vector2, dt: float) -> void:
 	var response := 1.0 - exp(-tuning.camera_follow_response * dt)
 	_camera_lead = _camera_lead.lerp(lead_target, response)
 	var focus := _follow(hook + _camera_lead)
+	focus.y *= smoothstep(SURFACE-8.0,SURFACE+100.0,hook.y)
 	var margin := Vector2(tuning.вільна_зона_по_горизонталі, tuning.вільна_зона_по_вертикалі)
 	# Small corrections happen inside the frame instead of moving the whole bay.
 	var nearest_edge := camera_offset.clamp(focus-margin, focus+margin)
 	camera_offset = camera_offset.lerp(nearest_edge, response)
 
 func _process(delta: float) -> void:
+	if voyage_in_progress or region_ready_pending:return
 	_step(delta)
+	_tutorial_check()
 	# The listener enters/exits with the player camera, not the instant the game mode changes.
 	# Still submerged during a snap? Keep the mix wet until the view actually comes back.
 	var camera_wet := smoothstep(0.0, SURFACE + SURFACE_CAMERA_MARGIN, camera_offset.y)
@@ -508,28 +983,31 @@ func _process(delta: float) -> void:
 		render_timer = fmod(render_timer, water_step)
 		_rig_timer = 0.0
 		_draw_frame()
-	elif mode != SURFACE_AIM and _rig_timer >= 1.0 / RIG_PRESENTATION_HZ:
+	elif _rig_timer >= 1.0 / RIG_PRESENTATION_HZ:
 		_rig_timer = fmod(_rig_timer, 1.0 / RIG_PRESENTATION_HZ)
-		renderer.present_motion()
+		if mode != SURFACE_AIM or is_ocean_region():renderer.present_motion()
 		rig.present(self)
 		hud.refresh()
 
 func _draw_frame() -> void:
+	_refresh_map_button()
 	renderer.render_frame()
 	rig.present(self)
 	hud.refresh()
 
 func _step(delta: float) -> void:
-	if delta <= 0:
+	if _treasure_modal() or debug_menu.visible or dialogue.visible or delta <= 0:
 		return
 	var steps := clampi(ceili(delta*SIMULATION_HZ), 1, MAX_SUBSTEPS)
 	for i in range(steps):
+		if dialogue.visible: break
 		_advance(delta/steps)
 
 func _advance(dt: float) -> void:
 	var previous := hook
 	water.tick(dt, spawn_rate)
 	phase += dt
+	_update_voyage_anchor()
 	clock += dt
 	wallet_age += dt
 	stock_pop_left = maxf(0, stock_pop_left-dt)
@@ -537,18 +1015,24 @@ func _advance(dt: float) -> void:
 	pickup_time = maxf(0, pickup_time-dt)
 	match mode:
 		SURFACE_AIM:
+			camera_offset = camera_offset.lerp(surface_camera_offset(),1.0-exp(-tuning.camera_return_response*dt))
+			if camera_offset.distance_squared_to(surface_camera_offset())<.0225: camera_offset=surface_camera_offset()
 			aim_marker_x = surface_x if tuning.плавність_мітки_закидання <= 0.0 else lerpf(aim_marker_x, surface_x, 1.0-exp(-tuning.плавність_мітки_закидання*dt))
-			hook = home_anchor+Vector2(sin(phase*1.48)*1.2, sin(phase*2.2)*.5)
+			# The shallow hanging magnet follows the same irregular swell inertia
+			# as the buoy instead of an unrelated repeated sine. Brasswater unchanged.
+			if is_ocean_region():
+				hook=home_anchor+Vector2(boat_buoy_lean*1.15,-.36*boat_buoy_lean*boat_buoy_lean)
+			else:
+				hook=home_anchor+Vector2(sin(phase*1.48)*1.2,sin(phase*2.2)*.5)
 		CASTING:
 			_update_cast()
 		DESCENDING:
 			_update_entry()
 		DIVING:
 			_update_dive(dt)
-		RETURNING:
-			_update_return(dt)
 		SNAPPED:
 			_update_break()
+	sfx.set_reeling(mode == DIVING and lifting)
 	_update_tow_animation(previous, dt)
 
 func _update_cast() -> void:
@@ -572,18 +1056,19 @@ func _update_entry() -> void:
 	var entry_depth := minf(tuning.descend_entry_depth, cable_limit)
 	var arrival := entry+Vector2.DOWN*minf(entry_depth, floor_for_magnet(entry.x)-SURFACE)
 	hook = entry.lerp(arrival, smoothstep(0.0, 1.0, progress))+Vector2.RIGHT*4*sin(progress*PI)
-	camera_offset = Vector2.ZERO.lerp(_follow(arrival), smoothstep(0, 1, progress))
+	if collision_region!=null: hook=constrain_salvage(hook,tuning.puck_radius)
+	camera_offset = surface_camera_offset().lerp(_follow(arrival), smoothstep(0, 1, progress))
 	if progress >= 1:
 		_camera_lead = Vector2.ZERO
 		vel = Vector2.ZERO
 		dive_left = dive_budget
 		_change_mode(DIVING)
 
-## First physical segment contact with the float's capture circle. Returns
+## First physical segment contact with the bank hook's capture circle. Returns
 ## -1 if the integrated motion never touched the circle in this step.
-func _mooring_contact_fraction(from: Vector2,to: Vector2) -> float:
-	var offset := from-entry
-	var radius: float = rig.physics.mooring_radius
+func _bank_contact_fraction(from: Vector2,to: Vector2) -> float:
+	var offset := from-home_anchor
+	var radius: float = rig.physics.bank_contact_radius
 	if offset.length_squared()<=radius*radius:
 		return 0.0
 	var movement := to-from
@@ -600,50 +1085,56 @@ func _mooring_contact_fraction(from: Vector2,to: Vector2) -> float:
 
 func _update_dive(dt: float) -> void:
 	var budget_before := dive_left
-	var active_dt := minf(dt,budget_before)
+	var unlimited:=debug_time_enabled()
+	var active_dt := dt if unlimited else minf(dt,budget_before)
 	if active_dt<=0.0:
-		_snap()
+		if not unlimited: _snap()
 		return
-	dive_left=maxf(0.0,budget_before-active_dt)
+	if not unlimited: dive_left=maxf(0.0,budget_before-active_dt)
 	var start := hook
-	var inward: Vector2 = rig.inward_wet_tangent(self)
-	var distance := hook.distance_to(entry)
-	var steering_fade := smoothstep(rig.physics.mooring_radius*2.0,rig.physics.mooring_radius*5.0,distance)
-	vel=rig.step_motion(vel,_steering_axis(),lifting,carry.size(),active_dt,steering_speed,tuning,inward,steering_fade,Input.is_action_pressed("sink_fast"))
+	var inward: Vector2 = rig.inward_rope_tangent(self)
+	var distance := hook.distance_to(home_anchor)
+	var steering_fade := smoothstep(rig.physics.bank_contact_radius*2.0,rig.physics.mooring_radius*5.0,distance)
+	var axis := _steering_axis()
+	if not lifting and hook.x<tuning.left_water_limit: axis=maxf(axis,.65)
+	var taut_outward := Vector2.ZERO
+	if not lifting:
+		var radial := hook-pulley_anchor
+		if radial.length()>=paid_line_limit()-0.25:
+			taut_outward=radial.normalized()
+	vel=rig.step_motion(vel,axis,lifting,cargo_count(),active_dt,steering_speed,tuning,inward,steering_fade,Input.is_action_pressed("sink_fast"),taut_outward,reel_multiplier)
 	var proposed := hook+vel*active_dt
 	hook=_bound(proposed)
-	# Surfacing somewhere else is NOT a return. The magnet must actually meet
-	# the entry float's contact circle while Space is held, before its deadline.
-	var arrived := _mooring_contact_fraction(start,hook) if lifting else -1.0
-	if arrived>=0.0 and active_dt*arrived<budget_before-0.000001:
+	# The deadline remains active through the actual physical return to the
+	# bank. Crossing the waterline only changes splash/audio, never inventory.
+	var arrived := _bank_contact_fraction(start,hook) if lifting else -1.0
+	if arrived>=0.0 and (unlimited or active_dt*arrived<budget_before-0.000001):
 		hook=start.lerp(hook,arrived)
-		_surface_handoff()
+		_emit_water_exit(start,hook)
+		if not unlimited: dive_left=maxf(0.0,budget_before-active_dt*arrived)
+		_track_magnet(start,active_dt)
+		_finish(true)
 		return
-	if dive_left<=0.0:
+	if lifting:
+		_emit_water_exit(start,hook)
+	if not unlimited and dive_left<=0.0:
 		_snap()
 		return
-	if absf(proposed.x-hook.x)>.01 and (hook.x<=tuning.left_water_limit+.01 or hook.x>=MAP.x-tuning.right_edge_padding-.01 or is_equal_approx(hook.x,start.x)):
-		vel.x=0.0
-	if absf(proposed.y-hook.y)>.01 and (hook.y>=floor_for_magnet(hook.x)-.01 or hook.y<=SURFACE+.01):
-		vel.y=0.0
+	# Keep the proven shore-reel collision response unchanged. Only free
+	# descent uses the new tangent-aware constraint handling.
+	if lifting and collision_region==null:
+		if absf(proposed.x-hook.x)>.01 and (hook.x<=minf(home_anchor.x,tuning.left_water_limit)+.01 or hook.x>=world_dimensions.x-tuning.right_edge_padding-.01 or is_equal_approx(hook.x,start.x)):
+			vel.x=0.0
+		if absf(proposed.y-hook.y)>.01:
+			vel.y=0.0
 	_track_magnet(start, active_dt)
-	_collect()
-
-func _update_return(_dt: float) -> void:
-	var air := clampf(clock/tuning.dock_lift_seconds, 0, 1)
-	hook = return_from.lerp(home_anchor, smoothstep(0, 1, air))+Vector2.UP*дуга_над_причалом*sin(air*PI)
-	# Normalised ease reaches the exact dock origin with no last-frame jump at _finish.
-	var response := maxf(0.001, tuning.camera_return_response * tuning.dock_lift_seconds)
-	var eased := smoothstep(0.0, 1.0, air)
-	var progress := (1.0-exp(-response*eased))/(1.0-exp(-response))
-	camera_offset = last_safe_cam.lerp(Vector2.ZERO, progress)
-	if air >= 1.0:
-		_finish(true)
+	if hook.y>=SURFACE: _collect()
 
 func _update_break() -> void:
 	hook = abort_from+Vector2(minf(clock, 1.1)*3, minf(занурення_при_обриві, 14*clock*clock))
 	hook.y = minf(hook.y, floor_for_magnet(hook.x))
-	camera_offset = last_safe_cam.lerp(Vector2.ZERO, smoothstep(tuning.snap_hold_seconds, tuning.snap_return_seconds, clock))
+	if collision_region!=null: hook=constrain_salvage(hook,tuning.puck_radius)
+	camera_offset = last_safe_cam.lerp(surface_camera_offset(), smoothstep(tuning.snap_hold_seconds, tuning.snap_return_seconds, clock))
 	if clock >= tuning.snap_return_seconds:
 		_finish(false)
 
@@ -757,19 +1248,28 @@ func _checkpoint_leaving_slot() -> bool:
 	return true
 
 func _enter_saved_run(next_ledger: CatchLedger) -> void:
+	_slot_ready_epoch+=1
+	region_ready_pending=true
+	if is_instance_valid(map_ui) and map_ui.visible: map_ui.close_map(false,false)
+	if is_instance_valid(reveal_ui) and reveal_ui.visible: reveal_ui.reset_reveal()
+	# Loading another voyage restores its dock, even if the previous
+	# session was paused mid-dive. Never inherit the old dive phase.
+	mode = SURFACE_AIM
+	_reset_debug_session()
 	ledger = next_ledger
+	var restored_stock:=_restore_region_from_save(ledger.water_world)
 	water = WaterStock.new()
-	water.bind(self,ledger.water_world)
+	water.bind(self,restored_stock)
 	phase = water.elapsed
+	_update_voyage_anchor()
 	has_played = false
 	_tried_starter_slot = true
 	hook = home_anchor
 	vel = Vector2.ZERO
-	surface_x = CAST_DEFAULT_X
+	surface_x = default_cast_x()
 	aim_marker_x = surface_x
 	entry = Vector2(surface_x,SURFACE)
-	camera_offset = Vector2.ZERO
-	return_span = 0
+	camera_offset = surface_camera_offset()
 	clock = 0
 	tilt = 0
 	trail_clock = 0
@@ -778,6 +1278,10 @@ func _enter_saved_run(next_ledger: CatchLedger) -> void:
 	stock_pop_left = 0
 	landed_count = 0
 	carry.clear()
+	treasure_attached = false
+	treasure_banked_at = -100.0
+	treasure_dialogue_active=false
+	boat_offer_dialogue_active=false
 	trail.clear()
 	caught_from.clear()
 	caught_at.clear()
@@ -793,8 +1297,19 @@ func _enter_saved_run(next_ledger: CatchLedger) -> void:
 	inventory_ui.refresh()
 	shop_ui.refresh()
 	_draw_frame()
+	if not title_menu.visible:
+		_finish_slot_region_ready.call_deferred(_slot_ready_epoch)
 
-func request_slot(action: String,index: int,confirmed: bool=false,expected_revision: String="") -> bool:
+func _finish_slot_region_ready(epoch:int) -> void:
+	var ready:=await prepare_region_view()
+	if epoch!=_slot_ready_epoch:return
+	region_ready_pending=false
+	if not ready:push_warning("Slot presentation did not confirm its target frame.")
+	_refresh_tutorial_view()
+	_refresh_map_button()
+	_draw_frame()
+
+func request_slot(action: String,index: int,confirmed: bool=false,expected_revision: String="",audible_ui: bool=true) -> bool:
 	slot_error = ""
 	if not save_ui.is_open or not uses_slot_files or index<0 or index>=SlotBook.SLOT_COUNT:
 		return false
@@ -808,13 +1323,20 @@ func request_slot(action: String,index: int,confirmed: bool=false,expected_revis
 		"save":
 			if occupied and not confirmed:
 				return false
-			if index != slots.active_slot:
+			var switching_slot:=index!=slots.active_slot
+			if switching_slot and mode!=SURFACE_AIM and (debug_time_enabled() or debug_line_enabled()):
+				slot_error="Return to the dock before switching slots with dive cheats."
+				return false
+			if switching_slot:
 				# Try to checkpoint the source, but never require writing it in
 				# order to rescue live progress into an independently chosen slot.
 				_checkpoint_leaving_slot()
 			next = slots.save_slot(index,ledger,water.snapshot(),confirmed,expected_revision)
 			if next:
 				ledger = next
+				if switching_slot:
+					_reset_debug_session()
+					if mode==SURFACE_AIM: _sync_outfit()
 				slot_error = ""
 		"load":
 			if info.status != "ready" or not confirmed:
@@ -840,12 +1362,311 @@ func request_slot(action: String,index: int,confirmed: bool=false,expected_revis
 				var blank := CatchLedger.new()
 				blank.setup("")
 				_enter_saved_run(blank)
-			sfx.cue("delete_done")
+			sfx.cue("delete_done",audible_ui)
 			return true
 		_:
 			return false
 	if not next:
 		slot_error = slots.last_error
 		return false
-	sfx.cue({"save":"save_done","load":"load_done","new":"new_done"}[action])
+	sfx.cue({"save":"save_done","load":"load_done","new":"new_done"}[action],audible_ui)
+	return true
+
+## Quest UI opens only at the dock, after the actual landing and tutorial.
+func _treasure_modal() -> bool:
+	return voyage_in_progress or region_ready_pending or (is_instance_valid(reveal_ui) and (reveal_ui.visible or map_ui.visible))
+
+func _treasure_pending() -> bool:
+	return tutorial_enforced and tutorial_stage()==Tutorial.Stage.COMPLETE and ledger.treasure_quest in [CatchLedger.TreasureQuest.DIALOGUE,CatchLedger.TreasureQuest.OPEN_CHEST]
+
+func _treasure_check() -> void:
+	if not _treasure_pending() or _treasure_modal() or dialogue.visible:
+		return
+	if phase-treasure_banked_at<налаштування_скрині.час_посадки: return
+	inventory_ui.set_open(false,false)
+	shop_ui.set_open(false,false)
+	save_ui.set_open(false,false)
+	if ledger.treasure_quest==CatchLedger.TreasureQuest.DIALOGUE:
+		var pages:=налаштування_скрині.story_pages()
+		if not pages.is_empty():
+			treasure_dialogue_active=true
+			_open_dialogue(pages,mini(ledger.treasure_page,pages.size()-1))
+			return
+		ledger.advance_treasure_quest(CatchLedger.TreasureQuest.OPEN_CHEST)
+	_open_treasure_reveal()
+
+func _pause_for_treasure_modal() -> void:
+	_clear_steering()
+	space_down=false
+	lifting=false
+	lift_armed=true
+	mouse_in_window=false
+	sfx.set_reeling(false)
+	set_process(false)
+	renderer.process_mode=Node.PROCESS_MODE_DISABLED
+	_refresh_map_button()
+
+func _open_treasure_reveal() -> void:
+	if reveal_ui.visible: return
+	_pause_for_treasure_modal()
+	var destination:=map_button.get_global_transform_with_canvas()* (map_button.size*.5)
+	reveal_ui.open_reveal(destination)
+	_refresh_tutorial_view()
+
+func _treasure_opened() -> void:
+	if ledger.treasure_quest!=CatchLedger.TreasureQuest.OPEN_CHEST: return
+	ledger.water_world=water.snapshot()
+	ledger.advance_treasure_quest(CatchLedger.TreasureQuest.MAP_UNLOCKED)
+	_resume_after_treasure_modal()
+	# Arrival at the bottom-right becomes the actual unlocked map control.
+	map_button.modulate.a=0.0
+	create_tween().tween_property(map_button,"modulate:a",1.0,.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _refresh_map_button() -> void:
+	if not is_instance_valid(map_button): return
+	map_button.visible=ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED and mode==SURFACE_AIM and not _treasure_modal() and not dialogue.visible and not title_menu.visible and not inventory_ui.is_open and not shop_ui.is_open and not save_ui.is_open and not debug_menu.visible
+
+func _open_world_map(origin: Button=null) -> void:
+	if not map_button.visible or _treasure_modal() or dialogue.visible or mode!=SURFACE_AIM: return
+	if not ButtonFeedback.begin_activation(origin): return
+	sfx.cue("shop_click")
+	if not await ButtonFeedback.finish_activation(origin): return
+	_pause_for_treasure_modal()
+	map_ui.set_current_region(current_region_id)
+	map_ui.set_boat_access(boat_owned(),ledger.boat_offer==CatchLedger.BoatOffer.UNSEEN and not ledger.persistence_blocked and not is_ocean_region(),налаштування_човна.study_seconds())
+	map_ui.open_map()
+	_refresh_tutorial_view()
+	_refresh_map_button()
+
+## Save format: the active world keeps its historical stock fields. New
+## optional fields name the region and store the *other* region, without
+## touching inventory, quest, prices, upgrades, or older ledger versions.
+func voyage_snapshot_metadata() -> Dictionary:
+	if current_region_id==REGION_HARBOR and _region_snapshots.is_empty():
+		return {}
+	return {"region":current_region_id,"other_regions":_region_snapshots.duplicate(true)}
+
+func _plain_region_snapshot(snapshot: Dictionary) -> Dictionary:
+	var plain:=snapshot.duplicate(true)
+	plain.erase("region")
+	plain.erase("other_regions")
+	return plain
+
+func _restore_region_from_save(snapshot: Dictionary) -> Dictionary:
+	var wanted:=String(snapshot.get("region",REGION_HARBOR))
+	_region_snapshots.clear()
+	var others: Variant=snapshot.get("other_regions",{})
+	var unlocked:=ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED
+	if unlocked and others is Dictionary:
+		for id in [REGION_HARBOR,REGION_WRECK]:
+			if others.get(id) is Dictionary:
+				_region_snapshots[id]=_plain_region_snapshot(others[id])
+	var active: Dictionary=_plain_region_snapshot(snapshot)
+	if wanted!=REGION_HARBOR and (wanted!=REGION_WRECK or not unlocked or not boat_owned() or місцевість_уламків==null):
+		active=_region_snapshots.get(REGION_HARBOR,{})
+		wanted=REGION_HARBOR
+	_region_snapshots.erase(wanted)
+	_configure_region(wanted)
+	return active
+
+var boat_pose := Transform2D.IDENTITY
+var boat_roll_frame:int=BoatPixelPose.NEUTRAL_ROLL
+var boat_buoy_frame:int=BoatPixelPose.NEUTRAL_BUOY
+var boat_buoy_lean:float=0.0
+
+func boat_world_point(point:Vector2) -> Vector2:
+	return boat_pose*BoatPixelPose.map_point(point,boat_roll_frame)
+
+func _configure_region(destination: String) -> void:
+	current_region_id=destination
+	var profile: Region=місцевість_уламків if is_ocean_region() else null
+	collision_region=profile
+	world_dimensions=MAP if profile==null else profile.розмір_океану
+	vessel_left_edge=0.0 if profile==null else profile.boat_x_offset()+profile.лівий_борт
+	vessel_right_edge=0.0 if profile==null else profile.boat_x_offset()+profile.правий_борт
+	tuning=_harbor_tuning if profile==null else profile.for_dive(_harbor_tuning)
+	boat_pose=Transform2D.IDENTITY
+	boat_roll_frame=BoatPixelPose.NEUTRAL_ROLL
+	boat_buoy_frame=BoatPixelPose.NEUTRAL_BUOY
+	boat_buoy_lean=0.0
+	rig.select_region(profile!=null)
+	renderer.set_voyage_region(profile)
+	pulley_anchor=_base_pulley
+	home_anchor=_base_home
+	_update_voyage_anchor()
+	map_ui.set_current_region(current_region_id)
+
+func _update_voyage_anchor() -> void:
+	if not is_ocean_region(): return
+	if місцевість_уламків==null: return
+	var wave:Vector2=renderer.boat_wave_parameters()
+	var smooth_pose:Transform2D=місцевість_уламків.boat_transform(phase,wave.x,wave.y)
+	boat_roll_frame=BoatPixelPose.hysteresis(float(BoatPixelPose.NEUTRAL_ROLL)+rad_to_deg(smooth_pose.get_rotation())/BoatPixelPose.ROLL_DEGREES,boat_roll_frame,BoatPixelPose.ROLL_COUNT-1)
+	# Hanging buoy follows delayed hull inertia and correlated crosswind.
+	boat_buoy_lean=місцевість_уламків.buoy_target(phase,wave.x,wave.y)
+	boat_buoy_frame=BoatPixelPose.hysteresis(float(BoatPixelPose.NEUTRAL_BUOY)+boat_buoy_lean*2.25,boat_buoy_frame,BoatPixelPose.BUOY_COUNT-1)
+	boat_pose=Transform2D(0.0,BoatPixelPose.origin_for_pose(smooth_pose))
+	vessel_left_edge=(boat_world_point(Vector2(місцевість_уламків.лівий_борт,SURFACE))).x
+	vessel_right_edge=(boat_world_point(Vector2(місцевість_уламків.правий_борт,SURFACE))).x
+	pulley_anchor=boat_world_point(_base_pulley)
+	home_anchor=boat_world_point(_base_home)
+
+func _reset_surface_for_travel() -> void:
+	mode=SURFACE_AIM
+	phase=water.elapsed
+	_update_voyage_anchor()
+	hook=home_anchor
+	vel=Vector2.ZERO
+	camera_offset=surface_camera_offset()
+	_camera_lead=Vector2.ZERO
+	last_safe_cam=surface_camera_offset()
+	surface_x=default_cast_x()
+	aim_marker_x=surface_x
+	entry=Vector2(surface_x,SURFACE)
+	clock=0.0
+	tilt=0.0
+	trail.clear()
+	carry.clear()
+	caught_from.clear()
+	caught_at.clear()
+	treasure_attached=false
+	splash_time=0.0
+	pickup_time=0.0
+	_clear_steering()
+	space_down=false
+	lifting=false
+	lift_armed=true
+	_sync_outfit()
+
+## Load target pixels, textures, lighting and weather while controls stay locked.
+## Two actual presented frames are required on a visible native renderer.
+## A minimized/headless viewport has a bounded CPU fallback to avoid deadlocks.
+func prepare_region_view() -> bool:
+	var target:=current_region_id
+	var start_serial:int=renderer.region_draw_serial
+	var drawn:=[0]
+	var native:=DisplayServer.get_name()!="headless"
+	var mark:=func():drawn[0]+=1
+	if native:RenderingServer.frame_post_draw.connect(mark)
+	var deadline:=Time.get_ticks_msec()+2200
+	var ready:=false
+	while Time.get_ticks_msec()<deadline:
+		_draw_frame()
+		await get_tree().process_frame
+		ready=renderer.region_ready(target) and renderer.region_draw_serial>=start_serial+2
+		if ready and (not native or drawn[0]>=2):break
+	if native and RenderingServer.frame_post_draw.is_connected(mark):RenderingServer.frame_post_draw.disconnect(mark)
+	if ready:
+		last_ready_region=target
+		last_ready_gpu_frames=int(drawn[0])
+	return ready
+
+func _travel_to_region(destination: String) -> void:
+	if destination==REGION_WRECK and not boat_owned():
+		if map_ui.visible and not voyage_in_progress: map_ui.set_navigation_enabled(true)
+		return
+	if voyage_in_progress or region_ready_pending or not map_ui.visible or mode!=SURFACE_AIM or ledger.treasure_quest!=CatchLedger.TreasureQuest.MAP_UNLOCKED or destination==current_region_id or destination not in [REGION_HARBOR,REGION_WRECK] or місцевість_уламків==null or ledger.persistence_blocked:
+		if map_ui.visible and not voyage_in_progress: map_ui.set_navigation_enabled(true)
+		return
+	voyage_in_progress=true
+	var previous:=water.snapshot()
+	var destination_name: String=місцевість_уламків.назва if destination==REGION_WRECK else "Brasswater Harbor"
+	await voyage_overlay.cover(destination_name)
+	var next: Dictionary=_region_snapshots.get(destination,{})
+	_region_snapshots[current_region_id]=_plain_region_snapshot(previous)
+	_region_snapshots.erase(destination)
+	_configure_region(destination)
+	water=WaterStock.new()
+	water.bind(self,next)
+	_reset_surface_for_travel()
+	var prepared:=await prepare_region_view()
+	if prepared:
+		# Exactly one durable travel checkpoint, after the destination is ready.
+		ledger.save_water_world(water.snapshot())
+	if not prepared or ledger.persistence_blocked:
+		# Genuine load/write failures never expose a partial target region.
+		ledger.water_world=previous.duplicate(true)
+		var restored:=_restore_region_from_save(previous)
+		water=WaterStock.new()
+		water.bind(self,restored)
+		_reset_surface_for_travel()
+		await prepare_region_view()
+		await voyage_overlay.hold_title()
+		await voyage_overlay.uncover()
+		voyage_in_progress=false
+		map_ui.set_navigation_enabled(true)
+		return
+	map_ui.close_map(false,false)
+	# Map-close must NOT resume rendering/input until the cover is finished.
+	await prepare_region_view()
+	await voyage_overlay.hold_title()
+	await voyage_overlay.uncover()
+	voyage_in_progress=false
+	_resume_after_treasure_modal()
+
+func _map_closed() -> void:
+	if voyage_in_progress or region_ready_pending:return
+	_resume_after_treasure_modal()
+
+func _resume_after_treasure_modal() -> void:
+	if voyage_in_progress or region_ready_pending:return
+	renderer.process_mode=Node.PROCESS_MODE_INHERIT
+	set_process(true)
+	# Dialogue/reveal hid the dock controls while modal. Re-evaluate them
+	# from actual tutorial state when returning, not just the map plaque.
+	_refresh_tutorial_view()
+	_refresh_map_button()
+	_draw_frame()
+
+func treasure_on_dock() -> bool:
+	return ledger.treasure_quest in [CatchLedger.TreasureQuest.DIALOGUE,CatchLedger.TreasureQuest.OPEN_CHEST]
+
+
+## Pasha responds only after a genuine uninterrupted view of the chart.
+## Visiting the new region requires the explicit outfitter transaction.
+func _map_study_completed() -> void:
+	if ledger.boat_offer!=CatchLedger.BoatOffer.UNSEEN or not map_ui.visible or dialogue.visible or is_ocean_region() or voyage_in_progress:
+		return
+	if not ledger.begin_boat_offer(water.snapshot()):
+		return
+	map_ui.close_map(false,false)
+	_show_boat_offer_dialogue()
+
+func _show_boat_offer_dialogue() -> void:
+	if ledger.boat_offer!=CatchLedger.BoatOffer.DIALOGUE or dialogue.visible:
+		return
+	inventory_ui.set_open(false,false)
+	shop_ui.set_open(false,false)
+	save_ui.set_open(false,false)
+	var pages:=налаштування_човна.pages()
+	if pages.is_empty():
+		ledger.finish_boat_offer(water.snapshot())
+		_resume_after_treasure_modal()
+		return
+	boat_offer_dialogue_active=true
+	_open_dialogue(pages,mini(ledger.boat_page,pages.size()-1))
+
+func boat_category_available() -> bool:
+	return ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED and ledger.boat_offer>=CatchLedger.BoatOffer.AVAILABLE
+
+func boat_owned() -> bool:
+	return ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED and ledger.boat_offer==CatchLedger.BoatOffer.OWNED
+
+func boat_price() -> int:
+	return налаштування_човна.price()
+
+func can_purchase_boat() -> bool:
+	return not is_ocean_region() and dock_controls_available() and tutorial_allows_panel(shop_ui) and shop_ui.is_open and not shop_ui.transition_busy and shop_ui.boat_card.is_visible_in_tree() and ledger.can_buy_boat(boat_price())
+
+func purchase_boat(refresh_ui: bool=true, audible_ui: bool=true) -> bool:
+	if not can_purchase_boat(): return false
+	var displayed:=wallet_shown()
+	if not ledger.buy_boat(boat_price(),water.snapshot()): return false
+	wallet_from=displayed
+	wallet_to=ledger.coins
+	wallet_gain=0
+	wallet_age=0.0
+	sfx.cue("purchase",audible_ui)
+	if refresh_ui: shop_ui.refresh()
+	hud.refresh()
 	return true

@@ -1,7 +1,7 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/inventory_panel.gd" id="Script"]
-[ext_resource type="Theme" path="res://scenes/ui/dock_theme.tres" id="Theme"]
+[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="Coin"]
 [ext_resource type="Texture2D" path="res://assets/ui/inventory.svg" id="Opener"]
 [ext_resource type="Texture2D" path="res://assets/ui/rusty_nails.png" id="Item0"]
@@ -11,43 +11,61 @@
 [ext_resource type="Texture2D" path="res://assets/ui/tangled_wire.png" id="Item4"]
 [ext_resource type="Texture2D" path="res://assets/ui/bottle_shard.png" id="Item5"]
 
-[ext_resource type="Texture2D" path="res://art/ui/panels/ledger_rule.svg" id="Rule"]
+[ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="Rule"]
 [ext_resource type="Texture2D" path="res://assets/ui/shell.svg" id="Seal"]
 
-[sub_resource type="StyleBoxFlat" id="RowEven"]
-bg_color = Color(0.16471, 0.27451, 0.26275, 1)
-border_color = Color(0.31373, 0.40000, 0.36078, 1)
-border_width_bottom = 1
-corner_radius_top_left = 0
-corner_radius_top_right = 0
-corner_radius_bottom_left = 0
-corner_radius_bottom_right = 0
 
 
-[sub_resource type="StyleBoxFlat" id="RowOdd"]
-bg_color = Color(0.14118, 0.24706, 0.23922, 1)
-border_color = Color(0.31373, 0.40000, 0.36078, 1)
-border_width_bottom = 1
-corner_radius_top_left = 0
-corner_radius_top_right = 0
-corner_radius_bottom_left = 0
-corner_radius_bottom_right = 0
 
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_even.tres" id="RowEven"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_odd.tres" id="RowOdd"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/icon_well.tres" id="IconBox"]
 
-[sub_resource type="StyleBoxFlat" id="IconBox"]
-bg_color = Color(0.12941, 0.22353, 0.21961, 1)
-border_color = Color(0.48627, 0.41176, 0.31373, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 0
-corner_radius_top_right = 0
-corner_radius_bottom_left = 0
-corner_radius_bottom_right = 0
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="HeaderPlate"]
 
+[ext_resource type="Texture2D" path="res://art/lost_cargo_icons.png" id="LostCargo"]
 
-[node name="Inventory" type="Control"]
+[sub_resource type="AtlasTexture" id="Cargo6"]
+atlas = ExtResource("LostCargo")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Cargo7"]
+atlas = ExtResource("LostCargo")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Cargo8"]
+atlas = ExtResource("LostCargo")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Cargo9"]
+atlas = ExtResource("LostCargo")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Cargo10"]
+atlas = ExtResource("LostCargo")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Cargo11"]
+atlas = ExtResource("LostCargo")
+region = Rect2(160, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Cargo12"]
+atlas = ExtResource("LostCargo")
+region = Rect2(192, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Cargo13"]
+atlas = ExtResource("LostCargo")
+region = Rect2(224, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Cargo14"]
+atlas = ExtResource("LostCargo")
+region = Rect2(256, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Cargo15"]
+atlas = ExtResource("LostCargo")
+region = Rect2(288, 0, 32, 32)
+
+[node name="Інвентар" type="Control"]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 640.0
@@ -57,7 +75,7 @@ texture_filter = 2
 theme = ExtResource("Theme")
 script = ExtResource("Script")
 
-[node name="Open" type="Button" parent="."]
+[node name="Відкрити" type="Button" parent="."]
 offset_left = 526.0
 offset_top = 10.0
 offset_right = 628.0
@@ -66,23 +84,31 @@ mouse_default_cursor_shape = 2
 text = "Inventory [I]"
 icon = ExtResource("Opener")
 
-[node name="Overlay" type="ColorRect" parent="."]
+[node name="Підкладка" type="ColorRect" parent="."]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 640.0
 offset_bottom = 360.0
 visible = false
 mouse_filter = 0
-color = Color(0.027, 0.064, 0.066, 0.74)
+color = Color(0.024, 0.041, 0.081, 0.74)
 
-[node name="Panel" type="Panel" parent="Overlay"]
+[node name="Панель" type="Panel" parent="Підкладка"]
 offset_left = 111.0
 offset_top = 20.0
 offset_right = 529.0
 offset_bottom = 340.0
 mouse_filter = 0
 
-[node name="HeaderRule" type="TextureRect" parent="Overlay/Panel"]
+[node name="МіднаТабличкаЗаголовка" type="Panel" parent="Підкладка/Панель"]
+offset_left = 10.0
+offset_top = 7.0
+offset_right = 269.0
+offset_bottom = 38.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("HeaderPlate")
+
+[node name="РоздільникЗаголовка" type="TextureRect" parent="Підкладка/Панель"]
 offset_left = 14.0
 offset_top = 39.0
 offset_right = 404.0
@@ -92,7 +118,7 @@ texture = ExtResource("Rule")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="MaritimeSeal" type="TextureRect" parent="Overlay/Panel"]
+[node name="МорськаПечатка" type="TextureRect" parent="Підкладка/Панель"]
 offset_left = 278.0
 offset_top = 12.0
 offset_right = 302.0
@@ -103,9 +129,9 @@ texture = ExtResource("Seal")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Title" type="Label" parent="Overlay/Panel"]
+[node name="Заголовок" type="Label" parent="Підкладка/Панель"]
 theme_type_variation = &"LedgerHeading"
-offset_left = 15.0
+offset_left = 19.0
 offset_top = 11.0
 offset_right = 260.0
 offset_bottom = 36.0
@@ -113,10 +139,10 @@ mouse_filter = 2
 text = "Dock inventory"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 20
 
-[node name="BalanceIcon" type="TextureRect" parent="Overlay/Panel"]
+[node name="ІконкаБалансу" type="TextureRect" parent="Підкладка/Панель"]
 offset_left = 315.0
 offset_top = 17.0
 offset_right = 328.0
@@ -126,7 +152,7 @@ texture = ExtResource("Coin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Balance" type="Label" parent="Overlay/Panel"]
+[node name="Баланс" type="Label" parent="Підкладка/Панель"]
 offset_left = 332.0
 offset_top = 13.0
 offset_right = 379.0
@@ -135,10 +161,10 @@ mouse_filter = 2
 text = "0"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.92549, 0.78431, 0.57647, 1)
+theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Close" type="Button" parent="Overlay/Panel"]
+[node name="Закрити" type="Button" parent="Підкладка/Панель"]
 offset_left = 382.0
 offset_top = 10.0
 offset_right = 407.0
@@ -146,59 +172,101 @@ offset_bottom = 35.0
 mouse_default_cursor_shape = 2
 text = "X"
 
-[node name="HeaderItem" type="Label" parent="Overlay/Panel"]
+[node name="ЗаголовокПредмета" type="Label" parent="Підкладка/Панель"]
 offset_left = 56.0
-offset_top = 48.0
+offset_top = 71.0
 offset_right = 216.0
-offset_bottom = 62.0
+offset_bottom = 84.0
 mouse_filter = 2
 text = "ITEM"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="HeaderMiddle" type="Label" parent="Overlay/Panel"]
+[node name="ЗаголовокСередній" type="Label" parent="Підкладка/Панель"]
 offset_left = 230.0
-offset_top = 48.0
+offset_top = 71.0
 offset_right = 288.0
-offset_bottom = 62.0
+offset_bottom = 84.0
 mouse_filter = 2
 text = "STOCK"
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="HeaderAction" type="Label" parent="Overlay/Panel"]
+[node name="ЗаголовокДії" type="Label" parent="Підкладка/Панель"]
 offset_left = 310.0
-offset_top = 48.0
+offset_top = 71.0
 offset_right = 400.0
-offset_bottom = 62.0
+offset_bottom = 84.0
 mouse_filter = 2
 text = "SELL ONE"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Row0" type="Panel" parent="Overlay/Panel"]
+[node name="КатегоріяБухти" type="Button" parent="Підкладка/Панель"]
 offset_left = 12.0
-offset_top = 67.0
-offset_right = 406.0
-offset_bottom = 99.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("RowEven")
+offset_top = 46.0
+offset_right = 202.0
+offset_bottom = 68.0
+mouse_default_cursor_shape = 2
+texture_filter = 1
+text = "Brasswater scrap"
+icon = ExtResource("Item0")
 
-[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row0"]
+[node name="КатегоріяОкеану" type="Button" parent="Підкладка/Панель"]
+offset_left = 210.0
+offset_top = 46.0
+offset_right = 406.0
+offset_bottom = 68.0
+mouse_default_cursor_shape = 2
+texture_filter = 1
+text = "Wreckwater cargo"
+icon = SubResource("Cargo6")
+
+[node name="АктивнаКатегорія" type="ColorRect" parent="Підкладка/Панель"]
+offset_left = 16.0
+offset_top = 68.0
+offset_right = 198.0
+offset_bottom = 69.0
+mouse_filter = 2
+color = Color(0.92,0.62,0.35,1)
+
+[node name="СписокВантажу" type="ScrollContainer" parent="Підкладка/Панель"]
+visible = false
+offset_left = 12.0
+offset_top = 86.0
+offset_right = 406.0
+offset_bottom = 279.0
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 2
+follow_focus = true
+
+[node name="Рядки" type="VBoxContainer" parent="Підкладка/Панель/СписокВантажу"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Рядок0" type="Panel" parent="Підкладка/Панель"]
+offset_left = 12.0
+offset_top = 86.0
+offset_right = 406.0
+offset_bottom = 116.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowEven")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок0"]
 offset_left = 9.0
 offset_top = 3.0
 offset_right = 35.0
 offset_bottom = 29.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("IconBox")
+theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row0/IconFrame"]
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок0/РамкаІконки"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 23.0
@@ -209,31 +277,31 @@ texture = ExtResource("Item0")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ItemName" type="Label" parent="Overlay/Panel/Row0"]
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок0"]
 offset_left = 44.0
 offset_top = 0.0
 offset_right = 219.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "Rusty nails"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Quantity" type="Label" parent="Overlay/Panel/Row0"]
+[node name="Кількість" type="Label" parent="Підкладка/Панель/Рядок0"]
 offset_left = 218.0
 offset_top = 0.0
 offset_right = 276.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "0"
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Action" type="Button" parent="Overlay/Panel/Row0"]
+[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок0"]
 theme_type_variation = &"PriceButton"
 alignment = 2
 icon_alignment = 0
@@ -245,23 +313,23 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 
-[node name="Row1" type="Panel" parent="Overlay/Panel"]
+[node name="Рядок1" type="Panel" parent="Підкладка/Панель"]
 offset_left = 12.0
-offset_top = 103.0
+offset_top = 118.0
 offset_right = 406.0
-offset_bottom = 135.0
+offset_bottom = 148.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("RowOdd")
+theme_override_styles/panel = ExtResource("RowOdd")
 
-[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row1"]
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок1"]
 offset_left = 9.0
 offset_top = 3.0
 offset_right = 35.0
 offset_bottom = 29.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("IconBox")
+theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row1/IconFrame"]
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок1/РамкаІконки"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 23.0
@@ -272,31 +340,31 @@ texture = ExtResource("Item1")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ItemName" type="Label" parent="Overlay/Panel/Row1"]
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок1"]
 offset_left = 44.0
 offset_top = 0.0
 offset_right = 219.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "Torn boot"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Quantity" type="Label" parent="Overlay/Panel/Row1"]
+[node name="Кількість" type="Label" parent="Підкладка/Панель/Рядок1"]
 offset_left = 218.0
 offset_top = 0.0
 offset_right = 276.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "0"
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Action" type="Button" parent="Overlay/Panel/Row1"]
+[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок1"]
 theme_type_variation = &"PriceButton"
 alignment = 2
 icon_alignment = 0
@@ -308,23 +376,23 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 
-[node name="Row2" type="Panel" parent="Overlay/Panel"]
+[node name="Рядок2" type="Panel" parent="Підкладка/Панель"]
 offset_left = 12.0
-offset_top = 139.0
+offset_top = 150.0
 offset_right = 406.0
-offset_bottom = 171.0
+offset_bottom = 180.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("RowEven")
+theme_override_styles/panel = ExtResource("RowEven")
 
-[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row2"]
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок2"]
 offset_left = 9.0
 offset_top = 3.0
 offset_right = 35.0
 offset_bottom = 29.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("IconBox")
+theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row2/IconFrame"]
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок2/РамкаІконки"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 23.0
@@ -335,31 +403,31 @@ texture = ExtResource("Item2")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ItemName" type="Label" parent="Overlay/Panel/Row2"]
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок2"]
 offset_left = 44.0
 offset_top = 0.0
 offset_right = 219.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "Crushed can"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Quantity" type="Label" parent="Overlay/Panel/Row2"]
+[node name="Кількість" type="Label" parent="Підкладка/Панель/Рядок2"]
 offset_left = 218.0
 offset_top = 0.0
 offset_right = 276.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "0"
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Action" type="Button" parent="Overlay/Panel/Row2"]
+[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок2"]
 theme_type_variation = &"PriceButton"
 alignment = 2
 icon_alignment = 0
@@ -371,23 +439,23 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 
-[node name="Row3" type="Panel" parent="Overlay/Panel"]
+[node name="Рядок3" type="Panel" parent="Підкладка/Панель"]
 offset_left = 12.0
-offset_top = 175.0
+offset_top = 182.0
 offset_right = 406.0
-offset_bottom = 207.0
+offset_bottom = 212.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("RowOdd")
+theme_override_styles/panel = ExtResource("RowOdd")
 
-[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row3"]
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок3"]
 offset_left = 9.0
 offset_top = 3.0
 offset_right = 35.0
 offset_bottom = 29.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("IconBox")
+theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row3/IconFrame"]
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок3/РамкаІконки"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 23.0
@@ -398,31 +466,31 @@ texture = ExtResource("Item3")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ItemName" type="Label" parent="Overlay/Panel/Row3"]
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок3"]
 offset_left = 44.0
 offset_top = 0.0
 offset_right = 219.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "Bent fork"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Quantity" type="Label" parent="Overlay/Panel/Row3"]
+[node name="Кількість" type="Label" parent="Підкладка/Панель/Рядок3"]
 offset_left = 218.0
 offset_top = 0.0
 offset_right = 276.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "0"
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Action" type="Button" parent="Overlay/Panel/Row3"]
+[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок3"]
 theme_type_variation = &"PriceButton"
 alignment = 2
 icon_alignment = 0
@@ -434,23 +502,23 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 
-[node name="Row4" type="Panel" parent="Overlay/Panel"]
+[node name="Рядок4" type="Panel" parent="Підкладка/Панель"]
 offset_left = 12.0
-offset_top = 211.0
+offset_top = 214.0
 offset_right = 406.0
-offset_bottom = 243.0
+offset_bottom = 244.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("RowEven")
+theme_override_styles/panel = ExtResource("RowEven")
 
-[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row4"]
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок4"]
 offset_left = 9.0
 offset_top = 3.0
 offset_right = 35.0
 offset_bottom = 29.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("IconBox")
+theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row4/IconFrame"]
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок4/РамкаІконки"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 23.0
@@ -461,31 +529,31 @@ texture = ExtResource("Item4")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ItemName" type="Label" parent="Overlay/Panel/Row4"]
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок4"]
 offset_left = 44.0
 offset_top = 0.0
 offset_right = 219.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "Tangled wire"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Quantity" type="Label" parent="Overlay/Panel/Row4"]
+[node name="Кількість" type="Label" parent="Підкладка/Панель/Рядок4"]
 offset_left = 218.0
 offset_top = 0.0
 offset_right = 276.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "0"
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Action" type="Button" parent="Overlay/Panel/Row4"]
+[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок4"]
 theme_type_variation = &"PriceButton"
 alignment = 2
 icon_alignment = 0
@@ -497,23 +565,23 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 
-[node name="Row5" type="Panel" parent="Overlay/Panel"]
+[node name="Рядок5" type="Panel" parent="Підкладка/Панель"]
 offset_left = 12.0
-offset_top = 247.0
+offset_top = 246.0
 offset_right = 406.0
-offset_bottom = 279.0
+offset_bottom = 276.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("RowOdd")
+theme_override_styles/panel = ExtResource("RowOdd")
 
-[node name="IconFrame" type="Panel" parent="Overlay/Panel/Row5"]
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок5"]
 offset_left = 9.0
 offset_top = 3.0
 offset_right = 35.0
 offset_bottom = 29.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("IconBox")
+theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Icon" type="TextureRect" parent="Overlay/Panel/Row5/IconFrame"]
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок5/РамкаІконки"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 23.0
@@ -524,31 +592,31 @@ texture = ExtResource("Item5")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ItemName" type="Label" parent="Overlay/Panel/Row5"]
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок5"]
 offset_left = 44.0
 offset_top = 0.0
 offset_right = 219.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "Bottle shard"
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.90980, 0.85490, 0.74118, 1)
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Quantity" type="Label" parent="Overlay/Panel/Row5"]
+[node name="Кількість" type="Label" parent="Підкладка/Панель/Рядок5"]
 offset_left = 218.0
 offset_top = 0.0
 offset_right = 276.0
-offset_bottom = 32.0
+offset_bottom = 30.0
 mouse_filter = 2
 text = "0"
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Action" type="Button" parent="Overlay/Panel/Row5"]
+[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок5"]
 theme_type_variation = &"PriceButton"
 alignment = 2
 icon_alignment = 0
@@ -560,7 +628,617 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 
-[node name="Feedback" type="Label" parent="Overlay/Panel"]
+[node name="Рядок6" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowEven")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок6"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок6/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo6")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок6"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Rusty kettle"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок6"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок6"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Рядок7" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowOdd")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок7"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок7/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок7"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Cast iron pan"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок7"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок7"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Рядок8" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowEven")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок8"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок8/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo8")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок8"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Metal lunch box"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок8"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок8"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Рядок9" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowOdd")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок9"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок9/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo9")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок9"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Ceramic jug in basket"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок9"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок9"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Рядок10" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowEven")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок10"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок10/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo10")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок10"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Rusty padlock"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок10"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок10"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Рядок11" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowOdd")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок11"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок11/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo11")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок11"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Steel mug"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок11"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок11"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Рядок12" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowEven")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок12"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок12/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo12")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок12"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Manual typewriter"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок12"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок12"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Рядок13" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowOdd")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок13"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок13/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo13")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок13"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Steel pocket watch"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок13"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок13"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Рядок14" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowEven")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок14"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок14/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo14")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок14"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Cast iron iron"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок14"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок14"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Рядок15" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("RowOdd")
+
+[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок15"]
+offset_left = 9.0
+offset_top = 3.0
+offset_right = 35.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+
+[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок15/РамкаІконки"]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 23.0
+offset_bottom = 23.0
+mouse_filter = 2
+texture_filter = 1
+texture = SubResource("Cargo15")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок15"]
+offset_left = 44.0
+offset_top = 0.0
+offset_right = 215.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "Tin storage box"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Кількість" type="Label" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок15"]
+offset_left = 218.0
+offset_top = 0.0
+offset_right = 268.0
+offset_bottom = 30.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Дія" type="Button" parent="Підкладка/Панель/СписокВантажу/Рядки/Рядок15"]
+theme_type_variation = &"PriceButton"
+alignment = 2
+icon_alignment = 0
+offset_left = 284.0
+offset_top = 3.0
+offset_right = 374.0
+offset_bottom = 29.0
+mouse_default_cursor_shape = 2
+text = "Sell +1"
+icon = ExtResource("Coin")
+
+[node name="Сповіщення" type="Label" parent="Підкладка/Панель"]
 offset_left = 16.0
 offset_top = 291.0
 offset_right = 218.0
@@ -569,10 +1247,10 @@ mouse_filter = 2
 text = ""
 horizontal_alignment = 0
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.66667, 0.75294, 0.67059, 1)
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="SellAll" type="Button" parent="Overlay/Panel"]
+[node name="ПродатиВсе" type="Button" parent="Підкладка/Панель"]
 theme_type_variation = &"PriceButton"
 alignment = 2
 icon_alignment = 0

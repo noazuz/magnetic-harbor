@@ -165,6 +165,7 @@ func _economy() -> void:
 			var coins:int=g.ledger.coins
 			var last:=rules.effective(id,level)
 			var expected:int=rules.value_first_price if id=="value" else ceili(rules.get(id+"_first_price")*pow(float(rules.get(id+"_price_growth")),level))
+			g.shop_ui._select_category(g.shop_ui.Category.ECONOMY if id in ["value","spawn"] else g.shop_ui.Category.EQUIPMENT,false)
 			ok(price==expected and price>0 and g.buy_upgrade(id), "Actual next-level quote and purchase: %s %d"%[id,level+1])
 			ok(g.ledger.upgrade_level(id)==level+1 and g.ledger.coins==coins-price and rules.effective(id,level+1)>last, "Deduct once and grant this level: %s %d"%[id,level+1])
 		var at_cap:int=g.ledger.coins

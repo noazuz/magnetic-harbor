@@ -108,7 +108,7 @@ func _run() -> void:
 	shop.bind(game)
 	_check(shop.open_button.visible and inv.open_button.visible and not shop.is_open and not inv.is_open, "Both panels initially closed at dock")
 	_check(game.sfx.cues.is_empty(), "Startup silent")
-	_check(shop.row_buttons.size() == 6 and inv.row_buttons.size() == 6, "Six upgrade and six item rows")
+	_check(shop.row_buttons.size() == 7 and inv.row_buttons.size() == 6, "Six upgrade and six item rows")
 	_check(shop.panel.size == inv.panel.size and shop.panel.position == inv.panel.position, "Shared exterior geometry")
 	_check(not _has_popup(shop) and not _has_popup(inv), "No hover popup text anywhere")
 	_check(shop.row_buttons[5].text == "Need 50" and shop.row_values[5].text == "×1.00  →  ×1.50", "Spawn multiplier row and initial price")
@@ -124,6 +124,7 @@ func _run() -> void:
 			for appearance in ["normal","hover","pressed","disabled"]:
 				_check(action.get_theme_stylebox(appearance).get_margin(SIDE_LEFT)==5.0,"Price icon has constant inset across button states")
 	shop.set_open(true)
+	shop._select_category(shop.Category.EQUIPMENT,false)
 	_check(shop.is_open and not inv.is_open and game.sfx.cues == ["inventory_open", "shop_open"], "Switching panels plays only new panel cue")
 	_check(shop.overlay.visible and shop.overlay.mouse_filter == Control.MOUSE_FILTER_STOP, "Modal blocks world clicks")
 	_check(shop.row_buttons[0].text == "Buy 5", "Initial line price")
@@ -165,6 +166,7 @@ func _run() -> void:
 	_check(inv.sell_all_button.text == "Sell all +8", "Sell All displays effective multiplier")
 	game.ledger.coins=5
 	shop.set_open(true)
+	shop._select_category(shop.Category.EQUIPMENT,false)
 	_check(shop.UPGRADE_IDS[3]=="capacity" and shop.UPGRADE_IDS[4]=="value" and shop.UPGRADE_IDS[5]=="spawn", "Capacity row uses stable ID after steering")
 	_check(shop.row_buttons[3].text=="Buy 5" and shop.row_values[3].text=="1  →  2 items", "Capacity quote uses actual item count")
 	shop.row_buttons[3].pressed.emit()
@@ -176,6 +178,7 @@ func _run() -> void:
 	_check(not shop.is_open and not inv.is_open and not shop.overlay.visible and not inv.overlay.visible and not shop.open_button.visible and not inv.open_button.visible, "Hide all dock controls during dive")
 	_check(game.sfx.cues.size() == prior_cues, "Mode-change refresh silent")
 	shop.set_open(true)
+	shop._select_category(shop.Category.EQUIPMENT,false)
 	_check(not shop.is_open and game.sfx.cues.size() == prior_cues, "Cannot open at sea")
 	print("DRIFT_PANELS ", checks - failures.size(), "/", checks, " checks passed")
 	quit(0 if failures.is_empty() else 1)

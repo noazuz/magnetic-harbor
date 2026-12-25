@@ -1,54 +1,16 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://ctmov01r0kl0a"]
 
-[ext_resource type="Script" path="res://scripts/menu_tuning.gd" id="menu"]
-[ext_resource type="AudioStream" path="res://assets/audio/menu_gnossienne.ogg" id="music"]
+[ext_resource type="AudioStream" uid="uid://cm7j4fe8lr3rp" path="res://assets/audio/pickup.ogg" id="1_eflr1"]
+[ext_resource type="AudioStream" uid="uid://dq0xmqdracpva" path="res://assets/audio/panel_close.ogg" id="2_28mqa"]
+[ext_resource type="AudioStream" uid="uid://di3cis1d38qx1" path="res://assets/audio/shop_open.ogg" id="3_8x30f"]
+[ext_resource type="AudioStream" uid="uid://bghjn8jltykw7" path="res://assets/audio/bank.ogg" id="4_k86m8"]
+[ext_resource type="Script" uid="uid://dfcx6htgrjs3f" path="res://scripts/menu_tuning.gd" id="menu"]
+[ext_resource type="AudioStream" uid="uid://6kkxddgrr2pr" path="res://assets/audio/menu_gnossienne.ogg" id="music"]
 
 [resource]
 script = ExtResource("menu")
-music_volume = 85
-effects_volume = 90
-fullscreen = true
-reduced_motion = false
-volume_step = 5
-settings_save_delay = 0.25
-intro_seconds = 0.58
-page_seconds = 0.22
-stagger_seconds = 0.065
-fade_seconds = 0.34
-rise = 14.0
-shade_opacity = 0.48
-hover_seconds = 0.16
-press_seconds = 0.075
-hover_scale = 1.04
-press_scale = 0.95
-hover_light = 1.18
 menu_music = ExtResource("music")
-menu_music_db = -11.0
-music_intro_seconds = 0.8
-crossfade_seconds = 1.35
-focus_db = -26.0
-accept_db = -15.0
-back_db = -17.0
-launch_db = -15.0
-focus_pitch = 1.42
-accept_pitch = 1.08
-back_pitch = 0.95
-launch_pitch = 1.2
-cloud_speed = 1.7
-gull_speed = 9.0
-wingbeat_period = 1.55
-swing_angle = 4.0
-swing_period = 4.5
-beacon_period = 5.4
-wave_speed = 1.0
-ripple_strength = 1.0
-sunlight = 0.9
 horizon_color = Color(0.42, 0.58, 0.62, 1)
 deep_water_color = Color(0.045, 0.17, 0.22, 1)
 reflection_color = Color(1, 0.85, 0.57, 1)
-sun_shimmer_period = 5.8
 sun_shimmer_strength = 0.0
-title_tilt_degrees = 23.0
-title_follow_speed = 8.0
-pier_tide_height = 2.4
-title_thickness = 10.0

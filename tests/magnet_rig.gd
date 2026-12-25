@@ -27,8 +27,8 @@ func _run()->void:
 	var invalid:=Physics.new()
 	invalid.lift_speed=NAN
 	expect(rig.physics.valid() and not invalid.valid(),"Physical inspector resource rejects non-finite speed")
-	expect(rig.get_node("Puck/Sprite") is Sprite2D and rig.sprite.texture!=null and rig.sprite.hframes==7,"Editable magnet uses actual original atlas sprite")
-	expect(rig.get_node("DockCable") is Line2D and rig.get_node("UnderwaterCable") is Line2D,"Two visible independent physical cable segments")
+	expect(rig.get_node("Магніт/Зображення") is Sprite2D and rig.sprite.texture!=null and rig.sprite.hframes==7,"Editable magnet uses actual original atlas sprite")
+	expect(rig.get_node("НадводнаЛіска") is Line2D and rig.get_node("ПідводнаЛіска") is Line2D,"Two visible independent physical cable segments")
 	expect(rig.eye is Marker2D and rig.cargo_anchor is Marker2D and rig.winch is Marker2D,"Attachment markers exist in editable scene")
 	var initial:Vector2=rig.step_motion(Vector2.ZERO,1.0,false,0,DT,90.0,tuning)
 	expect(initial.x>0 and initial.x<90.0 and initial.y>0 and initial.y<tuning.sink_speed,"Smooth starting acceleration in both axes")
@@ -65,7 +65,7 @@ func _run()->void:
 	var relaxed: float=rig.tension
 	var relaxed_curve: PackedVector2Array=rig.underwater_cable.points
 	expect(rig.puck.position==state.hook and rig.dock_cable.points[0]==state.pulley_anchor,"Editable pulley marker drives rope origin")
-	expect(rig.underwater_cable.visible and rig.underwater_cable.points[0].distance_to(rig.entry_anchor.position)<.01 and rig.underwater_cable.points[-1].distance_to(rig.puck.position+rig.eye.position)<.01,"Underwater line connects true float and magnet eye")
+	expect(rig.underwater_cable.visible and rig.underwater_cable.points[0].distance_to(rig.water_contact.position)<.01 and rig.dock_cable.points[-1].distance_to(rig.water_contact.position)<.01 and rig.underwater_cable.points[-1].distance_to(rig.puck.position+rig.eye.position)<.01,"Dry and wet line meet at actual moving water crossing and magnet eye")
 	state.lifting=true
 	rig.present(state)
 	expect(is_equal_approx(rig.tension,relaxed),"Same visual instant cannot jump tension")
@@ -80,17 +80,19 @@ func _run()->void:
 	state.phase+=DT
 	rig.present(state)
 	expect(rig.tension<held and rig.tension>relaxed,"Release eases toward slack rather than jumping")
-	state.mode=State.RETURNING
+	state.hook=Vector2(170,82)
+	state.lifting=true
 	rig.present(state)
 	expect(not rig.underwater_cable.visible and rig.dock_cable.points[-1]==rig.puck.position+rig.eye.position,"Airborne return connects dock directly")
 	state.mode=State.SNAPPED
+	state.hook=Vector2(285,150)
 	state.abort_from=state.hook
 	state.clock=.05
 	rig.present(state)
 	var old:Vector2=rig.underwater_cable.points[-1]
 	state.clock=.6
 	rig.present(state)
-	expect(rig.underwater_cable.points[-1].distance_to(rig.entry_anchor.position)<old.distance_to(rig.entry_anchor.position),"Broken line retracts to float")
+	expect(rig.dock_cable.points[-1].distance_to(state.home_anchor+rig.eye.position)<old.distance_to(state.home_anchor+rig.eye.position),"Broken line retracts toward the bank, not a surface float")
 	state.clock=1.3
 	state.phase+=0.7
 	rig.present(state)

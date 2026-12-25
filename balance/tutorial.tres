@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://cfjdoqfareb5j"]
+
+[ext_resource type="Script" uid="uid://dgsbypo0aveoy" path="res://scripts/tutorial_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+"кількість_знахідок" = 3
+"вступ" = null
+"інвентар" = null
+"магазин" = null
+"прощання" = null

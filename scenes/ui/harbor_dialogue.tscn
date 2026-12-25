@@ -1,0 +1,222 @@
+[gd_scene load_steps=33 format=3]
+
+[ext_resource type="Script" path="res://scripts/harbor_dialogue.gd" id="Script"]
+[ext_resource type="Theme" path="res://scenes/ui/dock_theme.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_idle.png" id="Idle"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_small.png" id="Small"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_wide.png" id="Wide"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_round.png" id="Round"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_blink.png" id="Blink"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_blink_half.png" id="Half"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_mid.png" id="Mid"]
+[ext_resource type="FontVariation" path="res://scenes/ui/ledger_body.tres" id="Body"]
+[ext_resource type="AudioStream" path="res://assets/audio/dialogue/pasha_1.wav" id="V1"]
+[ext_resource type="AudioStream" path="res://assets/audio/dialogue/pasha_2.wav" id="V2"]
+[ext_resource type="AudioStream" path="res://assets/audio/dialogue/pasha_3.wav" id="V3"]
+[ext_resource type="AudioStream" path="res://assets/audio/dialogue/pasha_4.wav" id="V4"]
+[ext_resource type="AudioStream" path="res://assets/audio/dialogue/pasha_5.wav" id="V5"]
+
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_small_blink_half.png" id="SmallHalf"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_small_blink.png" id="SmallClosed"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_mid_blink_half.png" id="MidHalf"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_mid_blink.png" id="MidClosed"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_wide_blink_half.png" id="WideHalf"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_wide_blink.png" id="WideClosed"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_round_blink_half.png" id="RoundHalf"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_round_blink.png" id="RoundClosed"]
+[ext_resource type="Texture2D" path="res://art/ui/panels/dialogue_chart.svg" id="Chart"]
+
+[ext_resource type="SpriteFrames" path="res://scenes/ui/pasha_stable_frames.tres" id="ActingFrames"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_stable_body.png" id="StableBody"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_stable_collar.png" id="StableCollar"]
+
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_shoulder_left.png" id="ShoulderL"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_shoulder_right.png" id="ShoulderR"]
+
+[sub_resource type="StyleBoxTexture" id="ChartCard"]
+texture = ExtResource("Chart")
+
+[sub_resource type="StyleBoxFlat" id="Action"]
+bg_color = Color(0.12, 0.30, 0.32, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.76, 0.62, 0.38, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="ActionHover"]
+bg_color = Color(0.19, 0.39, 0.39, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.76, 0.62, 0.38, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[node name="ДіалогГавані" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = ExtResource("Theme")
+script = ExtResource("Script")
+portrait = ExtResource("Idle")
+talk_small = ExtResource("Small")
+talk_wide = ExtResource("Wide")
+talk_round = ExtResource("Round")
+blink = ExtResource("Blink")
+blink_half = ExtResource("Half")
+eye_half_frames = Array[Texture2D]([ExtResource("Half"), ExtResource("SmallHalf"), ExtResource("MidHalf"), ExtResource("WideHalf"), ExtResource("RoundHalf")])
+eye_closed_frames = Array[Texture2D]([ExtResource("Blink"), ExtResource("SmallClosed"), ExtResource("MidClosed"), ExtResource("WideClosed"), ExtResource("RoundClosed")])
+talk_mid = ExtResource("Mid")
+acting_frames = ExtResource("ActingFrames")
+body_texture = ExtResource("StableBody")
+collar_texture = ExtResource("StableCollar")
+left_shoulder_texture = ExtResource("ShoulderL")
+right_shoulder_texture = ExtResource("ShoulderR")
+syllables = Array[AudioStream]([ExtResource("V1"), ExtResource("V2"), ExtResource("V3"), ExtResource("V4"), ExtResource("V5")])
+
+[node name="Затемнення" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.023, 0.061, 0.075, 0.36)
+
+[node name="Макет" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -192.0
+offset_top = -171.0
+offset_right = 192.0
+offset_bottom = 78.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Портрет" type="TextureRect" parent="Макет"]
+offset_left = 99.0
+offset_top = 0.0
+offset_right = 285.0
+offset_bottom = 157.5
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("StableBody")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="ЛівеПлече" type="TextureRect" parent="Макет/Портрет"]
+offset_right = 186.0
+offset_bottom = 157.5
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("ShoulderL")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="ПравеПлече" type="TextureRect" parent="Макет/Портрет"]
+offset_right = 186.0
+offset_bottom = 157.5
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("ShoulderR")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Голова" type="TextureRect" parent="Макет/Портрет"]
+offset_right = 186.0
+offset_bottom = 157.5
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Комір" type="TextureRect" parent="Макет/Портрет"]
+offset_right = 186.0
+offset_bottom = 157.5
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("StableCollar")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Панель" type="Panel" parent="Макет"]
+offset_left = 0.0
+offset_top = 138.0
+offset_right = 384.0
+offset_bottom = 249.0
+mouse_filter = 0
+texture_filter = 2
+theme_override_styles/panel = SubResource("ChartCard")
+
+[node name="Оповідач" type="Label" parent="Макет/Панель"]
+offset_left = 17.0
+offset_top = 4.0
+offset_right = 154.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_type_variation = &"LedgerHeading"
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.10, 0.26, 0.27, 1)
+text = "Pasha"
+vertical_alignment = 1
+
+[node name="ТекстДіалогу" type="RichTextLabel" parent="Макет/Панель"]
+offset_left = 17.0
+offset_top = 34.0
+offset_right = 367.0
+offset_bottom = 82.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.085, 0.23, 0.25, 1)
+theme_override_fonts/normal_font = ExtResource("Body")
+theme_override_font_sizes/normal_font_size = 15
+theme_override_constants/line_separation = 0
+bbcode_enabled = true
+scroll_active = false
+autowrap_mode = 2
+visible_characters_behavior = 1
+
+
+[node name="Продовжити" type="Button" parent="Макет/Панель"]
+visible = false
+modulate = Color(1, 1, 1, 0)
+disabled = true
+mouse_filter = 2
+offset_left = 286.0
+offset_top = 83.0
+offset_right = 365.0
+offset_bottom = 104.0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.96, 0.83, 0.58, 1)
+theme_override_colors/font_disabled_color = Color(0.96, 0.83, 0.58, 1)
+theme_override_colors/font_hover_color = Color(1, 0.94, 0.78, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.94, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("Action")
+theme_override_styles/disabled = SubResource("Action")
+theme_override_styles/hover = SubResource("ActionHover")
+theme_override_styles/pressed = SubResource("ActionHover")
+text = "Continue"
+
+[node name="Голос" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+max_polyphony = 1

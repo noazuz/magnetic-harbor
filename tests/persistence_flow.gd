@@ -21,6 +21,9 @@ func restart() -> void:
 		root.remove_child(game)
 		game.free()
 	game = load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	game.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	game.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	game.save_path = path
 	root.add_child(game)
 	game.set_process(false)

@@ -1,56 +1,56 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/magnet_rig.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/magnet-rig.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/magnet-rig-smooth-r41.png" id="2"]
 [ext_resource type="Resource" path="res://balance/magnet_physics.tres" id="3"]
 
-[node name="MagnetRig" type="Node2D"]
+[node name="Оснащення" type="Node2D"]
 script = ExtResource("1")
 параметри_магніту = ExtResource("3")
 
-[node name="DockCable" type="Line2D" parent="."]
+[node name="НадводнаЛіска" type="Line2D" parent="."]
 points = PackedVector2Array(143,64,143,74)
 width = 1.0
 default_color = Color(0.549,0.51,0.459,1)
 antialiased = false
 
-[node name="UnderwaterCable" type="Line2D" parent="."]
+[node name="ПідводнаЛіска" type="Line2D" parent="."]
 visible = false
 points = PackedVector2Array(143,92,143,140)
 width = 1.0
 default_color = Color(0.533,0.647,0.62,1)
 antialiased = false
 
-[node name="PixelCable" type="Node2D" parent="."]
+[node name="ПіксельнаЛіска" type="Node2D" parent="."]
 
-[node name="Winch" type="Marker2D" parent="."]
+[node name="Лебідка" type="Marker2D" parent="."]
 position = Vector2(143,64)
 
-[node name="Entry" type="Marker2D" parent="."]
+[node name="КонтактЗВодою" type="Marker2D" parent="."]
 position = Vector2(298,92)
 
-[node name="Puck" type="Node2D" parent="."]
+[node name="Магніт" type="Node2D" parent="."]
 position = Vector2(143,81)
 
-[node name="Sprite" type="Sprite2D" parent="Puck"]
+[node name="Зображення" type="Sprite2D" parent="Магніт"]
 texture_filter = 1
-position = Vector2(-10,-10)
+position = Vector2(-11,-11)
 texture = ExtResource("2")
 centered = false
-hframes = 7
-frame = 3
+hframes = 19
+frame = 9
 
-[node name="Eye" type="Marker2D" parent="Puck"]
+[node name="Вушко" type="Marker2D" parent="Магніт"]
 position = Vector2(0,-7)
 
-[node name="CargoAnchor" type="Marker2D" parent="Puck"]
+[node name="КріпленняВантажу" type="Marker2D" parent="Магніт"]
 position = Vector2(0,10)
 
-[node name="SparePuck" type="Sprite2D" parent="."]
+[node name="ЗапаснийМагніт" type="Sprite2D" parent="."]
 visible = false
 texture_filter = 1
-position = Vector2(133,71)
+position = Vector2(132,70)
 texture = ExtResource("2")
 centered = false
-hframes = 7
-frame = 3
+hframes = 19
+frame = 9

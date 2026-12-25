@@ -1,0 +1,47 @@
+[gd_resource type="Theme" format=3 uid="uid://dhaafsbiw7gcd"]
+
+[ext_resource type="FontFile" uid="uid://0kq6bppws51g" path="res://assets/ui/fonts/alegreya/Alegreya-Variable.ttf" id="Alegreya"]
+[ext_resource type="FontVariation" path="res://scenes/ui/ledger_body.tres" id="BodyFont"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button_disabled.tres" id="Disabled"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button_focus.tres" id="Focus"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button_hover.tres" id="Hover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="Normal"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/panel.tres" id="Panel"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/button_pressed.tres" id="Pressed"]
+
+[sub_resource type="FontVariation" id="LedgerHeadingFont"]
+base_font = ExtResource("Alegreya")
+variation_opentype = {
+"wght": 600.0
+}
+
+[resource]
+default_font = ExtResource("BodyFont")
+default_font_size = 13
+Button/colors/font_color = Color(0.949, 0.886, 0.741, 1)
+Button/colors/font_disabled_color = Color(0.7, 0.72, 0.77, 1)
+Button/colors/font_focus_color = Color(1, 0.944, 0.825, 1)
+Button/colors/font_hover_color = Color(1, 0.95294, 0.84314, 1)
+Button/colors/font_pressed_color = Color(1, 0.95294, 0.84314, 1)
+Button/constants/h_separation = 4
+Button/constants/icon_max_width = 13
+Button/font_sizes/font_size = 13
+Button/fonts/font = ExtResource("BodyFont")
+Button/styles/disabled = ExtResource("Disabled")
+Button/styles/focus = ExtResource("Focus")
+Button/styles/hover = ExtResource("Hover")
+Button/styles/hover_pressed = ExtResource("Pressed")
+Button/styles/normal = ExtResource("Normal")
+Button/styles/pressed = ExtResource("Pressed")
+Label/colors/font_color = Color(0.949, 0.886, 0.741, 1)
+Label/fonts/font = ExtResource("BodyFont")
+LedgerHeading/base_type = &"Label"
+LedgerHeading/fonts/font = SubResource("LedgerHeadingFont")
+Panel/styles/panel = ExtResource("Panel")
+PriceButton/base_type = &"Button"
+PriceButton/styles/disabled = ExtResource("Disabled")
+PriceButton/styles/focus = ExtResource("Focus")
+PriceButton/styles/hover = ExtResource("Hover")
+PriceButton/styles/hover_pressed = ExtResource("Pressed")
+PriceButton/styles/normal = ExtResource("Normal")
+PriceButton/styles/pressed = ExtResource("Pressed")

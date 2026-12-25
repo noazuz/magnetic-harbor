@@ -128,6 +128,9 @@ func _run() -> void:
 	native_capture=DisplayServer.get_name()!="headless" and not args.is_empty()
 	if not args.is_empty():output_dir=args[0]
 	g=load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	g.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	g.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	g.save_path=""
 	g.slot_directory_override=args[1] if args.size()>1 else "user://__shelf_test_"+str(Time.get_ticks_usec())
 	root.add_child(g)

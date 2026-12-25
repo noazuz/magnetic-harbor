@@ -35,9 +35,9 @@ func _run() -> void:
 		verify(absf(g.aim_marker_x-x)<absf(before-x) and absf(g.aim_marker_x-before)<absf(x-before),"Visible marker approaches rather than stepping instantly")
 		g._step(.5)
 		verify(absf(g.aim_marker_x-x)<.15,"Marker settles on selected surface coordinate")
-		for invalid in [Vector2(x,g.SURFACE-12), Vector2(x,g._bed(x)+1), Vector2(g.tuning.cast_min_x-1,g.SURFACE+25),Vector2(g.max_cast_x()+1,g.SURFACE+25)]:
+		for invalid in [Vector2(x,g.SURFACE-12), Vector2(x,g._bed(x)+1), Vector2(g.tuning.left_water_limit-1,g.SURFACE+25)]:
 			g._pointer_button(g._screen_point(invalid),true)
-			verify(g.mode==g.SURFACE_AIM and is_equal_approx(g.surface_x,x),"Sky, ground and places outside reach cannot steal selection or cast")
+			verify(g.mode==g.SURFACE_AIM and is_equal_approx(g.surface_x,x),"Sky, sediment and dry-side boundaries cannot steal selection or cast")
 		verify(not g._can_aim_at(Vector2(-1,-1)),"Letterbox/outside ignored")
 		for panel in [g.inventory_ui,g.shop_ui]:
 			panel.set_open(true,false)
@@ -53,6 +53,22 @@ func _run() -> void:
 		verify(g.mode==g.DIVING,"Projected cast enters play")
 		g._pointer_button(g._screen_point(g.hook+Vector2(20,30)),true)
 		verify(g.mouse_held and g.mouse_fresh,"Underwater pointer still controls horizontal steering")
+	# Valid water beyond either end snaps to the nearest legal cast target.
+	for side in [-1,1]:
+		fresh()
+		await process_frame
+		var edge: float = g.tuning.cast_min_x if side < 0 else g.max_cast_x()
+		var outside_x: float = edge-3.0 if side < 0 else edge+45.0
+		var outside: Vector2 = g._screen_point(Vector2(outside_x,g.SURFACE+35.0))
+		verify(g._can_aim_at(outside),"Water outside spool range still accepts aim")
+		g._pointer_motion(outside)
+		verify(is_equal_approx(g.surface_x,edge),"Aim clamps to nearest legal edge")
+		g.shop_ui.set_open(true,false)
+		g._pointer_button(outside,true)
+		verify(g.mode==g.SURFACE_AIM,"Shop blocks out-of-range water click")
+		g.shop_ui.set_open(false,false)
+		g._pointer_button(outside,true)
+		verify(g.mode==g.CASTING and is_equal_approx(g.entry.x,edge),"Click beyond spool range casts exactly at edge")
 	fresh()
 	g.tuning.плавність_мітки_закидання = 0.0
 	var target_x: float = g.max_cast_x() - 2.0

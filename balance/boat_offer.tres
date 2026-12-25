@@ -1,0 +1,8 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/boat_offer_tuning.gd" id="BoatOffer"]
+
+[resource]
+script = ExtResource("BoatOffer")
+ціна_човна = 100
+час_перегляду_мапи = 3.0

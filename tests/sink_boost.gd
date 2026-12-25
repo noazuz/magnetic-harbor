@@ -39,6 +39,9 @@ func _run() -> void:
 	expect(InputMap.has_action("sink_fast") and config.size()==1 and config[0] is InputEventKey and config[0].physical_keycode==KEY_S,
 		"Project InputMap binds held physical S alone")
 	game=load("res://scenes/main.tscn").instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	game.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	game.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	game.save_path=""
 	root.add_child(game)
 	game.set_process(false)
@@ -83,7 +86,7 @@ func _run() -> void:
 	game.vel=Vector2.ZERO
 	physical(KEY_S,true)
 	step_for(.40)
-	expect(game.hook.distance_to(game.entry)<=game.cable_limit+.05 and game.hook.y<=game.floor_for_magnet(game.hook.x)+.05,
+	expect(game.hook.distance_to(game.pulley_anchor)<=game.paid_line_limit()+.05 and game.hook.y<=game.floor_for_magnet(game.hook.x)+.05,
 		"Held S respects authored cable and sediment constraints")
 	physical(KEY_S,false)
 	# Invalid new inspector settings are rejected without changing defaults.

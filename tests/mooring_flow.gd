@@ -17,6 +17,9 @@ func restart() -> void:
 		root.remove_child(scene)
 		scene.free()
 	scene = load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	scene.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	scene.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	scene.save_path = ""
 	scene.slot_directory_override = directory
 	# This suite fast-forwards and replaces full scenes. Do not start live
@@ -50,7 +53,7 @@ func choose_voyage(index: int) -> bool:
 	return not menu.visible and scene.slots.active_slot==index
 func open_slots() -> void:
 	scene.open_menu(true)
-	scene.title_menu.get_node("Pause/Load").pressed.emit()
+	scene.title_menu.get_node("Пауза/Завантажити").pressed.emit()
 
 func version(index: int) -> String:
 	return str(scene.slot_rows()[index].revision)
@@ -88,7 +91,10 @@ func _run() -> void:
 	var hold := InputEventKey.new()
 	hold.keycode=KEY_SPACE;hold.physical_keycode=KEY_SPACE;hold.pressed=true
 	root.push_input(hold,true)
-	verify(tick_until(g.RETURNING) and g.dive_left>0.2,"Holding Space physically returns starter treasure on time")
+	for k in range(600):
+		if g.hook.y<g.SURFACE or g.mode!=g.DIVING:break
+		g._step(TICK)
+	verify(g.mode==g.DIVING and g.hook.y<g.SURFACE and g.ledger.total_quantity()==0,"Holding Space physically emerges without depositing until bank")
 	verify(tick_until(g.SURFACE_AIM) and g.ledger.total_quantity()==1 and g.ledger.coins==0,"Landing only banks items")
 	hold.pressed=false;root.push_input(hold,true)
 	open_slots()

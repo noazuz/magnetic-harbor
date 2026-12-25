@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/voyage_button.tscn" id="slot"]
 [ext_resource type="Theme" path="res://balance/menu_theme.tres" id="theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu_panorama.tscn" id="panorama"]
-[ext_resource type="Texture2D" path="res://art/ui/panels/ledger_rule.svg" id="rule"]
+[ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="rule"]
 
 [ext_resource type="Shader" path="res://scripts/title_tilt.gdshader" id="tilt"]
 
@@ -15,34 +15,34 @@ resource_local_to_scene = true
 shader = ExtResource("tilt")
 
 [sub_resource type="ViewportTexture" id="Imprint"]
-viewport_path = NodePath("Home/Logo/Artwork")
+viewport_path = NodePath("ГоловнийЕкран/Логотип/Полотно")
 
-[node name="TitleMenu" type="Control"]
+[node name="ГоловнеМеню" type="Control"]
 offset_right = 640.0
 offset_bottom = 360.0
 theme = ExtResource("theme")
 texture_filter = 2
 script = ExtResource("menu")
 
-[node name="Panorama" parent="." instance=ExtResource("panorama")]
+[node name="Панорама" parent="." instance=ExtResource("panorama")]
 
-[node name="Shade" type="ColorRect" parent="."]
+[node name="Тінь" type="ColorRect" parent="."]
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0.024, 0.078, 0.108, 0)
 
-[node name="Home" type="Control" parent="."]
+[node name="ГоловнийЕкран" type="Control" parent="."]
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
 
-[node name="Logo" type="Control" parent="Home"]
+[node name="Логотип" type="Control" parent="ГоловнийЕкран"]
 offset_right = 640.0
 offset_bottom = 164.0
 mouse_filter = 2
 
-[node name="Artwork" type="SubViewport" parent="Home/Logo"]
+[node name="Полотно" type="SubViewport" parent="ГоловнийЕкран/Логотип"]
 size = Vector2i(1920, 492)
 size_2d_override = Vector2i(640, 164)
 size_2d_override_stretch = true
@@ -50,11 +50,11 @@ transparent_bg = true
 gui_disable_input = true
 render_target_update_mode = 1
 
-[node name="Ink" type="Control" parent="Home/Logo/Artwork"]
+[node name="ТекстЛоготипа" type="Control" parent="ГоловнийЕкран/Логотип/Полотно"]
 theme = ExtResource("theme")
 mouse_filter = 2
 
-[node name="Face" type="TextureRect" parent="Home/Logo"]
+[node name="Зображення" type="TextureRect" parent="ГоловнийЕкран/Логотип"]
 offset_right = 640.0
 offset_bottom = 164.0
 expand_mode = 1
@@ -63,7 +63,7 @@ texture = SubResource("Imprint")
 material = SubResource("Lettering")
 mouse_filter = 2
 
-[node name="Magnetic" type="Label" parent="Home/Logo/Artwork/Ink"]
+[node name="Магнітний" type="Label" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа"]
 offset_left = 2.0
 offset_top = 22.0
 offset_right = 642.0
@@ -73,7 +73,7 @@ text = "MAGNETIC"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Harbor" type="Label" parent="Home/Logo/Artwork/Ink"]
+[node name="Гавань" type="Label" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа"]
 offset_left = 0.0
 offset_top = 47.0
 offset_right = 640.0
@@ -83,43 +83,43 @@ text = "HARBOR"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Crest" type="Node2D" parent="Home/Logo/Artwork/Ink"]
+[node name="Емблема" type="Node2D" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа"]
 position = Vector2(320, 142)
 modulate = Color(0.084, 0.17, 0.22, 1)
 
-[node name="Left" type="Polygon2D" parent="Home/Logo/Artwork/Ink/Crest"]
+[node name="Ліворуч" type="Polygon2D" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа/Емблема"]
 polygon = PackedVector2Array(-109, 0, -23, -1, -18, -3, -13, 0, -18, 3, -23, 1)
 
-[node name="Right" type="Polygon2D" parent="Home/Logo/Artwork/Ink/Crest"]
+[node name="Праворуч" type="Polygon2D" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа/Емблема"]
 polygon = PackedVector2Array(109, 0, 23, -1, 18, -3, 13, 0, 18, 3, 23, 1)
 
-[node name="Ring" type="Line2D" parent="Home/Logo/Artwork/Ink/Crest"]
+[node name="Кільце" type="Line2D" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа/Емблема"]
 points = PackedVector2Array(0, -5, -2.4, -6.5, -2.4, -9, 0, -10.5, 2.4, -9, 2.4, -6.5, 0, -5)
 width = 1.8
 joint_mode = 2
 antialiased = true
 
-[node name="Shank" type="Line2D" parent="Home/Logo/Artwork/Ink/Crest"]
+[node name="Стрижень" type="Line2D" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа/Емблема"]
 points = PackedVector2Array(0, -5, 0, 9)
 width = 2.4
 
-[node name="Stock" type="Line2D" parent="Home/Logo/Artwork/Ink/Crest"]
+[node name="Запас" type="Line2D" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа/Емблема"]
 points = PackedVector2Array(-5, -2, 5, -2)
 width = 2.0
 
-[node name="Crown" type="Line2D" parent="Home/Logo/Artwork/Ink/Crest"]
+[node name="ПяткаЯкоря" type="Line2D" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа/Емблема"]
 points = PackedVector2Array(-8, 3, -5, 7, 0, 9, 5, 7, 8, 3)
 width = 2.0
 joint_mode = 2
 antialiased = true
 
-[node name="WestFluke" type="Polygon2D" parent="Home/Logo/Artwork/Ink/Crest"]
+[node name="ЛіваЛапаЯкоря" type="Polygon2D" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа/Емблема"]
 polygon = PackedVector2Array(-10, 6, -9, 0, -4, 4)
 
-[node name="EastFluke" type="Polygon2D" parent="Home/Logo/Artwork/Ink/Crest"]
+[node name="ПраваЛапаЯкоря" type="Polygon2D" parent="ГоловнийЕкран/Логотип/Полотно/ТекстЛоготипа/Емблема"]
 polygon = PackedVector2Array(10, 6, 9, 0, 4, 4)
 
-[node name="Start" type="Button" parent="Home"]
+[node name="Почати" type="Button" parent="ГоловнийЕкран"]
 offset_left = 235.0
 offset_top = 187.0
 offset_right = 405.0
@@ -129,31 +129,7 @@ theme_type_variation = &"Primary"
 text = "Start"
 script = ExtResource("button")
 
-[node name="Inlay" type="Node2D" parent="Home/Start"]
-position = Vector2(85, 18)
-modulate = Color(0.42, 0.25, 0.115, 1)
-
-[node name="Port" type="Polygon2D" parent="Home/Start/Inlay"]
-antialiased = true
-polygon = PackedVector2Array(-75, 0, -70, -3, -65, 0, -70, 3)
-
-[node name="Starboard" type="Polygon2D" parent="Home/Start/Inlay"]
-antialiased = true
-polygon = PackedVector2Array(75, 0, 70, -3, 65, 0, 70, 3)
-
-[node name="Bevel" type="Line2D" parent="Home/Start/Inlay"]
-antialiased = true
-points = PackedVector2Array(-82, -8, -82, -12, -79, -15, 79, -15, 82, -12, 82, -8)
-width = 0.65
-default_color = Color(1, 1, 1, 0.5)
-
-[node name="Foot" type="Line2D" parent="Home/Start/Inlay"]
-antialiased = true
-points = PackedVector2Array(-82, 8, -82, 12, -79, 15, 79, 15, 82, 12, 82, 8)
-width = 0.65
-default_color = Color(1, 1, 1, 0.46)
-
-[node name="Settings" type="Button" parent="Home"]
+[node name="Налаштування" type="Button" parent="ГоловнийЕкран"]
 offset_left = 235.0
 offset_top = 233.0
 offset_right = 405.0
@@ -163,31 +139,7 @@ theme_type_variation = &"MenuAction"
 text = "Settings"
 script = ExtResource("button")
 
-[node name="Inlay" type="Node2D" parent="Home/Settings"]
-position = Vector2(85, 18)
-modulate = Color(0.89, 0.68, 0.402, 1)
-
-[node name="Port" type="Polygon2D" parent="Home/Settings/Inlay"]
-antialiased = true
-polygon = PackedVector2Array(-75, 0, -70, -3, -65, 0, -70, 3)
-
-[node name="Starboard" type="Polygon2D" parent="Home/Settings/Inlay"]
-antialiased = true
-polygon = PackedVector2Array(75, 0, 70, -3, 65, 0, 70, 3)
-
-[node name="Bevel" type="Line2D" parent="Home/Settings/Inlay"]
-antialiased = true
-points = PackedVector2Array(-82, -8, -82, -12, -79, -15, 79, -15, 82, -12, 82, -8)
-width = 0.65
-default_color = Color(1, 1, 1, 0.5)
-
-[node name="Foot" type="Line2D" parent="Home/Settings/Inlay"]
-antialiased = true
-points = PackedVector2Array(-82, 8, -82, 12, -79, 15, 79, 15, 82, 12, 82, 8)
-width = 0.65
-default_color = Color(1, 1, 1, 0.46)
-
-[node name="Exit" type="Button" parent="Home"]
+[node name="Вихід" type="Button" parent="ГоловнийЕкран"]
 offset_left = 235.0
 offset_top = 279.0
 offset_right = 405.0
@@ -197,45 +149,22 @@ theme_type_variation = &"MenuAction"
 text = "Exit"
 script = ExtResource("button")
 
-[node name="Inlay" type="Node2D" parent="Home/Exit"]
-position = Vector2(85, 18)
-modulate = Color(0.89, 0.68, 0.402, 1)
-
-[node name="Port" type="Polygon2D" parent="Home/Exit/Inlay"]
-antialiased = true
-polygon = PackedVector2Array(-75, 0, -70, -3, -65, 0, -70, 3)
-
-[node name="Starboard" type="Polygon2D" parent="Home/Exit/Inlay"]
-antialiased = true
-polygon = PackedVector2Array(75, 0, 70, -3, 65, 0, 70, 3)
-
-[node name="Bevel" type="Line2D" parent="Home/Exit/Inlay"]
-antialiased = true
-points = PackedVector2Array(-82, -8, -82, -12, -79, -15, 79, -15, 82, -12, 82, -8)
-width = 0.65
-default_color = Color(1, 1, 1, 0.5)
-
-[node name="Foot" type="Line2D" parent="Home/Exit/Inlay"]
-antialiased = true
-points = PackedVector2Array(-82, 8, -82, 12, -79, 15, 79, 15, 82, 12, 82, 8)
-width = 0.65
-default_color = Color(1, 1, 1, 0.46)
-
-[node name="Pause" type="Panel" parent="."]
+[node name="Пауза" type="Panel" parent="."]
 visible = false
 offset_left = 211.0
 offset_top = 41.0
 offset_right = 429.0
 offset_bottom = 319.0
 
-[node name="Heading" type="Label" parent="Pause"]
+[node name="Заголовок" type="Label" parent="Пауза"]
 offset_right = 218.0
 offset_top = 7.0
 offset_bottom = 46.0
 horizontal_alignment = 1
+theme_type_variation = &"Heading"
 text = "Paused"
 
-[node name="Resume" type="Button" parent="Pause"]
+[node name="Відновити" type="Button" parent="Пауза"]
 offset_left = 21.0
 offset_right = 197.0
 offset_top = 50.0
@@ -243,7 +172,7 @@ offset_bottom = 86.0
 text = "Resume"
 script = ExtResource("button")
 
-[node name="Load" type="Button" parent="Pause"]
+[node name="Завантажити" type="Button" parent="Пауза"]
 offset_left = 21.0
 offset_right = 197.0
 offset_top = 94.0
@@ -251,7 +180,7 @@ offset_bottom = 130.0
 text = "Load"
 script = ExtResource("button")
 
-[node name="Settings" type="Button" parent="Pause"]
+[node name="Налаштування" type="Button" parent="Пауза"]
 offset_left = 21.0
 offset_right = 197.0
 offset_top = 138.0
@@ -259,7 +188,7 @@ offset_bottom = 174.0
 text = "Settings"
 script = ExtResource("button")
 
-[node name="Main" type="Button" parent="Pause"]
+[node name="ГоловнеМеню" type="Button" parent="Пауза"]
 offset_left = 21.0
 offset_right = 197.0
 offset_top = 182.0
@@ -267,7 +196,7 @@ offset_bottom = 218.0
 text = "Exit to menu"
 script = ExtResource("button")
 
-[node name="Exit" type="Button" parent="Pause"]
+[node name="Вихід" type="Button" parent="Пауза"]
 offset_left = 21.0
 offset_right = 197.0
 offset_top = 226.0
@@ -275,14 +204,14 @@ offset_bottom = 262.0
 text = "Exit game"
 script = ExtResource("button")
 
-[node name="Voyages" type="Panel" parent="."]
+[node name="Подорожі" type="Panel" parent="."]
 visible = false
 offset_left = 143.0
 offset_top = 47.0
 offset_right = 497.0
 offset_bottom = 313.0
 
-[node name="Title" type="Label" parent="Voyages"]
+[node name="Заголовок" type="Label" parent="Подорожі"]
 offset_left = 12.0
 offset_top = 9.0
 offset_right = 342.0
@@ -292,7 +221,7 @@ text = "Choose a save"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Rule" type="TextureRect" parent="Voyages"]
+[node name="Роздільник" type="TextureRect" parent="Подорожі"]
 offset_left = 27.0
 offset_top = 47.0
 offset_right = 327.0
@@ -301,25 +230,25 @@ mouse_filter = 2
 texture = ExtResource("rule")
 expand_mode = 1
 
-[node name="Slot1" parent="Voyages" instance=ExtResource("slot")]
+[node name="Комірка1" parent="Подорожі" instance=ExtResource("slot")]
 offset_left = 23.0
 offset_top = 64.0
 offset_right = 331.0
 offset_bottom = 100.0
 
-[node name="Slot2" parent="Voyages" instance=ExtResource("slot")]
+[node name="Комірка2" parent="Подорожі" instance=ExtResource("slot")]
 offset_left = 23.0
 offset_top = 109.0
 offset_right = 331.0
 offset_bottom = 145.0
 
-[node name="Slot3" parent="Voyages" instance=ExtResource("slot")]
+[node name="Комірка3" parent="Подорожі" instance=ExtResource("slot")]
 offset_left = 23.0
 offset_top = 154.0
 offset_right = 331.0
 offset_bottom = 190.0
 
-[node name="Warning" type="Label" parent="Voyages"]
+[node name="Попередження" type="Label" parent="Подорожі"]
 offset_left = 15.0
 offset_top = 193.0
 offset_right = 339.0
@@ -327,11 +256,11 @@ offset_bottom = 216.0
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.68, 0.51, 1)
+theme_override_colors/font_color = Color(1, 0.68235, 0.56471, 1)
 theme_override_font_sizes/font_size = 12
 text_overrun_behavior = 3
 
-[node name="Back" type="Button" parent="Voyages"]
+[node name="Назад" type="Button" parent="Подорожі"]
 offset_left = 121.0
 offset_top = 218.0
 offset_right = 233.0
@@ -340,7 +269,7 @@ mouse_default_cursor_shape = 2
 text = "Back"
 script = ExtResource("button")
 
-[node name="Settings" type="Panel" parent="."]
+[node name="Налаштування" type="Panel" parent="."]
 visible = false
 offset_left = 143.0
 offset_top = 42.0
@@ -348,7 +277,7 @@ offset_right = 497.0
 offset_bottom = 318.0
 script = ExtResource("settings")
 
-[node name="Title" type="Label" parent="Settings"]
+[node name="Заголовок" type="Label" parent="Налаштування"]
 offset_left = 12.0
 offset_top = 9.0
 offset_right = 342.0
@@ -358,7 +287,7 @@ text = "Settings"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Rule" type="TextureRect" parent="Settings"]
+[node name="Роздільник" type="TextureRect" parent="Налаштування"]
 offset_left = 27.0
 offset_top = 47.0
 offset_right = 327.0
@@ -367,7 +296,7 @@ mouse_filter = 2
 texture = ExtResource("rule")
 expand_mode = 1
 
-[node name="MusicLabel" type="Label" parent="Settings"]
+[node name="НаписМузика" type="Label" parent="Налаштування"]
 offset_left = 31.0
 offset_top = 64.0
 offset_right = 135.0
@@ -376,24 +305,24 @@ text = "Music"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Music" type="HSlider" parent="Settings"]
+[node name="Музика" type="HSlider" parent="Налаштування"]
 offset_left = 147.0
 offset_top = 67.0
 offset_right = 273.0
 offset_bottom = 87.0
 mouse_default_cursor_shape = 2
-value = 85.0
+value = 50.0
 
-[node name="MusicValue" type="Label" parent="Settings"]
+[node name="РівеньМузики" type="Label" parent="Налаштування"]
 offset_left = 282.0
 offset_top = 64.0
 offset_right = 325.0
 offset_bottom = 90.0
-text = "85%"
+text = "50%"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="EffectsLabel" type="Label" parent="Settings"]
+[node name="НаписЕфекти" type="Label" parent="Налаштування"]
 offset_left = 31.0
 offset_top = 100.0
 offset_right = 135.0
@@ -402,24 +331,24 @@ text = "Sound effects"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Effects" type="HSlider" parent="Settings"]
+[node name="Ефекти" type="HSlider" parent="Налаштування"]
 offset_left = 147.0
 offset_top = 103.0
 offset_right = 273.0
 offset_bottom = 123.0
 mouse_default_cursor_shape = 2
-value = 85.0
+value = 50.0
 
-[node name="EffectsValue" type="Label" parent="Settings"]
+[node name="РівеньЕфектів" type="Label" parent="Налаштування"]
 offset_left = 282.0
 offset_top = 100.0
 offset_right = 325.0
 offset_bottom = 126.0
-text = "85%"
+text = "50%"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="FullscreenLabel" type="Label" parent="Settings"]
+[node name="НаписПовнийЕкран" type="Label" parent="Налаштування"]
 offset_left = 31.0
 offset_top = 136.0
 offset_right = 171.0
@@ -428,7 +357,7 @@ text = "Fullscreen"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Fullscreen" type="Button" parent="Settings"]
+[node name="ПовнийЕкран" type="Button" parent="Налаштування"]
 offset_left = 213.0
 offset_top = 136.0
 offset_right = 324.0
@@ -437,7 +366,7 @@ mouse_default_cursor_shape = 2
 text = "On"
 script = ExtResource("button")
 
-[node name="MotionLabel" type="Label" parent="Settings"]
+[node name="НаписРух" type="Label" parent="Налаштування"]
 offset_left = 31.0
 offset_top = 174.0
 offset_right = 201.0
@@ -446,7 +375,7 @@ text = "Menu motion"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Motion" type="Button" parent="Settings"]
+[node name="Рух" type="Button" parent="Налаштування"]
 offset_left = 213.0
 offset_top = 174.0
 offset_right = 324.0
@@ -455,7 +384,7 @@ mouse_default_cursor_shape = 2
 text = "Full"
 script = ExtResource("button")
 
-[node name="Warning" type="Label" parent="Settings"]
+[node name="Попередження" type="Label" parent="Налаштування"]
 offset_left = 10.0
 offset_top = 202.0
 offset_right = 344.0
@@ -464,10 +393,10 @@ text = "Could not save settings."
 horizontal_alignment = 1
 vertical_alignment = 1
 visible = false
-theme_override_colors/font_color = Color(1, 0.68, 0.51, 1)
+theme_override_colors/font_color = Color(1, 0.68235, 0.56471, 1)
 theme_override_font_sizes/font_size = 12
 
-[node name="Back" type="Button" parent="Settings"]
+[node name="Назад" type="Button" parent="Налаштування"]
 offset_left = 121.0
 offset_top = 225.0
 offset_right = 233.0
@@ -476,18 +405,18 @@ mouse_default_cursor_shape = 2
 text = "Back"
 script = ExtResource("button")
 
-[node name="SaveTimer" type="Timer" parent="Settings"]
+[node name="ТаймерЗбереження" type="Timer" parent="Налаштування"]
 one_shot = true
 wait_time = 0.25
 
-[node name="ExitPrompt" type="Panel" parent="."]
+[node name="ЗапитВиходу" type="Panel" parent="."]
 visible = false
 offset_left = 143.0
 offset_top = 104.0
 offset_right = 497.0
 offset_bottom = 256.0
 
-[node name="Title" type="Label" parent="ExitPrompt"]
+[node name="Заголовок" type="Label" parent="ЗапитВиходу"]
 offset_left = 12.0
 offset_top = 9.0
 offset_right = 342.0
@@ -497,7 +426,7 @@ text = "Exit"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Rule" type="TextureRect" parent="ExitPrompt"]
+[node name="Роздільник" type="TextureRect" parent="ЗапитВиходу"]
 offset_left = 27.0
 offset_top = 47.0
 offset_right = 327.0
@@ -506,7 +435,7 @@ mouse_filter = 2
 texture = ExtResource("rule")
 expand_mode = 1
 
-[node name="Question" type="Label" parent="ExitPrompt"]
+[node name="Запитання" type="Label" parent="ЗапитВиходу"]
 offset_left = 20.0
 offset_top = 58.0
 offset_right = 334.0
@@ -515,7 +444,7 @@ text = "Exit the game?"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Cancel" type="Button" parent="ExitPrompt"]
+[node name="Скасувати" type="Button" parent="ЗапитВиходу"]
 offset_left = 51.0
 offset_top = 99.0
 offset_right = 166.0
@@ -524,7 +453,7 @@ mouse_default_cursor_shape = 2
 text = "Cancel"
 script = ExtResource("button")
 
-[node name="Quit" type="Button" parent="ExitPrompt"]
+[node name="Завершити" type="Button" parent="ЗапитВиходу"]
 offset_left = 188.0
 offset_top = 99.0
 offset_right = 303.0
@@ -533,16 +462,16 @@ mouse_default_cursor_shape = 2
 text = "Exit"
 script = ExtResource("button")
 
-[node name="Audio" type="Node" parent="."]
+[node name="Аудіо" type="Node" parent="."]
 
-[node name="Focus" type="AudioStreamPlayer" parent="Audio"]
+[node name="Фокус" type="AudioStreamPlayer" parent="Аудіо"]
 bus = &"Harbor"
 
-[node name="Accept" type="AudioStreamPlayer" parent="Audio"]
+[node name="Підтвердження" type="AudioStreamPlayer" parent="Аудіо"]
 bus = &"Harbor"
 
-[node name="Back" type="AudioStreamPlayer" parent="Audio"]
+[node name="Назад" type="AudioStreamPlayer" parent="Аудіо"]
 bus = &"Harbor"
 
-[node name="Launch" type="AudioStreamPlayer" parent="Audio"]
+[node name="Початок" type="AudioStreamPlayer" parent="Аудіо"]
 bus = &"Harbor"

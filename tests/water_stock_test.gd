@@ -22,6 +22,9 @@ func scene(path: String = "") -> void:
 		root.remove_child(g)
 		g.free()
 	g = load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	g.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	g.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	g.save_path = path
 	root.add_child(g)
 	g.set_process(false)
@@ -85,7 +88,7 @@ func _run() -> void:
 	tick(g.tuning.spawn_interval-1.0)
 	expect(g.water.serial==0 and g.water.progress>.90, "No early deposit")
 	var occupied_id := 0
-	var steady_pos: Vector2 = g.water.position(occupied_id)
+	var steady_anchor: Vector2 = g.water.sites[occupied_id].anchor
 	tick(1.05)
 	var arriving := -1
 	for i in range(g.water.sites.size()):
@@ -100,7 +103,7 @@ func _run() -> void:
 		expect(g.water.visibility(arriving)>alpha and g.water.visibility(arriving)<1 and g.water.position(arriving).distance_to(p)<16, "Continuous reveal with current drift")
 		tick(.90)
 		expect(g.water.visibility(arriving)==1 and g.water.available(arriving), "Fully visible, now collectible")
-	expect(g.water.position(occupied_id).distance_to(steady_pos)<4.5, "Existing item doesn't jump when another arrives")
+	expect(g.water.sites[occupied_id].anchor==steady_anchor, "Existing item retains its physical berth while another arrives")
 	g.shop_ui.set_open(true)
 	var before: int = g.water.serial
 	tick(15)
@@ -147,6 +150,7 @@ func _run() -> void:
 			break
 	expect(g.ledger.coins==50 and g.ledger.total_quantity()==0,"Can earn rate upgrade by fishing/selling, without seed money")
 	g.shop_ui.set_open(true)
+	g.shop_ui._select_category(g.shop_ui.Category.ECONOMY,false)
 	var carry_progress: float = g.water.progress
 	expect(g.buy_upgrade("spawn") and g.ledger.coins==0 and g.ledger.upgrade_level("spawn")==1, "Real dock purchase costs 50 and persists one level")
 	expect(is_equal_approx(g.water.progress,carry_progress) and g.spawn_rate==1.5,"Upgrade speeds future time by ×1.5, preserving current progress")

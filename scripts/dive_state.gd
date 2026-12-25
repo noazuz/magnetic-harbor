@@ -4,6 +4,7 @@ extends Node2D
 const WaterStock = preload("res://scripts/water_stock.gd")
 const Tuning = preload("res://scripts/harbor_tuning.gd")
 const UpgradeRules = preload("res://scripts/upgrade_rules.gd")
+const TreasureTuning = preload("res://scripts/treasure_tuning.gd")
 const VIEW := Vector2i(704, 396)
 const DESIGN := Vector2i(640, 360)
 const WORLD_SCALE := float(DESIGN.x)/VIEW.x
@@ -18,9 +19,44 @@ const DEPTH_BANDS := 4
 ## Значення за замовчуванням збігаються з артом; у грі координати беруться з маркерів Причалу.
 var pulley_anchor := Vector2(PULLEY)
 var home_anchor := HOME
+const REGION_HARBOR := "harbor"
+const REGION_WRECK := "wreckwater"
+const OceanProfile = preload("res://scripts/voyage_region.gd")
+var collision_region: OceanProfile
+var current_region_id: String = REGION_HARBOR
+var world_dimensions := MAP
+var vessel_left_edge := 0.0
+var vessel_right_edge := 0.0
+func world_extent() -> Vector2i:
+	return world_dimensions
+func surface_camera_offset() -> Vector2:
+	return Vector2(float(world_dimensions.x-VIEW.x)*.5,0.0) if is_ocean_region() else Vector2.ZERO
+func default_cast_x() -> float:
+	return home_anchor.x+110.0 if is_ocean_region() else CAST_DEFAULT_X
+func min_cast_x_for(cable: float) -> float:
+	if not is_ocean_region(): return tuning.cast_min_x
+	return maxf(surface_camera_offset().x+CAST_RIGHT_MARGIN,pulley_anchor.x-cable*tuning.cast_reach_per_line_pixel)
+func max_cast_x_for(cable: float) -> float:
+	return clampf(pulley_anchor.x+cable*tuning.cast_reach_per_line_pixel,min_cast_x_for(cable),surface_camera_offset().x+VIEW.x-CAST_RIGHT_MARGIN)
+func min_cast_x() -> float:
+	return min_cast_x_for(available_cast_cable())
+func normalize_cast_x(x: float) -> float:
+	var target:=clampf(x,min_cast_x(),max_cast_x())
+	# A surface entry cannot intersect the wooden hull. The magnet is free
+	# to swim under it and can be cast into real water on either side.
+	if is_ocean_region() and target>=vessel_left_edge-5.0 and target<=vessel_right_edge+5.0:
+		var left:=vessel_left_edge-6.0
+		var right:=vessel_right_edge+6.0
+		target=left if absf(target-left)<absf(target-right) and left>=min_cast_x() else right
+	return clampf(target,min_cast_x(),max_cast_x())
+
+func is_ocean_region() -> bool:
+	return current_region_id==REGION_WRECK
+
 var lifting := false
 var cargo_attachment_offset := Vector2(0,10)
 const CARGO_HALF_WIDTH := 9.0
+# RETURNING is a reserved historical mode value; direct shore reeling never enters it.
 enum {SURFACE_AIM, CASTING, DESCENDING, DIVING, RETURNING, SNAPPED}
 const SalvageDrift = preload("res://scripts/salvage_drift.gd")
 @export_group("Оформлення знахідок")
@@ -38,9 +74,35 @@ var tuning: Tuning:
 var rules: UpgradeRules:
 	get: return правила_покращень
 	set(value): правила_покращень = value
+# Session-only flags; all real upgrade values remain unchanged.
+var debug_unlimited_time := false
+var debug_unlimited_line := false
+func debug_time_enabled() -> bool:
+	return OS.is_debug_build() and debug_unlimited_time
+
+func debug_line_enabled() -> bool:
+	return OS.is_debug_build() and debug_unlimited_line
+
+func debug_world_line_limit() -> float:
+	# A generous finite corner-to-corner radius never alters terrain collisions.
+	var reach_x:=maxf(absf(pulley_anchor.x),absf(float(world_dimensions.x)-pulley_anchor.x))
+	var reach_y:=maxf(absf(pulley_anchor.y),absf(float(world_dimensions.y)-pulley_anchor.y))
+	return Vector2(reach_x,reach_y).length()+32.0
+
+func available_cast_cable() -> float:
+	return maxf(cable_limit,debug_world_line_limit()) if debug_line_enabled() else cable_limit
+
 var cable_limit: float
 var dive_budget: float
 var steering_speed: float
+var reel_multiplier: float = 1.0
+@export var налаштування_скрині: TreasureTuning = preload("res://balance/treasure.tres")
+var treasure_recovered := false
+var treasure_attached := false
+var treasure_attach_time := -100.0
+var treasure_banked_at := -100.0
+const TREASURE_HALF_WIDTH := 14.0
+const TREASURE_HALF_HEIGHT := 11.0
 ## Dock-synchronized maximum cargo for the next dive.
 var capacity_limit: int = 1
 var mode: int = SURFACE_AIM
@@ -55,7 +117,6 @@ var phase := 0.0  # Continuous animation time.
 var clock := 0.0  # Time since entering the active phase.
 var dive_left := 0.0
 var floor_points := PackedInt32Array()
-var return_span := 0.0
 var abort_from := Vector2.ZERO
 var tilt := 0.0
 var trail: Array[Vector2] = []
@@ -71,7 +132,7 @@ var pickup_time := 0.0
 var pickup_pos := Vector2.ZERO
 
 func _bed(x: float) -> int:
-	return floor_points[clampi(roundi(x), 0, MAP.x-1)]
+	return floor_points[clampi(roundi(x), 0, world_dimensions.x-1)]
 
 func floor_for_magnet(x: float) -> float:
 	var radius := tuning.puck_radius
@@ -79,6 +140,61 @@ func floor_for_magnet(x: float) -> float:
 
 func _cargo_ceiling(x: float) -> float:
 	return mini(_bed(x), mini(_bed(x-CARGO_HALF_WIDTH), _bed(x+CARGO_HALF_WIDTH)))-tuning.floor_clearance
+
+## All rock response and visual salvage placement share this exact contour.
+func ocean_water_span(y:float,radius:float) -> Vector2:
+	if collision_region==null: return Vector2(tuning.left_water_limit,world_dimensions.x-tuning.right_edge_padding)
+	var span:=collision_region.water_span(y,radius)
+	return Vector2(maxf(span.x,tuning.left_water_limit),minf(span.y,world_dimensions.x-tuning.right_edge_padding))
+
+func constrain_salvage(point:Vector2,radius:float=12.0) -> Vector2:
+	if collision_region==null: return point
+	if point.x>collision_region.cliff_at(point.y,true)+radius*9.0 and point.x<collision_region.cliff_at(point.y,false)-radius*9.0: return point
+	var span:=ocean_water_span(point.y,radius)
+	return Vector2(clampf(point.x,span.x,span.y),point.y)
+
+func treasure_anchor() -> Vector2:
+	var x := clampf(налаштування_скрині.координата_скрині,tuning.left_water_limit+TREASURE_HALF_WIDTH,world_dimensions.x-tuning.right_edge_padding-TREASURE_HALF_WIDTH)
+	# Contact is determined by the opaque foot of each sprite column, not
+	# its transparent padded rectangle. The authored local shelf follows
+	# the complete base at the stock x (tools/treasure_shelf.py). Keep it upright.
+	return Vector2(x,_treasure_floor(x)-налаштування_скрині.проміжок_над_дном)
+
+const TREASURE_BOTTOM_PROFILE := [19,19,20,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,22,21,21,20,20,19,18]
+func _treasure_floor(x: float) -> float:
+	var center := float(world_dimensions.y)
+	for i in TREASURE_BOTTOM_PROFILE.size():
+		# PNG x=2..30, y=0..23, centered around (16,12).
+		center=minf(center,float(_bed(x+float(i-14)))-float(TREASURE_BOTTOM_PROFILE[i]-11))
+	return center
+
+func treasure_pose() -> Vector2:
+	var anchor := treasure_anchor()
+	if treasure_recovered:
+		var t:=clampf((phase-treasure_banked_at)/налаштування_скрині.час_посадки,0.0,1.0)
+		var dock:=home_anchor+Vector2(-25,-10)
+		return treasure_landing_from.lerp(dock,smoothstep(0.0,1.0,t))+Vector2.UP*sin(PI*t)*12.0
+	if not treasure_attached:
+		return anchor
+	var target := hook+Vector2.DOWN*налаштування_скрині.відступ_вантажу
+	target.x+=sin(phase*3.4)*налаштування_скрині.бічне_гойдання-clampf(vel.x*.025,-4.0,4.0)
+	var fraction:=smoothstep(0.0,налаштування_скрині.час_підчеплення,phase-treasure_attach_time)
+	var pose:=anchor.lerp(target,fraction)
+	if pose.y>=SURFACE:
+		pose.y=minf(pose.y,_treasure_floor(pose.x)-2.0)
+	return pose
+
+var treasure_landing_from := Vector2.ZERO
+func treasure_rotation() -> float:
+	if not treasure_attached: return 0.0
+	var fraction:=smoothstep(0.0,налаштування_скрині.час_підчеплення,phase-treasure_attach_time)
+	var pose:=treasure_pose()
+	var relief:=smoothstep(2.0,9.0,_treasure_floor(pose.x)-pose.y) if pose.y>=SURFACE else 1.0
+	return deg_to_rad(sin(phase*3.4)*налаштування_скрині.кут_гойдання-clampf(vel.x*.035,-5.0,5.0))*fraction*relief
+
+
+func cargo_count() -> int:
+	return carry.size()+int(treasure_attached)
 
 func _depth_band(y: float) -> int:
 	return clampi(floori((y-SURFACE)/DEPTH_BAND_PX), 0, DEPTH_BANDS-1)
@@ -93,14 +209,49 @@ func _screen_point(world: Vector2) -> Vector2:
 	return (world-camera_offset)*WORLD_SCALE
 
 func max_cast_x() -> float:
-	# Dock spool controls throwing range; the water-entry float pays out the working line.
-	return clampf(pulley_anchor.x+cable_limit*tuning.cast_reach_per_line_pixel, tuning.cast_min_x, VIEW.x-CAST_RIGHT_MARGIN)
+	# The cast target pays out the approach plus the working depth; the crane stays the only anchor.
+	return max_cast_x_for(available_cast_cable())
+
+## One continuous physical radius, including the selected cast approach.
+## The line upgrade increases available payout; no fictitious horizontal plane.
+func normal_paid_line_limit() -> float:
+	return maxf(1.0,pulley_anchor.distance_to(entry)+cable_limit)
+
+func paid_line_limit() -> float:
+	var normal:=normal_paid_line_limit()
+	return maxf(normal,debug_world_line_limit()) if debug_line_enabled() else normal
+
+enum DescentLimit { NONE, SEABED, LINE_DEPTH, TETHER }
+
+## The sole depth constraint supplied by the line is the radial circle.
+## Terrain and actual shoreline remain independent physical boundaries.
+func tether_depth_at(x: float) -> float:
+	var dx := x-pulley_anchor.x
+	var limit := paid_line_limit()
+	return pulley_anchor.y+sqrt(maxf(0.0,limit*limit-dx*dx))
+
+func downward_ceiling_at(x: float) -> float:
+	return minf(floor_for_magnet(x),tether_depth_at(x))
+
+## Distinguish an actual depth upgrade limit from sediment and diagonal tension.
+func descent_limit_reason() -> DescentLimit:
+	if mode!=DIVING or lifting or hook.y<SURFACE:
+		return DescentLimit.NONE
+	var floor_y := floor_for_magnet(hook.x)
+	var rope_y := tether_depth_at(hook.x)
+	if floor_y<=rope_y+0.5 and hook.y>=floor_y-0.5:
+		return DescentLimit.SEABED
+	if hook.distance_to(pulley_anchor)>=paid_line_limit()-0.6:
+		return DescentLimit.TETHER
+	return DescentLimit.NONE
 
 func _surface_valid(screen: Vector2) -> bool:
 	if not Rect2(Vector2.ZERO,Vector2(DESIGN)).has_point(screen) or floor_points.is_empty():
 		return false
 	var point := _world_point(screen)
-	if point.x < tuning.cast_min_x or point.x > max_cast_x(): return false
+	# The cursor may be farther along valid water than the working spool.
+	# Input later clamps the cast target; sky, land and letterbox remain invalid.
+	if point.x < tuning.left_water_limit or point.x > world_dimensions.x-tuning.right_edge_padding: return false
 	# Roundoff near an exact waterline is not sky; sediment starts at _bed(x).
 	return (point.y >= SURFACE or is_equal_approx(point.y,SURFACE)) and point.y < _bed(point.x)
 

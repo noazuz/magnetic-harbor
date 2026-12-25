@@ -1,11 +1,18 @@
 extends RefCounted
 ## Inventory, coins and owned upgrades. Stable string IDs keep saves independent of UI order.
 ## setup() is read-only. A damaged/future save is never silently reset on disk.
-const ITEM_IDS: Array[String] = [
-	"rusty_nails", "torn_boot", "crushed_can", "bent_fork", "tangled_wire", "bottle_shard"
-]
+const Catalog = preload("res://scripts/salvage_catalog.gd")
+const ITEM_IDS: Array[String] = Catalog.IDS
 const UpgradeRules := preload("res://scripts/upgrade_rules.gd")
-const SAVE_VERSION: int = 5
+const Tutorial := preload("res://scripts/tutorial_progress.gd")
+const SAVE_VERSION: int = 9
+const LEGACY_BOAT_VERSION: int = 8
+const LEGACY_TREASURE_VERSION: int = 7
+enum TreasureQuest { UNCATCHED, DIALOGUE, OPEN_CHEST, MAP_UNLOCKED }
+enum BoatOffer { UNSEEN, DIALOGUE, AVAILABLE, OWNED }
+const LEGACY_TUTORIAL_VERSION: int = 6
+const LEGACY_CAPACITY_IDS: Array[String] = ["line", "time", "speed", "value", "spawn", "capacity"]
+const LEGACY_CAPACITY_VERSION: int = 5
 const LEGACY_VALUE_VERSION: int = 4
 const LEGACY_VALUE_IDS: Array[String] = ["line", "time", "speed", "value", "spawn"]
 const LEGACY_WORLD_VERSION: int = 3
@@ -17,11 +24,20 @@ const DEFAULT_PATH: String = "user://magnetic_harbor_ledger_v1.json"
 # JSON numbers are read as floats by Godot. Stay in the exact integer range.
 const MAX_EXACT_INTEGER: int = 9007199254740991
 
-var inventory: Array[int] = [0, 0, 0, 0, 0, 0]
+var inventory: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var coins: int = 0
 var upgrades: Dictionary = _new_upgrade_levels()
 ## Optional opaque world snapshot. Water simulation owns validation of its fields.
 var water_world: Dictionary = {}
+## Never apply or replay tutorial stages on older records without metadata.
+var tutorial_progress: Dictionary = Tutorial.completed()
+## A unique recovered treasure, not part of sellable scrap.
+var treasure_recovered := false
+var treasure_quest: int = TreasureQuest.UNCATCHED
+var treasure_page := 0
+## The boat offer is a per-slot transaction, separate from the recovered chest.
+var boat_offer: int = BoatOffer.UNSEEN
+var boat_page := 0
 var storage_path: String = ""
 var last_error: String = ""
 var persistence_blocked: bool = false
@@ -31,10 +47,17 @@ var _backup_fingerprint: String = ""
 var _primary_valid: bool = false
 
 func setup(path: String = DEFAULT_PATH) -> void:
+	inventory.resize(ITEM_IDS.size())
 	inventory.fill(0)
 	coins = 0
 	upgrades = _new_upgrade_levels()
 	water_world = {}
+	tutorial_progress = Tutorial.completed()
+	treasure_recovered = false
+	treasure_quest = TreasureQuest.UNCATCHED
+	treasure_page = 0
+	boat_offer = BoatOffer.UNSEEN
+	boat_page = 0
 	storage_path = path
 	last_error = ""
 	persistence_blocked = false
@@ -69,61 +92,85 @@ func total_quantity() -> int:
 		total += quantity
 	return total
 
-func land(ids: Array[int]) -> void:
-	var changed := false
+func land(ids: Array[int], treasure: bool=false) -> void:
+	var added := 0
 	for id in ids:
 		if id < 0 or id >= ITEM_IDS.size():
 			continue
 		if inventory[id] >= MAX_EXACT_INTEGER:
 			continue
 		inventory[id] += 1
-		changed = true
-	if changed:
+		added += 1
+	if added>0:
+		Tutorial.increment(tutorial_progress,Tutorial.Stage.CATCH,"banked",added)
+	var newly_recovered := treasure and not treasure_recovered
+	treasure_recovered = treasure_recovered or treasure
+	if newly_recovered:
+		treasure_quest = TreasureQuest.DIALOGUE
+		treasure_page = 0
+	if added>0 or newly_recovered:
 		_save()
 
 func sell_one(id: int, unit_price: int) -> bool:
-	if id < 0 or id >= ITEM_IDS.size():
+	if persistence_blocked or id < 0 or id >= ITEM_IDS.size():
 		return false
 	if inventory[id] <= 0 or unit_price <= 0:
 		return false
 	if unit_price > MAX_EXACT_INTEGER - coins:
 		return false
-	inventory[id] -= 1
-	coins += unit_price
-	_save()
-	return true
+	var before_tutorial:=tutorial_progress.duplicate(true)
+	inventory[id]-=1
+	coins+=unit_price
+	Tutorial.increment(tutorial_progress,Tutorial.Stage.SELL,"sold",1)
+	if storage_path.is_empty() or commit():return true
+	inventory[id]+=1
+	coins-=unit_price
+	tutorial_progress=before_tutorial
+	return false
 
-## One sale for all six rows, one verified save. Validate the complete quote
-## before mutating any slot; multiplication is guarded before it can overflow.
-func all_sale_value(unit_prices: Variant) -> int:
-	if not (unit_prices is PackedInt32Array or unit_prices is PackedInt64Array):
-		return 0
-	if unit_prices.size() != ITEM_IDS.size() or inventory.size() != ITEM_IDS.size():
-		return 0
-	if coins < 0 or coins > MAX_EXACT_INTEGER:
-		return 0
-	var gain: int = 0
-	for id in ITEM_IDS.size():
-		var quantity: int = inventory[id]
-		var price: int = unit_prices[id]
-		if quantity < 0 or price <= 0:
-			return 0
-		# Exact integer division: a quantity above this limit would exceed the wallet.
+## A category quote addresses only its explicit distinct stable IDs.
+## All prices are from the same full, upgrade-adjusted catalog.
+func category_sale_value(unit_prices:Variant, ids:Array[int]) -> int:
+	if not (unit_prices is PackedInt32Array or unit_prices is PackedInt64Array):return 0
+	if unit_prices.size()!=ITEM_IDS.size() or inventory.size()!=ITEM_IDS.size():return 0
+	if ids.is_empty() or coins<0 or coins>MAX_EXACT_INTEGER or persistence_blocked:return 0
+	var gain:int=0
+	var seen:Dictionary={}
+	for id in ids:
+		if id<0 or id>=ITEM_IDS.size() or seen.has(id):return 0
+		seen[id]=true
+		var quantity:int=inventory[id]
+		var price:int=unit_prices[id]
+		if quantity<0 or price<=0:return 0
 		@warning_ignore("integer_division")
-		var affordable_quantity: int = (MAX_EXACT_INTEGER - coins - gain) / price
-		if quantity > affordable_quantity:
-			return 0
-		gain += quantity * price
+		var affordable_quantity:int=(MAX_EXACT_INTEGER-coins-gain)/price
+		if quantity>affordable_quantity:return 0
+		gain+=quantity*price
 	return gain
 
-func sell_all(unit_prices: Variant) -> int:
-	var gain := all_sale_value(unit_prices)
-	if gain == 0:
-		return 0
-	inventory.fill(0)
-	coins += gain
-	_save()
-	return gain
+func sell_category(unit_prices:Variant, ids:Array[int]) -> int:
+	var gain:=category_sale_value(unit_prices,ids)
+	if gain==0:return 0
+	var before_inventory:Array[int]=inventory.duplicate()
+	var before_coins:=coins
+	var before_tutorial:=tutorial_progress.duplicate(true)
+	var sold_count:=0
+	for id in ids:
+		sold_count+=inventory[id]
+		inventory[id]=0
+	coins+=gain
+	Tutorial.increment(tutorial_progress,Tutorial.Stage.SELL,"sold",sold_count)
+	if storage_path.is_empty() or commit():return gain
+	inventory.assign(before_inventory)
+	coins=before_coins
+	tutorial_progress=before_tutorial
+	return 0
+
+func all_sale_value(unit_prices:Variant) -> int:
+	return category_sale_value(unit_prices,Catalog.all_indices())
+
+func sell_all(unit_prices:Variant) -> int:
+	return sell_category(unit_prices,Catalog.all_indices())
 
 func save_water_world(snapshot: Dictionary) -> void:
 	# JSON reloads integer numbers as floats, so compare their canonicalized
@@ -160,8 +207,69 @@ func buy(id: String, rules: UpgradeRules) -> bool:
 	# One transaction: coins are debited exactly once, and inventory never changes.
 	coins -= cost
 	upgrades[id] = level + 1
+	Tutorial.increment(tutorial_progress,Tutorial.Stage.BUY,"bought",1)
 	_save()
 	return true
+
+## Page/stage changes use the same fingerprinted atomic ledger transaction.
+## Atomic debug transactions, scoped to the currently bound ledger.
+## A release build cannot use this entry point, even without the UI.
+enum DebugAction { MAX_UPGRADES, ADD_COINS, SKIP_TUTORIAL, INFINITE_TIME, INFINITE_LINE }
+const DEBUG_COINS := 100000
+
+func debug_upgrades_maxed(rules: UpgradeRules) -> bool:
+	if rules == null or not rules.valid(): return false
+	for id in UpgradeRules.IDS:
+		if upgrade_level(id)<rules.cap(id): return false
+	return true
+
+## Each deliberate debug change is one ordinary ledger transaction. Runtime
+## infinite-time/line flags do not belong to the durable save.
+func debug_apply(action: int, rules: UpgradeRules, world: Dictionary, enabled: Variant=null, tutorial_restore: Dictionary={}) -> bool:
+	if not OS.is_debug_build() or persistence_blocked:
+		return false
+	if action == DebugAction.MAX_UPGRADES and (rules == null or not rules.valid()):
+		return false
+	if action == DebugAction.SKIP_TUTORIAL and (treasure_recovered or treasure_quest==TreasureQuest.MAP_UNLOCKED or boat_offer!=BoatOffer.UNSEEN):
+		return false
+	var previous := snapshot()
+	match action:
+		DebugAction.MAX_UPGRADES:
+			var turn_on: bool=enabled if enabled is bool else not debug_upgrades_maxed(rules)
+			for id in UpgradeRules.IDS:
+				upgrades[id] = rules.cap(id) if turn_on else 0
+		DebugAction.ADD_COINS:
+			var turn_on: bool=enabled if enabled is bool else coins!=DEBUG_COINS
+			coins = DEBUG_COINS if turn_on else 0
+		DebugAction.SKIP_TUTORIAL:
+			var turn_on: bool=enabled if enabled is bool else int(tutorial_progress.stage)!=Tutorial.Stage.COMPLETE
+			if turn_on:
+				var state := tutorial_progress.duplicate(true)
+				state.stage = Tutorial.Stage.COMPLETE
+				state.page = 0
+				tutorial_progress = Tutorial.normalized(state)
+			else:
+				var restored:=Tutorial.normalized(tutorial_restore)
+				tutorial_progress=Tutorial.fresh() if int(restored.stage)==Tutorial.Stage.COMPLETE else restored
+		_:
+			return false
+	water_world = world.duplicate(true)
+	if storage_path.is_empty() or commit():
+		return true
+	# No cheat has been accepted unless the usual ledger publication succeeds.
+	coins = previous.coins
+	upgrades = previous.upgrades
+	tutorial_progress = previous.tutorial_progress
+	water_world = previous.water_world
+	return false
+
+
+func save_tutorial(state: Dictionary) -> void:
+	var normalized := Tutorial.normalized(state)
+	if normalized==tutorial_progress:
+		return
+	tutorial_progress=normalized
+	_save()
 
 func _block_writes(reason: String) -> void:
 	persistence_blocked = true
@@ -194,17 +302,22 @@ func _read_save(path: String) -> Dictionary:
 		return {"status": "invalid"}
 	if int(data.version) > SAVE_VERSION:
 		return {"status": "future"}
-	if int(data.version) not in [LEGACY_SAVE_VERSION, LEGACY_UPGRADE_VERSION, LEGACY_WORLD_VERSION, LEGACY_VALUE_VERSION, SAVE_VERSION]:
+	if int(data.version) not in [LEGACY_SAVE_VERSION, LEGACY_UPGRADE_VERSION, LEGACY_WORLD_VERSION, LEGACY_VALUE_VERSION, LEGACY_CAPACITY_VERSION, LEGACY_TUTORIAL_VERSION, LEGACY_TREASURE_VERSION, LEGACY_BOAT_VERSION, SAVE_VERSION]:
 		return {"status": "invalid"}
 	if not _valid_count(data.get("coins")) or not data.get("inventory") is Dictionary:
 		return {"status": "invalid"}
 	var found: Dictionary = data.inventory
-	if found.size() != ITEM_IDS.size():
-		return {"status": "invalid"}
-	var quantities: Array[int] = []
-	for key in ITEM_IDS:
+	var stored_count:=Catalog.SCRAP_COUNT if int(data.version)<SAVE_VERSION else ITEM_IDS.size()
+	if found.size()!=stored_count:
+		return {"status":"invalid"}
+	var quantities:Array[int]=[]
+	for i in range(ITEM_IDS.size()):
+		if i>=stored_count:
+			quantities.append(0)
+			continue
+		var key:=ITEM_IDS[i]
 		if not _valid_count(found.get(key)):
-			return {"status": "invalid"}
+			return {"status":"invalid"}
 		quantities.append(int(found[key]))
 	var levels := _new_upgrade_levels()
 	if int(data.version) >= LEGACY_UPGRADE_VERSION:
@@ -218,6 +331,8 @@ func _read_save(path: String) -> Dictionary:
 			stored_ids = LEGACY_WORLD_IDS
 		elif int(data.version) == LEGACY_VALUE_VERSION:
 			stored_ids = LEGACY_VALUE_IDS
+		elif int(data.version) in [LEGACY_CAPACITY_VERSION, LEGACY_TUTORIAL_VERSION]:
+			stored_ids = LEGACY_CAPACITY_IDS
 		if owned.size() != stored_ids.size():
 			return {"status": "invalid"}
 		for id in stored_ids:
@@ -229,21 +344,58 @@ func _read_save(path: String) -> Dictionary:
 		if not data.water_world is Dictionary:
 			return {"status": "invalid"}
 		snapshot = data.water_world.duplicate(true)
-	# Older saves migrate by read. The next transaction publishes version 5
-	# and preserves the prior valid file as the normal backup.
-	return {"status": "valid", "coins": int(data.coins), "quantities": quantities, "levels": levels, "water_world": snapshot}
+	var recovered: Variant = data.get("treasure_recovered", false)
+	if not recovered is bool:
+		return {"status": "invalid"}
+	var quest: int = TreasureQuest.DIALOGUE if recovered else TreasureQuest.UNCATCHED
+	var page: int = 0
+	if int(data.version) >= LEGACY_BOAT_VERSION:
+		var saved_quest: Variant = data.get("treasure_quest")
+		var saved_page: Variant = data.get("treasure_page")
+		if not _valid_count(saved_quest) or not _valid_count(saved_page):
+			return {"status":"invalid"}
+		quest=int(saved_quest)
+		page=int(saved_page)
+		if quest<TreasureQuest.UNCATCHED or quest>TreasureQuest.MAP_UNLOCKED or recovered!=(quest!=TreasureQuest.UNCATCHED):
+			return {"status":"invalid"}
+		if quest!=TreasureQuest.DIALOGUE: page=0
+	var offer: int = BoatOffer.UNSEEN
+	var offer_page: int = 0
+	if data.has("boat_offer") or data.has("boat_page"):
+		if not _valid_count(data.get("boat_offer")) or not _valid_count(data.get("boat_page")):
+			return {"status":"invalid"}
+		offer=int(data.boat_offer)
+		offer_page=int(data.boat_page)
+		if offer<BoatOffer.UNSEEN or offer>BoatOffer.OWNED or (offer!=BoatOffer.UNSEEN and quest!=TreasureQuest.MAP_UNLOCKED):
+			return {"status":"invalid"}
+		if offer!=BoatOffer.DIALOGUE: offer_page=0
+	elif quest==TreasureQuest.MAP_UNLOCKED:
+		# R34 allowed travel without a purchase. Grandfather a genuinely visited
+		# Wreckwater slot, including one that returned to harbor. Never retro-charge.
+		var other_regions: Variant=snapshot.get("other_regions",{})
+		if snapshot.get("region")=="wreckwater" or (other_regions is Dictionary and other_regions.get("wreckwater") is Dictionary):
+			offer=BoatOffer.OWNED
+	# Older saves migrate by read; normal atomic publication keeps the backup.
+	return {"status": "valid", "coins": int(data.coins), "quantities": quantities, "levels": levels, "water_world": snapshot, "tutorial_progress": Tutorial.normalized(data.get("tutorial_progress")), "treasure_recovered": recovered, "treasure_quest": quest, "treasure_page": page, "boat_offer": offer, "boat_page": offer_page}
 
 func _apply(data: Dictionary) -> void:
 	inventory.assign(data.quantities)
 	coins = data.coins
 	upgrades = data.levels.duplicate()
 	water_world = data.water_world.duplicate(true)
+	tutorial_progress = data.tutorial_progress.duplicate(true)
+	treasure_recovered = data.treasure_recovered
+	treasure_quest = data.treasure_quest
+	treasure_page = data.treasure_page
+	boat_offer = data.boat_offer
+	boat_page = data.boat_page
+	_complete_tutorial_for_unlocked_map()
 
 func _encode() -> String:
 	var quantities := {}
 	for i in ITEM_IDS.size():
 		quantities[ITEM_IDS[i]] = inventory[i]
-	return JSON.stringify({"version": SAVE_VERSION, "coins": coins, "inventory": quantities, "upgrades": upgrades, "water_world": water_world}, "  ") + "\n"
+	return JSON.stringify({"version": SAVE_VERSION, "coins": coins, "inventory": quantities, "upgrades": upgrades, "water_world": water_world, "tutorial_progress": tutorial_progress, "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page}, "  ") + "\n"
 
 func _save() -> void:
 	if storage_path.is_empty() or persistence_blocked:
@@ -304,7 +456,7 @@ func file_revision(path: String) -> String:
 	return _fingerprint(path)
 
 func snapshot() -> Dictionary:
-	return {"coins": coins, "inventory": inventory.duplicate(), "upgrades": upgrades.duplicate(true), "water_world": water_world.duplicate(true)}
+	return {"coins": coins, "inventory": inventory.duplicate(), "upgrades": upgrades.duplicate(true), "water_world": water_world.duplicate(true), "tutorial_progress": tutorial_progress.duplicate(true), "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page}
 
 func commit() -> bool:
 	if storage_path.is_empty() or persistence_blocked:
@@ -320,3 +472,62 @@ func detach() -> void:
 	_backup_fingerprint = ""
 	persistence_blocked = false
 	last_error = ""
+
+## A chest quest advances monotonically, independently from tutorial and stock.
+func advance_treasure_quest(next: int, page: int=0) -> bool:
+	if not treasure_recovered or next<TreasureQuest.DIALOGUE or next>TreasureQuest.MAP_UNLOCKED:
+		return false
+	if next<treasure_quest or next>treasure_quest+1:
+		return false
+	if next==treasure_quest and (next!=TreasureQuest.DIALOGUE or page<treasure_page):
+		return false
+	treasure_quest=next
+	treasure_page=maxi(0,page) if next==TreasureQuest.DIALOGUE else 0
+	_complete_tutorial_for_unlocked_map()
+	_save()
+	return true
+
+## A completed chart can only be reached after the tutorial. Reconcile
+## older inconsistent metadata without discarding counters or affecting
+## ordinary new/unfinished slots or a merely banked chest.
+func _complete_tutorial_for_unlocked_map() -> void:
+	if treasure_recovered and treasure_quest==TreasureQuest.MAP_UNLOCKED and int(tutorial_progress.stage)<Tutorial.Stage.COMPLETE:
+		tutorial_progress.stage=Tutorial.Stage.COMPLETE
+		tutorial_progress.page=0
+
+
+## All three offer advances and the one-time payment use the same atomic save.
+## A file conflict must never debit coins or grant travel.
+func _commit_boat_offer(next: int, page: int, price: int, world: Dictionary) -> bool:
+	if persistence_blocked or treasure_quest!=TreasureQuest.MAP_UNLOCKED:
+		return false
+	var previous_offer:=boat_offer
+	var previous_page:=boat_page
+	var previous_coins:=coins
+	var previous_world:=water_world
+	boat_offer=next
+	boat_page=maxi(0,page) if next==BoatOffer.DIALOGUE else 0
+	coins-=price
+	water_world=world.duplicate(true)
+	if storage_path.is_empty() or commit():
+		return true
+	boat_offer=previous_offer
+	boat_page=previous_page
+	coins=previous_coins
+	water_world=previous_world
+	return false
+
+func begin_boat_offer(world: Dictionary) -> bool:
+	return boat_offer==BoatOffer.UNSEEN and _commit_boat_offer(BoatOffer.DIALOGUE,0,0,world)
+
+func advance_boat_offer(page: int, world: Dictionary) -> bool:
+	return boat_offer==BoatOffer.DIALOGUE and page>boat_page and _commit_boat_offer(BoatOffer.DIALOGUE,page,0,world)
+
+func finish_boat_offer(world: Dictionary) -> bool:
+	return boat_offer==BoatOffer.DIALOGUE and _commit_boat_offer(BoatOffer.AVAILABLE,0,0,world)
+
+func can_buy_boat(price: int) -> bool:
+	return treasure_quest==TreasureQuest.MAP_UNLOCKED and boat_offer==BoatOffer.AVAILABLE and not persistence_blocked and price>0 and coins>=price
+
+func buy_boat(price: int, world: Dictionary) -> bool:
+	return can_buy_boat(price) and _commit_boat_offer(BoatOffer.OWNED,0,price,world)

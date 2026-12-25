@@ -39,10 +39,13 @@ func run_case(side:int,hz:int)->void:
 	game.vel=Vector2.ZERO
 	game.rig.present(game)
 	var original:Vector2=game.hook
-	var old_length:float=game.rig.wet_length_for(game)
+	var old_length:float=game.rig.rope_length_for(game)
 	key(KEY_SPACE,true)
 	key(KEY_D if side>0 else KEY_A,true)
 	var reached:=false
+	var exited:=false
+	var no_float_phase:=true
+	var camera_step_ok:=true
 	var bounded:=true
 	var steps_ok:=true
 	var tracked_line:=true
@@ -50,26 +53,34 @@ func run_case(side:int,hz:int)->void:
 	var min_length:=old_length
 	for i in range(ceili(5.0*hz)):
 		var before:Vector2=game.hook
-		var after_length_before:float=game.rig.wet_length_for(game)
+		var after_length_before:float=game.rig.rope_length_for(game)
+		var previous_cam: Vector2=game.camera_offset
 		game._step(1.0/float(hz))
 		game.rig.present(game)
-		if game.mode==State.RETURNING:
-			reached=game.hook.distance_to(game.entry)<=game.rig.physics.mooring_radius+.01
+		camera_step_ok=camera_step_ok and game.camera_offset.distance_to(previous_cam)<300.0/float(hz)+2.0
+		no_float_phase=no_float_phase and game.mode!=State.RETURNING
+		exited=exited or game.hook.y<State.SURFACE
+		if game.mode==State.SURFACE_AIM:
+			# At 30Hz the second simulation substep may already render the
+			# usual dock idle bob. Accept only that exact authored idle pose
+			# (or the exact hook) so this still proves actual bank contact.
+			var dock_idle: Vector2=game.home_anchor+Vector2(sin(game.phase*1.48)*1.2,sin(game.phase*2.2)*.5)
+			reached=game.hook.distance_to(game.home_anchor)<.01 or game.hook.distance_to(dock_idle)<.01
 			steps_ok=steps_ok and before.distance_to(game.hook)<=MAX_STEP_PER_SECOND/float(hz)+.02
 			break
 		if game.mode!=State.DIVING:
 			break
-		bounded=bounded and game.hook.distance_to(game.entry)<=game.cable_limit+.02 and game.hook.y>=State.SURFACE-.01
+		bounded=bounded and game.hook.distance_to(game.pulley_anchor)<=game.paid_line_limit()+.02 and game.hook.y<=game.floor_for_magnet(game.hook.x)+.02
 		steps_ok=steps_ok and before.distance_to(game.hook)<=MAX_STEP_PER_SECOND/float(hz)+.02
-		var length_now:float=game.rig.wet_length_for(game)
+		var length_now:float=game.rig.rope_length_for(game)
 		min_length=minf(min_length,length_now)
 		if i>hz/2 and length_now>after_length_before+0.2:
 			tracked_line=false
-		moved_inward=moved_inward or absf(game.hook.x-game.entry.x)<absf(original.x-game.entry.x)-18.0
+		moved_inward=moved_inward or absf(game.hook.x-game.home_anchor.x)<absf(original.x-game.home_anchor.x)-12.0
 	key(KEY_D if side>0 else KEY_A,false)
 	key(KEY_SPACE,false)
-	expect(reached,"side %d @%dHz reaches actual entry contact before six seconds"%[side,hz])
-	expect(bounded and steps_ok,"side %d @%dHz stays within cable and never teleports"%[side,hz])
+	expect(reached,"side %d @%dHz reaches actual bank hook before six seconds"%[side,hz])
+	expect(bounded and steps_ok and camera_step_ok and no_float_phase and exited,"side %d @%dHz stays within cable and never teleports"%[side,hz])
 	expect(moved_inward and min_length<old_length*.65 and tracked_line,"side %d @%dHz pulls along shortening line even against outward steering"%[side,hz])
 	for i in range(hz*2):
 		game._step(1.0/float(hz))
@@ -88,7 +99,7 @@ func _run()->void:
 	game._step(.04)
 	expect(game.mode==State.DIVING,"Wrong-x surface contact does not trigger return")
 	game._step(.05)
-	expect(game.mode==State.SNAPPED and game.dive_left==0.0,"Deadline still wins while pulling far from float")
+	expect(game.mode==State.SNAPPED and game.dive_left==0.0,"Deadline still wins while pulling far from bank")
 	key(KEY_SPACE,false)
 	fresh()
 	dive_at(265.0)
@@ -100,12 +111,12 @@ func _run()->void:
 	var lifted_from:Vector2=game.hook
 	key(KEY_SPACE,false)
 	game._step(.6)
-	expect(lifting_velocity.x>0.0 and lifting_velocity.y<0.0 and game.vel.y>lifting_velocity.y and game.mode==State.DIVING,"Release keeps inertia then resumes descent")
+	expect(lifting_velocity.x<0.0 and lifting_velocity.y<0.0 and game.vel.y>lifting_velocity.y and game.mode==State.DIVING,"Release keeps inertia then resumes descent")
 	game._step(1.3)
 	expect(game.hook.y>lifted_from.y and game.vel.y>=0.0,"Released magnet sinks again")
-	var r:float=game.rig.physics.mooring_radius
-	expect(is_equal_approx(game._mooring_contact_fraction(game.entry+Vector2(r+10,0),game.entry+Vector2(r,0)),1.0),"Exact segment deadline boundary is computed, not approximated by height")
+	var r:float=game.rig.physics.bank_contact_radius
+	expect(is_equal_approx(game._bank_contact_fraction(game.home_anchor+Vector2(r+10,0),game.home_anchor+Vector2(r,0)),1.0),"Exact segment deadline boundary is computed, not approximated by height")
 	root.remove_child(game)
 	game.free()
-	print("MOORING_PHYSICS ",checks-failures,"/",checks)
+	print("SHORE_REEL_PHYSICS ",checks-failures,"/",checks)
 	quit(1 if failures else 0)

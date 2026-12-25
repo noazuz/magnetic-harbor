@@ -3,10 +3,10 @@ extends Control
 ## saved in scenes/ui/inventory.tscn, shop.tscn and dock_theme.tres for editing.
 const REDISTRIBUTION_NOTICES = preload("res://scripts/third_party_notices.gd")
 const DESIGN_SIZE := Vector2(640, 360)
-const TEXT_COLOR := Color("#e8dabd")
-const MUTED_COLOR := Color("#aac0ab")
-const GOLD_COLOR := Color("#ecc893")
-const DIM_COLOR := Color("#8fa39b")
+const TEXT_COLOR := Color("#f2dfbd")
+const MUTED_COLOR := Color("#b4bbd0")
+const GOLD_COLOR := Color("#f1bf91")
+const DIM_COLOR := Color("#a2a9bb")
 const SAVE_WARNING_COLOR := Color("#edb18f")
 ## Тривалість плавного відкриття панелі.
 @export_range(0.05,1.0,0.01,"suffix:с") var час_відкриття: float = 0.16
@@ -111,7 +111,7 @@ class LedgerInk extends Control:
 				var ray := Vector2.from_angle(angle)
 				draw_line(pos+ray*(5.0+5.0*u),pos+ray*(8.0+7.0*u),Color(BRASS,alpha),1.0,true)
 
-var closing_leaf: TextureRect
+var closing_leaf: Panel
 var closing_motion: Tween
 var visual_ink: LedgerInk
 var icon_pulses: Dictionary = {}
@@ -119,26 +119,25 @@ var icon_pulses: Dictionary = {}
 
 func bind(owner_game) -> void:
 	game = owner_game
-	open_button = $Open
-	overlay = $Overlay
-	panel = $Overlay/Panel
+	open_button = $Відкрити
+	overlay = $Підкладка
+	panel = $Підкладка/Панель
 	panel_rest = panel.position
-	balance_label = panel.get_node("Balance")
-	coin_icon = panel.get_node("BalanceIcon").texture
-	close_button = panel.get_node("Close")
-	feedback_label = panel.get_node("Feedback")
-	open_button.pressed.connect(func(): set_open(true))
-	close_button.pressed.connect(func(): set_open(false))
+	balance_label = panel.get_node("Баланс")
+	coin_icon = panel.get_node("ІконкаБалансу").texture
+	close_button = panel.get_node("Закрити")
+	feedback_label = panel.get_node("Сповіщення")
+	open_button.pressed.connect(_request_panel.bind(true,open_button))
+	close_button.pressed.connect(_request_panel.bind(false,close_button))
 	_bind_rows()
 	visual_ink = LedgerInk.new()
-	visual_ink.name = "LedgerAnimation"
+	visual_ink.name = "АнімаціяКниги"
 	visual_ink.size = panel.size
 	panel.add_child(visual_ink)
-	closing_leaf = TextureRect.new()
-	closing_leaf.name = "ClosingPage"
+	closing_leaf = Panel.new()
+	closing_leaf.name = "СторінкаЗакриття"
 	closing_leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	closing_leaf.texture = preload("res://art/ui/panels/ledger_frame.png")
-	closing_leaf.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	closing_leaf.add_theme_stylebox_override("panel", preload("res://scenes/ui/copper/panel.tres"))
 	closing_leaf.size = panel.size
 	closing_leaf.position = panel_rest
 	closing_leaf.pivot_offset = panel.size * 0.5
@@ -176,7 +175,16 @@ func _set_panel_focus(enabled: bool) -> void:
 
 
 func available() -> bool:
-	return game.mode == game.SURFACE_AIM
+	return game.dock_controls_available() and game.tutorial_allows_panel(self)
+
+func _request_panel(value: bool, origin: Button) -> void:
+	if game==null or value==is_open or not available(): return
+	if not ButtonFeedback.begin_activation(origin): return
+	_cue(_open_cue() if value else "panel_close")
+	if not await ButtonFeedback.finish_activation(origin): return
+	if value==is_open or not available(): return
+	set_open(value,false)
+	if not value: _flip_closed()
 
 func set_open(value: bool, audible: bool = true) -> void:
 	if game == null or open_button == null:
@@ -241,25 +249,9 @@ func _play_opening() -> void:
 	opening = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	opening.tween_property(panel, "modulate:a", 1.0, open_seconds)
 
-func _press_visual(button: Button) -> void:
-	if visual_ink == null:
-		return
-	var rect := button.get_global_rect()
-	rect.position -= panel.get_global_rect().position
-	visual_ink.pressed(rect)
-	# Compress only the illustration. The native Button remains stationary.
-	var row := button.get_parent()
-	var small_icon := row.get_node_or_null("IconFrame/Icon") as Control
-	if small_icon == null:
-		return
-	var previous = icon_pulses.get(small_icon)
-	if previous != null and previous.is_valid():
-		previous.kill()
-	small_icon.pivot_offset = small_icon.size * 0.5
-	var bounce := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	bounce.tween_property(small_icon, "scale", Vector2(1.12, 0.80), 0.055)
-	bounce.tween_property(small_icon, "scale", Vector2.ONE, 0.22)
-	icon_pulses[small_icon] = bounce
+func _press_visual(_button: Button) -> void:
+	# The shared native button feedback owns the mechanical press.
+	pass
 
 func _stamp_visual(button: Button, trade: bool = true, payment: bool = false) -> void:
 	if visual_ink == null or not is_open:
@@ -270,7 +262,7 @@ func _stamp_visual(button: Button, trade: bool = true, payment: bool = false) ->
 	if trade:
 		var inset := button.get_theme_stylebox("normal").get_margin(SIDE_LEFT)
 		start.x = button_rect.position.x + inset + 6.5 - anchor.x
-	var finish := (panel.get_node("BalanceIcon") as Control).get_global_rect().get_center() - anchor
+	var finish := (panel.get_node("ІконкаБалансу") as Control).get_global_rect().get_center() - anchor
 	visual_ink.stamp(start,finish,coin_icon,trade,payment)
 
 

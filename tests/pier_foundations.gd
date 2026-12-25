@@ -5,8 +5,8 @@ const PackedChart = preload("res://art/brasswater.png")
 const PIER_WIDTH := 154
 const WORLD_HEIGHT := 620
 const FOREGROUND_ROWS := 166
-const MAIN_PILE_X := [22,49,80,109,129]
-const PILE_LEAN := [1,-1,1,-1,1]
+const MAIN_PILE_X := [5,24,57,92,129]
+const PILE_LEAN := [0,0,0,0,0]
 var failures := 0
 var checks := 0
 
@@ -48,7 +48,7 @@ func _run() -> void:
 	surface.present(0,Vector2i(0,210))
 	_check(surface.visible,"Deep camera still includes pier feet")
 	surface.paint(world)
-	var contact_x:=130
+	var contact_x:=129
 	var contact_y:=_bed(chart,contact_x)-1
 	_check(world.get_pixel(contact_x,contact_y)!=chart.get_pixel(contact_x,contact_y),"Deep foot actually composited")
 	var out:=OS.get_cmdline_user_args()

@@ -15,6 +15,7 @@ func expect(ok: bool, label: String) -> void:
 
 func _run() -> void:
 	var game = load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	game.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	game.save_path = ""
 	game.tuning = game.tuning.duplicate(true)
 	game.tuning.initial_debris_sites = PackedInt32Array(range(game.tuning.spawn_kinds.size()))
@@ -33,6 +34,7 @@ func _run() -> void:
 	game._finish(true)
 	expect(game.ledger.total_quantity()==1,"One find landed once")
 	game.shop_ui.set_open(true)
+	game.shop_ui._select_category(game.shop_ui.Category.EQUIPMENT,false)
 	game.ledger.coins=4
 	expect(not game.buy_upgrade("capacity") and game.ledger.coins==4,"Insufficient funds")
 	game.ledger.coins=1000

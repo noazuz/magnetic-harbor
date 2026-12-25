@@ -1,16 +1,37 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/harbor_renderer.gd" id="renderer"]
+[ext_resource type="Script" path="res://scripts/editor_loot_preview.gd" id="editor_preview"]
 [ext_resource type="Script" path="res://scripts/surface_view.gd" id="shore"]
 [ext_resource type="Texture2D" path="res://art/scene/морське_дно.png" id="морське_дно"]
 [ext_resource type="Texture2D" path="res://art/scene/небо.png" id="небо"]
 [ext_resource type="Texture2D" path="res://art/scene/берег.png" id="берег"]
 [ext_resource type="Texture2D" path="res://art/scene/пірс.png" id="пірс"]
 [ext_resource type="Texture2D" path="res://art/scene/предмети.png" id="предмети"]
+[ext_resource type="Texture2D" path="res://art/scene/treasure_chest.png" id="Chest"]
 
 [ext_resource type="PackedScene" path="res://scenes/day_night.tscn" id="DayNight"]
 
 [ext_resource type="PackedScene" path="res://scenes/distant_shelf.tscn" id="shelf"]
+
+[ext_resource type="Shader" path="res://scripts/gameplay_waves.gdshader" id="gameplay_waves"]
+
+[ext_resource type="Shader" path="res://scripts/pier_water_contact.gdshader" id="pier_contact"]
+
+[ext_resource type="Script" path="res://scripts/ocean_life.gd" id="ocean_life"]
+
+[ext_resource type="Script" path="res://scripts/boat_detail.gd" id="boat_detail"]
+[ext_resource type="Texture2D" path="res://art/scene/boat_winch_poses_r41.png" id="boat_winch"]
+[ext_resource type="Texture2D" path="res://art/scene/boat_lantern.png" id="boat_lamp"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pier_contact"]
+resource_local_to_scene = true
+shader = ExtResource("pier_contact")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gameplay_waves"]
+resource_local_to_scene = true
+shader = ExtResource("gameplay_waves")
+shader_parameter/pier_mask = ExtResource("пірс")
 
 [node name="Бухта" type="Node2D"]
 script = ExtResource("renderer")
@@ -20,10 +41,21 @@ texture_filter = 1
 centered = false
 texture = ExtResource("морське_дно")
 
+[node name="ЖиттяОкеану" type="Node2D" parent="."]
+visible = false
+script = ExtResource("ocean_life")
+
 [node name="ДалекаМілина" parent="." instance=ExtResource("shelf")]
 
 [node name="ВодоростіТаБульбашки" type="Sprite2D" parent="."]
 centered = false
+
+[node name="ПоверхневіХвилі" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_gameplay_waves")
+offset_top = 92.0
+offset_right = 960.0
+offset_bottom = 118.0
+mouse_filter = 2
 
 [node name="Зграї" type="Node2D" parent="."]
 
@@ -48,6 +80,7 @@ centered = false
 [node name="Причал" type="Sprite2D" parent="НадВодою"]
 centered = false
 texture = ExtResource("пірс")
+material = SubResource("ShaderMaterial_pier_contact")
 
 [node name="Блок" type="Marker2D" parent="НадВодою/Причал"]
 position = Vector2(143, 64)
@@ -57,10 +90,24 @@ position = Vector2(143, 81)
 
 [node name="МісцяЗнахідок" type="Node2D" parent="."]
 
+[node name="КріпленняСкрині" type="Line2D" parent="."]
+visible = false
+width = 1.8
+default_color = Color(0.55,0.43,0.27,1)
+joint_mode = 1
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Скриня" type="Sprite2D" parent="."]
+texture = ExtResource("Chest")
+texture_filter = 1
+visible = false
+
 [node name="БризкиТаУлов" type="Sprite2D" parent="."]
 centered = false
 
 [node name="Місце01" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(298,197)
 metadata/_authored_berth_position = Vector2(298,197)
 
@@ -69,9 +116,10 @@ texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(0,0,32,32)
 scale = Vector2(0.75,0.75)
-visible = true
+visible = false
 
 [node name="Місце02" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(194,330)
 metadata/_authored_berth_position = Vector2(194,330)
 
@@ -80,9 +128,10 @@ texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(32,64,32,32)
 scale = Vector2(0.75,0.75)
-visible = true
+visible = false
 
 [node name="Місце03" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(436,416)
 metadata/_authored_berth_position = Vector2(436,416)
 
@@ -94,6 +143,7 @@ scale = Vector2(0.75,0.75)
 visible = false
 
 [node name="Місце04" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(683,472)
 metadata/_authored_berth_position = Vector2(683,472)
 
@@ -102,9 +152,10 @@ texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(96,96,32,32)
 scale = Vector2(0.75,0.75)
-visible = true
+visible = false
 
 [node name="Місце05" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(544,185)
 metadata/_authored_berth_position = Vector2(544,185)
 
@@ -116,6 +167,7 @@ scale = Vector2(0.75,0.75)
 visible = false
 
 [node name="Місце06" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(591,471)
 metadata/_authored_berth_position = Vector2(591,471)
 
@@ -127,6 +179,7 @@ scale = Vector2(0.75,0.75)
 visible = false
 
 [node name="Місце07" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(341,388)
 metadata/_authored_berth_position = Vector2(341,388)
 
@@ -135,9 +188,10 @@ texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(64,64,32,32)
 scale = Vector2(0.75,0.75)
-visible = true
+visible = false
 
 [node name="Місце08" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(481,248)
 metadata/_authored_berth_position = Vector2(481,248)
 
@@ -149,6 +203,7 @@ scale = Vector2(0.75,0.75)
 visible = false
 
 [node name="Місце09" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(641,456)
 metadata/_authored_berth_position = Vector2(641,456)
 
@@ -160,6 +215,7 @@ scale = Vector2(0.75,0.75)
 visible = false
 
 [node name="Місце10" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
 position = Vector2(235,210)
 metadata/_authored_berth_position = Vector2(235,210)
 
@@ -168,7 +224,151 @@ texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(128,32,32,32)
 scale = Vector2(0.75,0.75)
-visible = true
+visible = false
+
+[node name="Місце11" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(178,182)
+metadata/_authored_berth_position = Vector2(178,182)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце11"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(32,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце12" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(217,200)
+metadata/_authored_berth_position = Vector2(217,200)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце12"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(64,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце13" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(265,170)
+metadata/_authored_berth_position = Vector2(265,170)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце13"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(96,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце14" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(318,204)
+metadata/_authored_berth_position = Vector2(318,204)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце14"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(160,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце15" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(368,270)
+metadata/_authored_berth_position = Vector2(368,270)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце15"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце16" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(419,312)
+metadata/_authored_berth_position = Vector2(419,312)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце16"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(128,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце17" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(505,327)
+metadata/_authored_berth_position = Vector2(505,327)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце17"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(160,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце18" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(562,347)
+metadata/_authored_berth_position = Vector2(562,347)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце18"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(96,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце19" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(619,382)
+metadata/_authored_berth_position = Vector2(619,382)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце19"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(64,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце20" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(711,412)
+metadata/_authored_berth_position = Vector2(711,412)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце20"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(32,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце21" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(789,442)
+metadata/_authored_berth_position = Vector2(789,442)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце21"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(128,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
+
+[node name="Місце22" type="Marker2D" parent="МісцяЗнахідок"]
+gizmo_extents = 0.0
+position = Vector2(887,362)
+metadata/_authored_berth_position = Vector2(887,362)
+
+[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце22"]
+texture = ExtResource("предмети")
+region_enabled = true
+region_rect = Rect2(0,32,32,32)
+scale = Vector2(0.75,0.75)
+visible = false
 
 [node name="Зграя1" type="Node2D" parent="Зграї"]
 
@@ -301,3 +501,26 @@ texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(0,196,12,7)
 position = Vector2(674,310)
+
+
+[node name="ОснащенняЧовна" type="Node2D" parent="НадВодою/Причал"]
+visible = false
+script = ExtResource("boat_detail")
+
+[node name="Барабан" type="Sprite2D" parent="НадВодою/Причал/ОснащенняЧовна"]
+texture_filter = 1
+position = Vector2(110, 70)
+texture = ExtResource("boat_winch")
+centered = false
+hframes = 8
+vframes = 11
+frame = 40
+
+[node name="Ліхтар" type="Sprite2D" parent="НадВодою/Причал/ОснащенняЧовна"]
+visible = false
+texture_filter = 1
+position = Vector2(57, 79)
+texture = ExtResource("boat_lamp")
+
+[node name="ВипадковийЗразокПерегляду" type="Node2D" parent="."]
+script = ExtResource("editor_preview")

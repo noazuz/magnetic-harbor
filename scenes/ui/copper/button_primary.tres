@@ -1,0 +1,13 @@
+[gd_resource type="StyleBox" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/copper_nine_patch.gd" id="Slice"]
+[ext_resource type="Texture2D" path="res://art/ui/copper/button_primary.svg" id="Artwork"]
+
+[resource]
+content_margin_left = 5.0
+content_margin_top = 2.0
+content_margin_right = 5.0
+content_margin_bottom = 2.0
+script = ExtResource("Slice")
+artwork = ExtResource("Artwork")
+slice_margin = 6.0

@@ -14,6 +14,9 @@ func eq(ok:bool, label:String) -> void:
 func _new() -> void:
 	if g: root.remove_child(g);g.free()
 	g=load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate()
+	# Explicit historical layout/cost fixture: preserve the original scenario.
+	g.tuning = preload("res://tests/fixtures/harbor_tuning.tres").duplicate(true)
+	g.rules = preload("res://tests/fixtures/upgrade_rules.tres").duplicate(true)
 	g.save_path=""
 	root.add_child(g)
 	g.set_process(false)

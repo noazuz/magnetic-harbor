@@ -1,0 +1,131 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://dhitss2mxpm7r"]
+
+[ext_resource type="Texture2D" uid="uid://bk382km2xs52n" path="res://art/ui/portraits/pasha_stable_head_atlas.png" id="Atlas"]
+
+[sub_resource type="AtlasTexture" id="Cell_0"]
+atlas = ExtResource("Atlas")
+region = Rect2(0, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_1"]
+atlas = ExtResource("Atlas")
+region = Rect2(124, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_2"]
+atlas = ExtResource("Atlas")
+region = Rect2(248, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_3"]
+atlas = ExtResource("Atlas")
+region = Rect2(372, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_4"]
+atlas = ExtResource("Atlas")
+region = Rect2(496, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_5"]
+atlas = ExtResource("Atlas")
+region = Rect2(620, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_6"]
+atlas = ExtResource("Atlas")
+region = Rect2(744, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_7"]
+atlas = ExtResource("Atlas")
+region = Rect2(868, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_8"]
+atlas = ExtResource("Atlas")
+region = Rect2(992, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_9"]
+atlas = ExtResource("Atlas")
+region = Rect2(1116, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_10"]
+atlas = ExtResource("Atlas")
+region = Rect2(1240, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_11"]
+atlas = ExtResource("Atlas")
+region = Rect2(1364, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_12"]
+atlas = ExtResource("Atlas")
+region = Rect2(1488, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_13"]
+atlas = ExtResource("Atlas")
+region = Rect2(1612, 0, 124, 105)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Cell_14"]
+atlas = ExtResource("Atlas")
+region = Rect2(1736, 0, 124, 105)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Cell_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_9")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_10")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_11")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_12")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_13")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cell_14")
+}],
+"loop": 0,
+"name": &"face",
+"speed": 10.0
+}]
