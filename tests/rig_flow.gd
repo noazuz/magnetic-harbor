@@ -37,14 +37,14 @@ func start(x: float) -> void:
 	check(until(g.DIVING), "Actual dive begins")
 func _run() -> void:
 	fresh()
-	var dock := g.get_node("Бухта/НадВодою/Причал/Блок") as Marker2D
-	var start_hook := g.get_node("Бухта/НадВодою/Причал/СтоянкаМагніту") as Marker2D
-	var berth := g.get_node("Бухта/МісцяЗнахідок/Місце10") as Marker2D
+	var dock := g.get_node("WorldRenderer/Surface/Pier/PulleyAnchor") as Marker2D
+	var start_hook := g.get_node("WorldRenderer/Surface/Pier/MagnetHome") as Marker2D
+	var berth := g.get_node("WorldRenderer/SalvageSites/Site10") as Marker2D
 	var original := dock.position
 	dock.position += Vector2(9,-3)
 	start_hook.position += Vector2(8,2)
 	berth.position += Vector2(11,0)
-	check(g.get_node("Бухта/Зграї").get_child_count()==6 and g.get_node("Звуки").get_child_count()==21 and g.get_node_or_null("Звуки/МежаЛіски") is AudioStreamPlayer and g.get_node_or_null("Звуки/МузикаМеню") is AudioStreamPlayer and g.get_node_or_null("Звуки/ВихідЗВоди") is AudioStreamPlayer and g.get_node_or_null("Звуки/УловНаСкладі") is AudioStreamPlayer,"Packed scene already contains editable schools/audio before _ready")
+	check(g.get_node("WorldRenderer/Schools").get_child_count()==6 and g.get_node("GameAudio").get_child_count()==21 and g.get_node_or_null("GameAudio/LineLimitSound") is AudioStreamPlayer and g.get_node_or_null("GameAudio/MenuMusic") is AudioStreamPlayer and g.get_node_or_null("GameAudio/WaterExitSound") is AudioStreamPlayer and g.get_node_or_null("GameAudio/CatchBankedSound") is AudioStreamPlayer,"Packed scene already contains editable schools/audio before _ready")
 	root.add_child(g)
 	g.set_process(false)
 	await process_frame

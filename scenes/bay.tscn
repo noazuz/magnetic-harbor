@@ -1,96 +1,30 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/harbor_renderer.gd" id="renderer"]
-[ext_resource type="Script" path="res://scripts/editor_loot_preview.gd" id="editor_preview"]
-[ext_resource type="Script" path="res://scripts/surface_view.gd" id="shore"]
-[ext_resource type="Texture2D" path="res://art/scene/морське_дно.png" id="морське_дно"]
-[ext_resource type="Texture2D" path="res://art/scene/небо.png" id="небо"]
-[ext_resource type="Texture2D" path="res://art/scene/берег.png" id="берег"]
-[ext_resource type="Texture2D" path="res://art/scene/пірс.png" id="пірс"]
 [ext_resource type="Texture2D" path="res://art/scene/предмети.png" id="предмети"]
 [ext_resource type="Texture2D" path="res://art/scene/treasure_chest.png" id="Chest"]
+[ext_resource type="PackedScene" path="res://scenes/locations/brasswater.tscn" id="brasswater_location"]
+[ext_resource type="PackedScene" path="res://scenes/locations/wreckwater.tscn" id="wreckwater_location"]
 
-[ext_resource type="PackedScene" path="res://scenes/day_night.tscn" id="DayNight"]
-
-[ext_resource type="PackedScene" path="res://scenes/distant_shelf.tscn" id="shelf"]
-
-[ext_resource type="Shader" path="res://scripts/gameplay_waves.gdshader" id="gameplay_waves"]
-
-[ext_resource type="Shader" path="res://scripts/pier_water_contact.gdshader" id="pier_contact"]
-
-[ext_resource type="Script" path="res://scripts/ocean_life.gd" id="ocean_life"]
-
-[ext_resource type="Script" path="res://scripts/boat_detail.gd" id="boat_detail"]
-[ext_resource type="Texture2D" path="res://art/scene/boat_winch_poses_r41.png" id="boat_winch"]
-[ext_resource type="Texture2D" path="res://art/scene/boat_lantern.png" id="boat_lamp"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_pier_contact"]
-resource_local_to_scene = true
-shader = ExtResource("pier_contact")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_gameplay_waves"]
-resource_local_to_scene = true
-shader = ExtResource("gameplay_waves")
-shader_parameter/pier_mask = ExtResource("пірс")
-
-[node name="Бухта" type="Node2D"]
+[node name="WorldRenderer" type="Node2D"]
 script = ExtResource("renderer")
 texture_filter = 1
 
-[node name="МорськеДно" type="Sprite2D" parent="."]
-centered = false
-texture = ExtResource("морське_дно")
+[node name="BrasswaterHarbor" parent="." instance=ExtResource("brasswater_location")]
 
-[node name="ЖиттяОкеану" type="Node2D" parent="."]
+[node name="Wreckwater" parent="." instance=ExtResource("wreckwater_location")]
 visible = false
-script = ExtResource("ocean_life")
+process_mode = 4
 
-[node name="ДалекаМілина" parent="." instance=ExtResource("shelf")]
-
-[node name="ВодоростіТаБульбашки" type="Sprite2D" parent="."]
+[node name="SeaweedAndBubbles" type="Sprite2D" parent="."]
+z_index = -17
 centered = false
 
-[node name="ПоверхневіХвилі" type="ColorRect" parent="."]
-material = SubResource("ShaderMaterial_gameplay_waves")
-offset_top = 92.0
-offset_right = 960.0
-offset_bottom = 118.0
-mouse_filter = 2
+[node name="SalvageSites" type="Node2D" parent="."]
+z_index = -12
 
-[node name="Зграї" type="Node2D" parent="."]
-
-[node name="НадВодою" type="Node2D" parent="."]
-script = ExtResource("shore")
-
-[node name="Небо" type="Sprite2D" parent="НадВодою"]
-centered = false
-texture = ExtResource("небо")
-[node name="ЦиклДняІНочі" parent="НадВодою" instance=ExtResource("DayNight")]
-
-[node name="Погода" type="Sprite2D" parent="НадВодою"]
-centered = false
-
-[node name="Берег" type="Sprite2D" parent="НадВодою"]
-centered = false
-texture = ExtResource("берег")
-
-[node name="РухНаБерезі" type="Sprite2D" parent="НадВодою"]
-centered = false
-
-[node name="Причал" type="Sprite2D" parent="НадВодою"]
-centered = false
-texture = ExtResource("пірс")
-material = SubResource("ShaderMaterial_pier_contact")
-
-[node name="Блок" type="Marker2D" parent="НадВодою/Причал"]
-position = Vector2(143, 64)
-
-[node name="СтоянкаМагніту" type="Marker2D" parent="НадВодою/Причал"]
-position = Vector2(143, 81)
-
-[node name="МісцяЗнахідок" type="Node2D" parent="."]
-
-[node name="КріпленняСкрині" type="Line2D" parent="."]
+[node name="ChestAttachment" type="Line2D" parent="."]
+z_index = -11
 visible = false
 width = 1.8
 default_color = Color(0.55,0.43,0.27,1)
@@ -98,429 +32,276 @@ joint_mode = 1
 begin_cap_mode = 2
 end_cap_mode = 2
 
-[node name="Скриня" type="Sprite2D" parent="."]
+[node name="Chest" type="Sprite2D" parent="."]
+z_index = -10
 texture = ExtResource("Chest")
 texture_filter = 1
 visible = false
 
-[node name="БризкиТаУлов" type="Sprite2D" parent="."]
+[node name="SplashAndCatch" type="Sprite2D" parent="."]
+z_index = -9
 centered = false
 
-[node name="Місце01" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site01" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(298,197)
 metadata/_authored_berth_position = Vector2(298,197)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце01"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site01"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(0,0,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце02" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site02" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(194,330)
 metadata/_authored_berth_position = Vector2(194,330)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце02"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site02"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(32,64,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце03" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site03" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(436,416)
 metadata/_authored_berth_position = Vector2(436,416)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце03"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site03"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(64,96,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце04" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site04" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(683,472)
 metadata/_authored_berth_position = Vector2(683,472)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце04"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site04"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(96,96,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце05" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site05" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(544,185)
 metadata/_authored_berth_position = Vector2(544,185)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце05"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site05"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(128,0,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце06" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site06" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(591,471)
 metadata/_authored_berth_position = Vector2(591,471)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце06"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site06"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(160,96,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце07" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site07" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(341,388)
 metadata/_authored_berth_position = Vector2(341,388)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце07"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site07"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(64,64,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце08" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site08" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(481,248)
 metadata/_authored_berth_position = Vector2(481,248)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце08"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site08"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(0,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце09" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site09" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(641,456)
 metadata/_authored_berth_position = Vector2(641,456)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце09"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site09"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(32,96,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце10" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site10" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(235,210)
 metadata/_authored_berth_position = Vector2(235,210)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце10"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site10"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(128,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце11" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site11" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(178,182)
 metadata/_authored_berth_position = Vector2(178,182)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце11"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site11"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(32,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце12" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site12" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(217,200)
 metadata/_authored_berth_position = Vector2(217,200)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце12"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site12"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(64,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце13" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site13" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(265,170)
 metadata/_authored_berth_position = Vector2(265,170)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце13"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site13"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(96,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце14" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site14" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(318,204)
 metadata/_authored_berth_position = Vector2(318,204)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце14"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site14"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(160,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце15" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site15" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(368,270)
 metadata/_authored_berth_position = Vector2(368,270)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце15"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site15"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(0,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце16" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site16" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(419,312)
 metadata/_authored_berth_position = Vector2(419,312)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце16"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site16"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(128,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце17" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site17" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(505,327)
 metadata/_authored_berth_position = Vector2(505,327)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце17"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site17"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(160,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце18" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site18" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(562,347)
 metadata/_authored_berth_position = Vector2(562,347)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце18"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site18"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(96,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце19" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site19" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(619,382)
 metadata/_authored_berth_position = Vector2(619,382)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце19"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site19"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(64,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце20" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site20" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(711,412)
 metadata/_authored_berth_position = Vector2(711,412)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце20"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site20"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(32,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце21" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site21" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(789,442)
 metadata/_authored_berth_position = Vector2(789,442)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце21"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site21"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(128,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
 
-[node name="Місце22" type="Marker2D" parent="МісцяЗнахідок"]
+[node name="Site22" type="Marker2D" parent="SalvageSites"]
 gizmo_extents = 0.0
 position = Vector2(887,362)
 metadata/_authored_berth_position = Vector2(887,362)
 
-[node name="Знахідка" type="Sprite2D" parent="МісцяЗнахідок/Місце22"]
+[node name="Salvage" type="Sprite2D" parent="SalvageSites/Site22"]
 texture = ExtResource("предмети")
 region_enabled = true
 region_rect = Rect2(0,32,32,32)
 scale = Vector2(0.75,0.75)
 visible = false
-
-[node name="Зграя1" type="Node2D" parent="Зграї"]
-
-[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя1"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(100,160)
-
-[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя1"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(112,160)
-
-[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя1"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(124,160)
-
-[node name="Зграя2" type="Node2D" parent="Зграї"]
-
-[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя2"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,180,20,12)
-position = Vector2(210,190)
-
-[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя2"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,180,20,12)
-position = Vector2(222,190)
-
-[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя2"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,180,20,12)
-position = Vector2(234,190)
-
-[node name="Риба4" type="Sprite2D" parent="Зграї/Зграя2"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,180,20,12)
-position = Vector2(246,190)
-
-[node name="Зграя3" type="Node2D" parent="Зграї"]
-
-[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя3"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(320,220)
-
-[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя3"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(332,220)
-
-[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя3"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(344,220)
-
-[node name="Зграя4" type="Node2D" parent="Зграї"]
-
-[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя4"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(430,250)
-
-[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя4"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(442,250)
-
-[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя4"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(454,250)
-
-[node name="Зграя5" type="Node2D" parent="Зграї"]
-
-[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя5"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,180,20,12)
-position = Vector2(540,280)
-
-[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя5"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,180,20,12)
-position = Vector2(552,280)
-
-[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя5"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,180,20,12)
-position = Vector2(564,280)
-
-[node name="Риба4" type="Sprite2D" parent="Зграї/Зграя5"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,180,20,12)
-position = Vector2(576,280)
-
-[node name="Зграя6" type="Node2D" parent="Зграї"]
-
-[node name="Риба1" type="Sprite2D" parent="Зграї/Зграя6"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(650,310)
-
-[node name="Риба2" type="Sprite2D" parent="Зграї/Зграя6"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(662,310)
-
-[node name="Риба3" type="Sprite2D" parent="Зграї/Зграя6"]
-texture = ExtResource("предмети")
-region_enabled = true
-region_rect = Rect2(0,196,12,7)
-position = Vector2(674,310)
-
-
-[node name="ОснащенняЧовна" type="Node2D" parent="НадВодою/Причал"]
-visible = false
-script = ExtResource("boat_detail")
-
-[node name="Барабан" type="Sprite2D" parent="НадВодою/Причал/ОснащенняЧовна"]
-texture_filter = 1
-position = Vector2(110, 70)
-texture = ExtResource("boat_winch")
-centered = false
-hframes = 8
-vframes = 11
-frame = 40
-
-[node name="Ліхтар" type="Sprite2D" parent="НадВодою/Причал/ОснащенняЧовна"]
-visible = false
-texture_filter = 1
-position = Vector2(57, 79)
-texture = ExtResource("boat_lamp")
-
-[node name="ВипадковийЗразокПерегляду" type="Node2D" parent="."]
-script = ExtResource("editor_preview")

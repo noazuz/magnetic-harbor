@@ -10,8 +10,8 @@ signal study_completed
 @export_range(0.05, 0.6, 0.01) var open_duration: float = 0.24
 @export_range(0.05, 0.6, 0.01) var close_duration: float = 0.18
 
-@onready var _frame: Panel = $"Рамка"
-@onready var close_button: Button = $"Рамка/Відступ/Колонка/Заголовок/Закрити"
+@onready var _frame: Panel = $"Frame"
+@onready var close_button: Button = $"Frame/Padding/Column/Header/Close"
 var _region_id := "harbor"
 var _navigation_enabled := false
 var _destination_buttons: Array[Button] = []

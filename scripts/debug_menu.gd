@@ -3,14 +3,16 @@ extends Control
 const Ledger := preload("res://scripts/catch_ledger.gd")
 const Tutorial := preload("res://scripts/tutorial_progress.gd")
 
-@onready var max_button: Button = $Панель/УсіПокращення
-@onready var coins_button: Button = $Панель/ДодатиМонети
-@onready var skip_button: Button = $Панель/ПропуститиНавчання
-@onready var close_button: Button = $Панель/Закрити
-@onready var status: Label = $Панель/Сповіщення
+@onready var max_button: Button = $Panel/AllUpgrades
+@onready var coins_button: Button = $Panel/AddCoins
+@onready var skip_button: Button = $Panel/SkipTutorial
+@onready var close_button: Button = $Panel/Close
+@onready var status: Label = $Panel/Notification
 
-@onready var time_button: Button = $Панель/НескінченнийЧас
-@onready var line_button: Button = $Панель/НескінченнаЛіска
+@onready var time_button: Button = $Panel/InfiniteTime
+@onready var line_button: Button = $Panel/InfiniteLine
+
+@onready var speed_button: Button = $Panel/MovementSpeed
 
 var game
 var _alt_armed := false
@@ -26,6 +28,7 @@ func _ready() -> void:
 	skip_button.pressed.connect(_run_action.bind(Ledger.DebugAction.SKIP_TUTORIAL,skip_button))
 	time_button.pressed.connect(_run_action.bind(Ledger.DebugAction.INFINITE_TIME,time_button))
 	line_button.pressed.connect(_run_action.bind(Ledger.DebugAction.INFINITE_LINE,line_button))
+	speed_button.pressed.connect(_run_action.bind(Ledger.DebugAction.MOVEMENT_SPEED,speed_button))
 	close_button.pressed.connect(close_menu.bind(true,close_button))
 
 func bind(controller: Node) -> void:
@@ -111,7 +114,8 @@ func _refresh_switches() -> void:
 	skip_button.text="Skip tutorial: "+_on_off(game.tutorial_stage()==Tutorial.Stage.COMPLETE)
 	time_button.text="Infinite charge: "+_on_off(game.debug_time_enabled())
 	line_button.text="Infinite line: "+_on_off(game.debug_line_enabled())
-	for pair in [[max_button,Ledger.DebugAction.MAX_UPGRADES],[coins_button,Ledger.DebugAction.ADD_COINS],[skip_button,Ledger.DebugAction.SKIP_TUTORIAL],[time_button,Ledger.DebugAction.INFINITE_TIME],[line_button,Ledger.DebugAction.INFINITE_LINE]]:
+	speed_button.text="Movement ×3: "+_on_off(game.debug_speed_multiplier()>1)
+	for pair in [[max_button,Ledger.DebugAction.MAX_UPGRADES],[coins_button,Ledger.DebugAction.ADD_COINS],[skip_button,Ledger.DebugAction.SKIP_TUTORIAL],[time_button,Ledger.DebugAction.INFINITE_TIME],[line_button,Ledger.DebugAction.INFINITE_LINE],[speed_button,Ledger.DebugAction.MOVEMENT_SPEED]]:
 		pair[0].disabled=not game.debug_action_error(pair[1]).is_empty()
 
 func _run_action(action: int, origin: Button=null) -> void:
@@ -141,6 +145,8 @@ func _run_action(action: int, origin: Button=null) -> void:
 			status.text="Charge will not drain." if game.debug_time_enabled() else "Normal charge drain restored."
 		Ledger.DebugAction.INFINITE_LINE:
 			status.text="Full world reach enabled." if game.debug_line_enabled() else "Normal paid line restored."
+		Ledger.DebugAction.MOVEMENT_SPEED:
+			status.text="Magnet movement tripled." if game.debug_speed_multiplier()>1 else "Normal magnet speed restored."
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT]:

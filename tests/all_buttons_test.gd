@@ -164,19 +164,19 @@ func _run() -> void:
 	await inspect_press(inventory.close_button, "inventory-close")
 	tap(KEY_ESCAPE)
 	await wait_page()
-	await inspect_press(menu.pause_panel.get_node("Завантажити"), "pause-load")
+	await inspect_press(menu.pause_panel.get_node("Load"), "pause-load")
 	await create_timer(.25).timeout
 	var saves = game.save_ui
 	await inspect_press(saves.slot_buttons[0]["save"], "save-button")
 	if saves.confirm_open:
 		await inspect_press(saves.confirm_cancel, "save-cancel")
 	await inspect_press(saves.close_button, "save-close")
-	await inspect_press(menu.pause_panel.get_node("Відновити"), "pause-resume")
+	await inspect_press(menu.pause_panel.get_node("Resume"), "pause-resume")
 	await wait_page()
 	# A newly created button needs no per-scene script; its accepted sound is
 	# explicit because a raw pressed signal can be rejected by the controller.
 	var dynamic := Button.new()
-	dynamic.name = "ТестМапи"
+	dynamic.name = "MapTest"
 	dynamic.text = "Map"
 	dynamic.position = Vector2(470, 70)
 	dynamic.size = Vector2(100, 28)

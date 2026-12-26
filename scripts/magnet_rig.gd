@@ -34,9 +34,9 @@ const CARGO_TENSION_PER_ITEM := .035
 var physics: Physics:
 	get: return параметри_магніту
 	set(value): параметри_магніту=value
-@onready var dock_cable: Line2D = $НадводнаЛіска
-@onready var underwater_cable: Line2D = $ПідводнаЛіска
-@onready var pixel_cable: Node2D = $ПіксельнаЛіска
+@onready var dock_cable: Line2D = $AboveWaterLine
+@onready var underwater_cable: Line2D = $UnderwaterLine
+@onready var pixel_cable: Node2D = $PixelLine
 # Unchanged rounded path -> no new raster runs, even while subpixel sway continues.
 # A run stores (world row, first occupied x, last occupied x), inclusive.
 var _dry_points := PackedVector2Array()
@@ -57,13 +57,13 @@ var _last_magnet_cover: Array[Vector3i] = []
 var _last_terrain: Resource
 var _route_profile: Resource
 var _route_levels := PackedFloat32Array()
-@onready var puck: Node2D = $Магніт
-@onready var sprite: Sprite2D = $Магніт/Зображення
-@onready var eye: Marker2D = $Магніт/Вушко
-@onready var cargo_anchor: Marker2D = $Магніт/КріпленняВантажу
-@onready var water_contact: Marker2D = $КонтактЗВодою
-@onready var winch: Marker2D = $Лебідка
-@onready var spare: Sprite2D = $ЗапаснийМагніт
+@onready var puck: Node2D = $Magnet
+@onready var sprite: Sprite2D = $Magnet/Sprite
+@onready var eye: Marker2D = $Magnet/Eyelet
+@onready var cargo_anchor: Marker2D = $Magnet/CargoAttachment
+@onready var water_contact: Marker2D = $WaterContact
+@onready var winch: Marker2D = $Winch
+@onready var spare: Sprite2D = $SpareMagnet
 var tension := 0.0
 var _last_visual_time := -1.0
 

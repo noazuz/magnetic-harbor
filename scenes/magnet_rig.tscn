@@ -4,35 +4,35 @@
 [ext_resource type="Texture2D" path="res://art/magnet-rig-smooth-r41.png" id="2"]
 [ext_resource type="Resource" path="res://balance/magnet_physics.tres" id="3"]
 
-[node name="Оснащення" type="Node2D"]
+[node name="MagnetRig" type="Node2D"]
 script = ExtResource("1")
 параметри_магніту = ExtResource("3")
 
-[node name="НадводнаЛіска" type="Line2D" parent="."]
+[node name="AboveWaterLine" type="Line2D" parent="."]
 points = PackedVector2Array(143,64,143,74)
 width = 1.0
 default_color = Color(0.549,0.51,0.459,1)
 antialiased = false
 
-[node name="ПідводнаЛіска" type="Line2D" parent="."]
+[node name="UnderwaterLine" type="Line2D" parent="."]
 visible = false
 points = PackedVector2Array(143,92,143,140)
 width = 1.0
 default_color = Color(0.533,0.647,0.62,1)
 antialiased = false
 
-[node name="ПіксельнаЛіска" type="Node2D" parent="."]
+[node name="PixelLine" type="Node2D" parent="."]
 
-[node name="Лебідка" type="Marker2D" parent="."]
+[node name="Winch" type="Marker2D" parent="."]
 position = Vector2(143,64)
 
-[node name="КонтактЗВодою" type="Marker2D" parent="."]
+[node name="WaterContact" type="Marker2D" parent="."]
 position = Vector2(298,92)
 
-[node name="Магніт" type="Node2D" parent="."]
+[node name="Magnet" type="Node2D" parent="."]
 position = Vector2(143,81)
 
-[node name="Зображення" type="Sprite2D" parent="Магніт"]
+[node name="Sprite" type="Sprite2D" parent="Magnet"]
 texture_filter = 1
 position = Vector2(-11,-11)
 texture = ExtResource("2")
@@ -40,13 +40,13 @@ centered = false
 hframes = 19
 frame = 9
 
-[node name="Вушко" type="Marker2D" parent="Магніт"]
+[node name="Eyelet" type="Marker2D" parent="Magnet"]
 position = Vector2(0,-7)
 
-[node name="КріпленняВантажу" type="Marker2D" parent="Магніт"]
+[node name="CargoAttachment" type="Marker2D" parent="Magnet"]
 position = Vector2(0,10)
 
-[node name="ЗапаснийМагніт" type="Sprite2D" parent="."]
+[node name="SpareMagnet" type="Sprite2D" parent="."]
 visible = false
 texture_filter = 1
 position = Vector2(132,70)

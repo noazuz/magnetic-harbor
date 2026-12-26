@@ -29,7 +29,7 @@
 
 [ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="HeaderPlate"]
 
-[node name="Магазин" type="Control"]
+[node name="Shop" type="Control"]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 640.0
@@ -39,7 +39,7 @@ texture_filter = 2
 theme = ExtResource("Theme")
 script = ExtResource("Script")
 
-[node name="Відкрити" type="Button" parent="."]
+[node name="Open" type="Button" parent="."]
 script = ExtResource("Motion")
 offset_left = 423.0
 offset_top = 10.0
@@ -49,7 +49,7 @@ mouse_default_cursor_shape = 2
 text = "Shop [U]"
 icon = ExtResource("Opener")
 
-[node name="Підкладка" type="ColorRect" parent="."]
+[node name="Backing" type="ColorRect" parent="."]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 640.0
@@ -58,14 +58,14 @@ visible = false
 mouse_filter = 0
 color = Color(0.024, 0.041, 0.081, 0.74)
 
-[node name="Панель" type="Panel" parent="Підкладка"]
+[node name="Panel" type="Panel" parent="Backing"]
 offset_left = 111.0
 offset_top = 8.0
 offset_right = 529.0
 offset_bottom = 352.0
 mouse_filter = 0
 
-[node name="МіднаТабличкаЗаголовка" type="Panel" parent="Підкладка/Панель"]
+[node name="CopperHeaderPlaque" type="Panel" parent="Backing/Panel"]
 offset_left = 10.0
 offset_top = 7.0
 offset_right = 269.0
@@ -73,7 +73,7 @@ offset_bottom = 38.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("HeaderPlate")
 
-[node name="РоздільникЗаголовка" type="TextureRect" parent="Підкладка/Панель"]
+[node name="HeaderDivider" type="TextureRect" parent="Backing/Panel"]
 offset_left = 14.0
 offset_top = 39.0
 offset_right = 404.0
@@ -83,7 +83,7 @@ texture = ExtResource("Rule")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="МорськаПечатка" type="TextureRect" parent="Підкладка/Панель"]
+[node name="NauticalSeal" type="TextureRect" parent="Backing/Panel"]
 offset_left = 278.0
 offset_top = 12.0
 offset_right = 302.0
@@ -94,7 +94,7 @@ texture = ExtResource("Seal")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Заголовок" type="Label" parent="Підкладка/Панель"]
+[node name="Header" type="Label" parent="Backing/Panel"]
 theme_type_variation = &"LedgerHeading"
 offset_left = 19.0
 offset_top = 11.0
@@ -107,7 +107,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 20
 
-[node name="ІконкаБалансу" type="TextureRect" parent="Підкладка/Панель"]
+[node name="BalanceIcon" type="TextureRect" parent="Backing/Panel"]
 offset_left = 315.0
 offset_top = 17.0
 offset_right = 328.0
@@ -117,7 +117,7 @@ texture = ExtResource("Coin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Баланс" type="Label" parent="Підкладка/Панель"]
+[node name="Balance" type="Label" parent="Backing/Panel"]
 offset_left = 332.0
 offset_top = 13.0
 offset_right = 379.0
@@ -129,7 +129,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Закрити" type="Button" parent="Підкладка/Панель"]
+[node name="Close" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
 offset_left = 382.0
 offset_top = 10.0
@@ -138,7 +138,7 @@ offset_bottom = 35.0
 mouse_default_cursor_shape = 2
 text = "X"
 
-[node name="ВибірКатегорії" type="Label" parent="Підкладка/Панель"]
+[node name="CategorySelection" type="Label" parent="Backing/Panel"]
 offset_left = 24.0
 offset_top = 67.0
 offset_right = 394.0
@@ -150,7 +150,7 @@ vertical_alignment = 1
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 
-[node name="КарткаОбладнання" type="Button" parent="Підкладка/Панель"]
+[node name="EquipmentCard" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
 texture_filter = 1
 offset_left = 35.0
@@ -158,14 +158,14 @@ offset_top = 108.0
 offset_right = 201.0
 offset_bottom = 260.0
 mouse_default_cursor_shape = 2
-focus_neighbor_right = NodePath("../КарткаЕкономіки")
+focus_neighbor_right = NodePath("../EconomyCard")
 icon = ExtResource("GearCategory")
 icon_alignment = 1
 vertical_icon_alignment = 1
 expand_icon = true
 theme_override_constants/icon_max_width = 90
 
-[node name="КарткаЕкономіки" type="Button" parent="Підкладка/Панель"]
+[node name="EconomyCard" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
 texture_filter = 1
 offset_left = 217.0
@@ -173,14 +173,14 @@ offset_top = 108.0
 offset_right = 383.0
 offset_bottom = 260.0
 mouse_default_cursor_shape = 2
-focus_neighbor_left = NodePath("../КарткаОбладнання")
+focus_neighbor_left = NodePath("../EquipmentCard")
 icon = ExtResource("EconomyCategory")
 icon_alignment = 1
 vertical_icon_alignment = 1
 expand_icon = true
 theme_override_constants/icon_max_width = 90
 
-[node name="НазадДоКатегорій" type="Button" parent="Підкладка/Панель"]
+[node name="BackToCategories" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
 texture_filter = 1
 visible = false
@@ -194,7 +194,7 @@ icon_alignment = 1
 expand_icon = true
 theme_override_constants/icon_max_width = 18
 
-[node name="ЗаголовокПредмета" type="Label" parent="Підкладка/Панель"]
+[node name="ItemHeader" type="Label" parent="Backing/Panel"]
 visible = false
 offset_left = 56.0
 offset_top = 77.0
@@ -207,7 +207,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="ЗаголовокСередній" type="Label" parent="Підкладка/Панель"]
+[node name="MiddleHeader" type="Label" parent="Backing/Panel"]
 visible = false
 offset_left = 220.0
 offset_top = 77.0
@@ -220,7 +220,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="ЗаголовокДії" type="Label" parent="Підкладка/Панель"]
+[node name="ActionHeader" type="Label" parent="Backing/Panel"]
 visible = false
 offset_left = 310.0
 offset_top = 77.0
@@ -233,7 +233,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Рядок0" type="Panel" parent="Підкладка/Панель"]
+[node name="Row0" type="Panel" parent="Backing/Panel"]
 visible = false
 offset_left = 12.0
 offset_top = 92.0
@@ -242,7 +242,7 @@ offset_bottom = 132.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
-[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок0"]
+[node name="IconFrame" type="Panel" parent="Backing/Panel/Row0"]
 offset_left = 8.0
 offset_top = 5.0
 offset_right = 36.0
@@ -250,7 +250,7 @@ offset_bottom = 33.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок0/РамкаІконки"]
+[node name="Icon" type="TextureRect" parent="Backing/Panel/Row0/IconFrame"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 25.0
@@ -260,7 +260,7 @@ texture = ExtResource("Item0")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок0"]
+[node name="ItemName" type="Label" parent="Backing/Panel/Row0"]
 offset_left = 44.0
 offset_top = 1.0
 offset_right = 215.0
@@ -272,7 +272,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Рівень" type="Label" parent="Підкладка/Панель/Рядок0"]
+[node name="Level" type="Label" parent="Backing/Panel/Row0"]
 offset_left = 208.0
 offset_top = 1.0
 offset_right = 278.0
@@ -284,7 +284,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Значення" type="Label" parent="Підкладка/Панель/Рядок0"]
+[node name="Value" type="Label" parent="Backing/Panel/Row0"]
 offset_left = 44.0
 offset_top = 19.0
 offset_right = 278.0
@@ -296,7 +296,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок0"]
+[node name="Action" type="Button" parent="Backing/Panel/Row0"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 2
@@ -309,7 +309,7 @@ mouse_default_cursor_shape = 2
 text = "Need 2"
 icon = ExtResource("Coin")
 
-[node name="Рядок1" type="Panel" parent="Підкладка/Панель"]
+[node name="Row1" type="Panel" parent="Backing/Panel"]
 visible = false
 offset_left = 12.0
 offset_top = 138.0
@@ -318,7 +318,7 @@ offset_bottom = 178.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
-[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок1"]
+[node name="IconFrame" type="Panel" parent="Backing/Panel/Row1"]
 offset_left = 8.0
 offset_top = 5.0
 offset_right = 36.0
@@ -326,7 +326,7 @@ offset_bottom = 33.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок1/РамкаІконки"]
+[node name="Icon" type="TextureRect" parent="Backing/Panel/Row1/IconFrame"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 25.0
@@ -336,7 +336,7 @@ texture = ExtResource("Item1")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок1"]
+[node name="ItemName" type="Label" parent="Backing/Panel/Row1"]
 offset_left = 44.0
 offset_top = 1.0
 offset_right = 215.0
@@ -348,7 +348,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Рівень" type="Label" parent="Підкладка/Панель/Рядок1"]
+[node name="Level" type="Label" parent="Backing/Panel/Row1"]
 offset_left = 208.0
 offset_top = 1.0
 offset_right = 278.0
@@ -360,7 +360,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Значення" type="Label" parent="Підкладка/Панель/Рядок1"]
+[node name="Value" type="Label" parent="Backing/Panel/Row1"]
 offset_left = 44.0
 offset_top = 19.0
 offset_right = 278.0
@@ -372,7 +372,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок1"]
+[node name="Action" type="Button" parent="Backing/Panel/Row1"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 2
@@ -385,7 +385,7 @@ mouse_default_cursor_shape = 2
 text = "Need 2"
 icon = ExtResource("Coin")
 
-[node name="Рядок2" type="Panel" parent="Підкладка/Панель"]
+[node name="Row2" type="Panel" parent="Backing/Panel"]
 visible = false
 offset_left = 12.0
 offset_top = 184.0
@@ -394,7 +394,7 @@ offset_bottom = 224.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
-[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок2"]
+[node name="IconFrame" type="Panel" parent="Backing/Panel/Row2"]
 offset_left = 8.0
 offset_top = 5.0
 offset_right = 36.0
@@ -402,7 +402,7 @@ offset_bottom = 33.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок2/РамкаІконки"]
+[node name="Icon" type="TextureRect" parent="Backing/Panel/Row2/IconFrame"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 25.0
@@ -412,7 +412,7 @@ texture = ExtResource("Item2")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок2"]
+[node name="ItemName" type="Label" parent="Backing/Panel/Row2"]
 offset_left = 44.0
 offset_top = 1.0
 offset_right = 215.0
@@ -424,7 +424,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Рівень" type="Label" parent="Підкладка/Панель/Рядок2"]
+[node name="Level" type="Label" parent="Backing/Panel/Row2"]
 offset_left = 208.0
 offset_top = 1.0
 offset_right = 278.0
@@ -436,7 +436,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Значення" type="Label" parent="Підкладка/Панель/Рядок2"]
+[node name="Value" type="Label" parent="Backing/Panel/Row2"]
 offset_left = 44.0
 offset_top = 19.0
 offset_right = 278.0
@@ -448,7 +448,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок2"]
+[node name="Action" type="Button" parent="Backing/Panel/Row2"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 2
@@ -461,7 +461,7 @@ mouse_default_cursor_shape = 2
 text = "Need 2"
 icon = ExtResource("Coin")
 
-[node name="Рядок3" type="Panel" parent="Підкладка/Панель"]
+[node name="Row3" type="Panel" parent="Backing/Panel"]
 visible = false
 offset_left = 12.0
 offset_top = 230.0
@@ -470,7 +470,7 @@ offset_bottom = 270.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
-[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок3"]
+[node name="IconFrame" type="Panel" parent="Backing/Panel/Row3"]
 offset_left = 8.0
 offset_top = 5.0
 offset_right = 36.0
@@ -478,7 +478,7 @@ offset_bottom = 33.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок3/РамкаІконки"]
+[node name="Icon" type="TextureRect" parent="Backing/Panel/Row3/IconFrame"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 25.0
@@ -488,7 +488,7 @@ texture = ExtResource("CapacityIcon")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок3"]
+[node name="ItemName" type="Label" parent="Backing/Panel/Row3"]
 offset_left = 44.0
 offset_top = 1.0
 offset_right = 215.0
@@ -500,7 +500,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Рівень" type="Label" parent="Підкладка/Панель/Рядок3"]
+[node name="Level" type="Label" parent="Backing/Panel/Row3"]
 offset_left = 208.0
 offset_top = 1.0
 offset_right = 278.0
@@ -512,7 +512,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Значення" type="Label" parent="Підкладка/Панель/Рядок3"]
+[node name="Value" type="Label" parent="Backing/Panel/Row3"]
 offset_left = 44.0
 offset_top = 19.0
 offset_right = 278.0
@@ -524,7 +524,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок3"]
+[node name="Action" type="Button" parent="Backing/Panel/Row3"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 2
@@ -537,7 +537,7 @@ mouse_default_cursor_shape = 2
 text = "Buy 5"
 icon = ExtResource("Coin")
 
-[node name="Рядок4" type="Panel" parent="Підкладка/Панель"]
+[node name="Row4" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
 offset_top = 92.0
 offset_right = 406.0
@@ -546,7 +546,7 @@ visible = false
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
-[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок4"]
+[node name="IconFrame" type="Panel" parent="Backing/Panel/Row4"]
 offset_left = 8.0
 offset_top = 5.0
 offset_right = 36.0
@@ -554,7 +554,7 @@ offset_bottom = 33.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок4/РамкаІконки"]
+[node name="Icon" type="TextureRect" parent="Backing/Panel/Row4/IconFrame"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 25.0
@@ -564,7 +564,7 @@ texture = ExtResource("SalvageValue")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок4"]
+[node name="ItemName" type="Label" parent="Backing/Panel/Row4"]
 offset_left = 44.0
 offset_top = 1.0
 offset_right = 215.0
@@ -576,7 +576,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Рівень" type="Label" parent="Підкладка/Панель/Рядок4"]
+[node name="Level" type="Label" parent="Backing/Panel/Row4"]
 offset_left = 208.0
 offset_top = 1.0
 offset_right = 278.0
@@ -588,7 +588,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Значення" type="Label" parent="Підкладка/Панель/Рядок4"]
+[node name="Value" type="Label" parent="Backing/Panel/Row4"]
 offset_left = 44.0
 offset_top = 19.0
 offset_right = 278.0
@@ -600,7 +600,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок4"]
+[node name="Action" type="Button" parent="Backing/Panel/Row4"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 2
@@ -613,7 +613,7 @@ mouse_default_cursor_shape = 2
 text = "Need 20"
 icon = ExtResource("Coin")
 
-[node name="Рядок5" type="Panel" parent="Підкладка/Панель"]
+[node name="Row5" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
 offset_top = 138.0
 offset_right = 406.0
@@ -622,7 +622,7 @@ visible = false
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
-[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок5"]
+[node name="IconFrame" type="Panel" parent="Backing/Panel/Row5"]
 offset_left = 8.0
 offset_top = 5.0
 offset_right = 36.0
@@ -630,7 +630,7 @@ offset_bottom = 33.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок5/РамкаІконки"]
+[node name="Icon" type="TextureRect" parent="Backing/Panel/Row5/IconFrame"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 25.0
@@ -640,7 +640,7 @@ texture = ExtResource("Item3")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок5"]
+[node name="ItemName" type="Label" parent="Backing/Panel/Row5"]
 offset_left = 44.0
 offset_top = 1.0
 offset_right = 215.0
@@ -652,7 +652,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Рівень" type="Label" parent="Підкладка/Панель/Рядок5"]
+[node name="Level" type="Label" parent="Backing/Panel/Row5"]
 offset_left = 208.0
 offset_top = 1.0
 offset_right = 278.0
@@ -664,7 +664,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Значення" type="Label" parent="Підкладка/Панель/Рядок5"]
+[node name="Value" type="Label" parent="Backing/Panel/Row5"]
 offset_left = 44.0
 offset_top = 19.0
 offset_right = 278.0
@@ -676,7 +676,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок5"]
+[node name="Action" type="Button" parent="Backing/Panel/Row5"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 2
@@ -689,7 +689,7 @@ mouse_default_cursor_shape = 2
 text = "Need 50"
 icon = ExtResource("Coin")
 
-[node name="Рядок6" type="Panel" parent="Підкладка/Панель"]
+[node name="Row6" type="Panel" parent="Backing/Panel"]
 visible = false
 offset_left = 12.0
 offset_top = 276.0
@@ -698,7 +698,7 @@ offset_bottom = 316.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
-[node name="РамкаІконки" type="Panel" parent="Підкладка/Панель/Рядок6"]
+[node name="IconFrame" type="Panel" parent="Backing/Panel/Row6"]
 offset_left = 8.0
 offset_top = 5.0
 offset_right = 36.0
@@ -706,7 +706,7 @@ offset_bottom = 33.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="Іконка" type="TextureRect" parent="Підкладка/Панель/Рядок6/РамкаІконки"]
+[node name="Icon" type="TextureRect" parent="Backing/Panel/Row6/IconFrame"]
 offset_left = 3.0
 offset_top = 3.0
 offset_right = 25.0
@@ -716,7 +716,7 @@ texture = ExtResource("ReelIcon")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="НазваПредмета" type="Label" parent="Підкладка/Панель/Рядок6"]
+[node name="ItemName" type="Label" parent="Backing/Panel/Row6"]
 offset_left = 44.0
 offset_top = 1.0
 offset_right = 215.0
@@ -728,7 +728,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Рівень" type="Label" parent="Підкладка/Панель/Рядок6"]
+[node name="Level" type="Label" parent="Backing/Panel/Row6"]
 offset_left = 208.0
 offset_top = 1.0
 offset_right = 278.0
@@ -740,7 +740,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
-[node name="Значення" type="Label" parent="Підкладка/Панель/Рядок6"]
+[node name="Value" type="Label" parent="Backing/Panel/Row6"]
 offset_left = 44.0
 offset_top = 19.0
 offset_right = 278.0
@@ -752,7 +752,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="Дія" type="Button" parent="Підкладка/Панель/Рядок6"]
+[node name="Action" type="Button" parent="Backing/Panel/Row6"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 2
@@ -765,7 +765,7 @@ mouse_default_cursor_shape = 2
 text = "Need 5"
 icon = ExtResource("Coin")
 
-[node name="Сповіщення" type="Label" parent="Підкладка/Панель"]
+[node name="Notification" type="Label" parent="Backing/Panel"]
 offset_left = 16.0
 offset_top = 322.0
 offset_right = 402.0
@@ -778,7 +778,7 @@ theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
 
-[node name="КарткаЧовни" type="Button" parent="Підкладка/Панель"]
+[node name="BoatsCard" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
 texture_filter = 1
 visible = false
@@ -793,7 +793,7 @@ vertical_icon_alignment = 1
 expand_icon = true
 theme_override_constants/icon_max_width = 90
 
-[node name="ПропозиціяЧовна" type="Panel" parent="Підкладка/Панель"]
+[node name="BoatOffer" type="Panel" parent="Backing/Panel"]
 visible = false
 offset_left = 24.0
 offset_top = 100.0
@@ -802,7 +802,7 @@ offset_bottom = 276.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
-[node name="РамкаЕмблеми" type="Panel" parent="Підкладка/Панель/ПропозиціяЧовна"]
+[node name="EmblemFrame" type="Panel" parent="Backing/Panel/BoatOffer"]
 offset_left = 12.0
 offset_top = 16.0
 offset_right = 144.0
@@ -810,7 +810,7 @@ offset_bottom = 148.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
-[node name="ЕмблемаЧовна" type="TextureRect" parent="Підкладка/Панель/ПропозиціяЧовна"]
+[node name="BoatEmblem" type="TextureRect" parent="Backing/Panel/BoatOffer"]
 texture_filter = 1
 offset_left = 22.0
 offset_top = 26.0
@@ -821,7 +821,7 @@ texture = ExtResource("BoatCategory")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Назва" type="Label" parent="Підкладка/Панель/ПропозиціяЧовна"]
+[node name="NameLabel" type="Label" parent="Backing/Panel/BoatOffer"]
 offset_left = 154.0
 offset_top = 18.0
 offset_right = 358.0
@@ -831,7 +831,7 @@ text = "Pasha's fishing boat"
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 
-[node name="Опис" type="Label" parent="Підкладка/Панель/ПропозиціяЧовна"]
+[node name="Description" type="Label" parent="Backing/Panel/BoatOffer"]
 offset_left = 154.0
 offset_top = 46.0
 offset_right = 357.0
@@ -842,7 +842,7 @@ autowrap_mode = 3
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 
-[node name="КупитиЧовен" type="Button" parent="Підкладка/Панель/ПропозиціяЧовна"]
+[node name="BuyBoat" type="Button" parent="Backing/Panel/BoatOffer"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
@@ -856,7 +856,7 @@ text = "Need 100"
 icon = ExtResource("Coin")
 disabled = true
 
-[node name="Стан" type="Label" parent="Підкладка/Панель/ПропозиціяЧовна"]
+[node name="Status" type="Label" parent="Backing/Panel/BoatOffer"]
 offset_left = 154.0
 offset_top = 137.0
 offset_right = 358.0

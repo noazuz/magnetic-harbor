@@ -148,7 +148,7 @@ func verify_full_contact() -> void:
 	var anchor:Vector2=game.treasure_anchor()
 	check(anchor==Vector2(934,474) and game.treasure_rotation()==0.0,"Far-right chest remains upright on authored shelf")
 	var sprite_image:Image=game.renderer.treasure_sprite.texture.get_image()
-	var fore:Image=game.renderer.get_node("МорськеДно").texture.get_image()
+	var fore:Image=game.renderer.water_sprite.texture.get_image()
 	var columns:=0
 	for sx in range(sprite_image.get_width()):
 		var bottom: int=-1
@@ -220,7 +220,7 @@ func _run() -> void:
 	await finish_treasure_pages()
 	check(game.reveal_ui.visible and game.ledger.treasure_quest==Ledger.TreasureQuest.OPEN_CHEST,"Actual chest opening modal visible")
 	await create_timer(.35).timeout
-	var lid:Control=game.reveal_ui.get_node("Панель/Сцена/Кришка")
+	var lid:Control=game.reveal_ui.get_node("Panel/Scene/Lid")
 	var grip:Vector2=lid.get_global_transform_with_canvas()*Vector2(lid.size.x*.5,lid.size.y*.33)
 	mouse_button(grip,true)
 	mouse_motion(grip-Vector2(0,65))

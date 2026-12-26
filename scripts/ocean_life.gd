@@ -2,6 +2,7 @@ extends Node2D
 ## View-local ocean animation, drawn as original integer pixel clusters.
 ## No giant pixel uploads: particles and fauna are generated only in view.
 const State=preload("res://scripts/dive_state.gd")
+const Region = preload("res://scripts/voyage_region.gd")
 var world: State
 var time:=0.0
 var camera:=Vector2.ZERO
@@ -22,6 +23,7 @@ var _visible_crabs:Array[int]=[]
 var _visible_garden:Array[int]=[]
 var _crab_clock:Dictionary={}
 var _kelp_clock:Dictionary={}
+var _nearby_decor: Array[Rect2] = []
 var _indexed_profile
 var perf_stats:Dictionary={}
 func _key(p:Vector2)->Vector2i:
@@ -59,6 +61,11 @@ func _index_sites()->void:
 			_site_cells[key].append(i if type==0 else -i-1)
 func _select_view(dt:float)->void:
 	var box:=Rect2(camera,Vector2(State.VIEW)).grow(ACTOR_MARGIN)
+	_nearby_decor.clear()
+	for raw in world.collision_region.decor_footprints:
+		var obstacle: Rect2 = world.collision_region.decor_rect(raw)
+		if box.grow(95.0).intersects(obstacle):
+			_nearby_decor.append(obstacle)
 	_active_ids.clear()
 	for id in _query(_swim_cells,box):
 		var p:Vector2=fish_states[id].p if id>=0 else jelly_states[-id-1].p
@@ -100,31 +107,38 @@ func present(t: float, cam: Vector2i) -> void:
 func _draw() -> void:
 	if world==null or not world.is_ocean_region(): return
 	var view:=Rect2(camera,Vector2(State.VIEW)).grow(24)
-	_draw_rays(view)
+	_draw_bubbles(view)
 	_draw_dust(view)
 	_draw_swimmers(view)
 	_draw_crabs(view)
 	_draw_garden(view)
-func _draw_rays(view: Rect2) -> void:
-	if view.position.y>1000.0: return
-	for i in range(-1,9):
-		var x:=float(130+i*185)+sin(time*.28+i*1.6)*12.0
-		var top:=Vector2(x,State.SURFACE)
-		var depth:=750.0+float(i%3)*87.0
-		var end:=top+Vector2(-depth*.32,depth)
-		if not view.intersects(Rect2(Vector2(end.x,top.y),Vector2(top.x-end.x+100.0,depth))):continue
-		for j in range(3):
-			var width:=float(35-j*7)
-			var a:=top+Vector2(float(j)*3.0,0)
-			var b:=end+Vector2(float(j)*3.0,0)
-			var light:=Color(.70,.90,.81,.045*світлові_промені)
-			draw_polygon(PackedVector2Array([a,a+Vector2(width,0),b+Vector2(width*2.1,0),b]),PackedColorArray([light,light,Color(light,0),Color(light,0)]))
+func _draw_bubbles(view: Rect2) -> void:
+	var profile: Region = world.collision_region
+	for index in range(profile.kelp_sites.size()):
+		var root: Vector2 = profile.kelp_sites[index]
+		if not view.intersects(Rect2(root - Vector2(32, 150), Vector2(64, 160))):
+			continue
+		for bubble in range(4):
+			var cycle := fposmod(time * 0.10 + bubble * 0.25 + index * 0.17, 1.0)
+			var point := root + Vector2(sin(time * 0.7 + index + cycle * 4.0) * 9.0, -cycle * 140.0 - 9.0)
+			var span: Vector2 = world.ocean_water_span(point.y, 4.0)
+			point.x = clampf(point.x, span.x + 4.0, span.y - 4.0)
+			if not profile.contains_water(point, 3.0) or not profile.decor_clear(point, Vector2(3, 3)):
+				continue
+			var opacity := sin(cycle * PI) * profile.bubble_opacity
+			var pixel := point.round()
+			draw_rect(Rect2(pixel, Vector2(2, 2)), Color(0.35, 0.61, 0.65, opacity), false, 1.0)
+			draw_rect(Rect2(pixel - Vector2(0, 1), Vector2.ONE), Color(0.72, 0.88, 0.85, opacity))
+
 func _draw_dust(view: Rect2) -> void:
-	for iy in range(floori(view.position.y/35),ceili(view.end.y/35)+1):
-		for ix in range(floori(view.position.x/38),ceili(view.end.x/38)+1):
+	for iy in range(floori(view.position.y/52),ceili(view.end.y/52)+1):
+		for ix in range(floori(view.position.x/54),ceili(view.end.x/54)+1):
 			var seed:=float(posmod(ix*137+iy*193,151))
-			var p:=Vector2(ix*38.0+fposmod(seed*1.7,35.0)+sin(time*.45+seed)*5.0,iy*35.0+fposmod(seed*2.9,31.0)+cos(time*.3+seed)*2.0).round()
-			if p.y<State.SURFACE+6.0 or p.x<0 or p.x>world.world_extent().x or not view.has_point(p): continue
+			var p:=Vector2(ix*54.0+fposmod(seed*1.7,35.0)+sin(time*.45+seed)*5.0,iy*52.0+fposmod(seed*2.9,31.0)+cos(time*.3+seed)*2.0).round()
+			if not view.has_point(p) or not world.collision_region.contains_water(p, 2.0):
+				continue
+			if not world.collision_region.decor_clear(p, Vector2(2, 2)):
+				continue
 			var a:=завислі_частинки*(.17+.10*sin(time*.55+seed))
 			draw_rect(Rect2(p,Vector2(2,1) if int(seed)%11==0 else Vector2.ONE),Color(.68,.84,.80,maxf(0.0,a)).lerp(Color(.45,.63,.79,maxf(0.0,a)*.75),smoothstep(800.0,3600.0,p.y)))
 func _seed_swimmers() -> void:
@@ -163,8 +177,25 @@ func _seed_swimmers() -> void:
 		var x:=lerpf(span.x,span.y,(float(id%5)+1.0)/6.0)
 		jelly_states.append({"id":id,"p":Vector2(x,y),"v":Vector2(rnd.randf_range(-4.0,4.0),0.0),"phase":rnd.randf_range(0,TAU),"base_y":base_y,"speed":rnd.randf_range(2.3,5.5),"dir":1.0 if id%2 else -1.0})
 
-	for i in range(fish_states.size()):_move_index(i,fish_states[i].p)
-	for i in range(jelly_states.size()):_move_index(-i-1,jelly_states[i].p)
+	for i in range(fish_states.size()):
+		fish_states[i].p = _swimmer_origin(fish_states[i].p, 18.0)
+		_move_index(i, fish_states[i].p)
+	for i in range(jelly_states.size()):
+		jelly_states[i].p = _swimmer_origin(jelly_states[i].p, 22.0)
+		_move_index(-i - 1, jelly_states[i].p)
+
+func _swimmer_origin(point: Vector2, radius: float) -> Vector2:
+	var profile: Region = world.collision_region
+	var bounded: Vector2 = world.constrain_salvage(point, radius)
+	var footprint := Vector2(radius, radius)
+	if profile.decor_clear(bounded, footprint):
+		return bounded
+	var span := world.ocean_water_span(bounded.y, radius)
+	for step in range(1, 32):
+		var candidate := Vector2(lerpf(span.x, span.y, float(step) / 32.0), bounded.y)
+		if profile.decor_clear(candidate, footprint):
+			return candidate
+	return bounded
 
 func advance_swimmers(dt:float) -> void:
 	if dt<=0.0 or world==null:return
@@ -202,10 +233,11 @@ func advance_swimmers(dt:float) -> void:
 		if nearby>0:school_offset/=float(nearby)
 		var wave:=sin(local_time*.39+seed)+sin(local_time*.71+seed*1.8)*.3
 		var preferred_y:float=f.base_y+sin(local_time*.095+seed)*29.0
-		var target:=Vector2(dir*speed*(.92+.19*sin(local_time*.53+seed)),clampf((preferred_y-p.y)*.18+wave*5.0,-12.0,12.0))+school_offset
+		var avoidance := _scenery_avoidance(p, v, 18.0)
+		var target:=Vector2(dir*speed*(.92+.19*sin(local_time*.53+seed)),clampf((preferred_y-p.y)*.18+wave*5.0,-12.0,12.0))+school_offset + avoidance
 		v=v.lerp(target,1.0-exp(-dt*1.35))
 		var next:=p+v*dt
-		var safe:=world.constrain_salvage(next,16.0)
+		var safe := _swimmer_step(p, next, 18.0)
 		if safe.distance_to(next)>.01:
 			# Never snap a creature to a distant spot: the last small motion
 			# is projected to the current rock face and velocity turns inward.
@@ -232,9 +264,10 @@ func advance_swimmers(dt:float) -> void:
 		elif p.x>span.y-33.0:dir=-1.0
 		var impulse:=maxf(0.0,sin(local_time*1.33+seed))
 		var target:=Vector2(dir*float(j.speed)+sin(local_time*.23+seed)*1.8,clampf((float(j.base_y)-p.y)*.08+2.8-impulse*6.2,-6.0,6.0))
+		target += _scenery_avoidance(p, v, 22.0) * 0.5
 		v=v.lerp(target,1.0-exp(-dt*.8))
 		var next:=p+v*dt
-		var safe:=world.constrain_salvage(next,17.0)
+		var safe := _swimmer_step(p, next, 22.0)
 		if safe.distance_to(next)>.01:
 			v.x=absf(v.x) if next.x<safe.x else -absf(v.x)
 			dir=1.0 if next.x<safe.x else -1.0
@@ -244,6 +277,28 @@ func advance_swimmers(dt:float) -> void:
 		j.dir=dir
 		jelly_states[i]=j
 		_move_index(id,next)
+
+func _scenery_avoidance(point: Vector2, velocity: Vector2, radius: float) -> Vector2:
+	var force := Vector2.ZERO
+	var lookahead := point + velocity * 1.5
+	for rect in _nearby_decor:
+		var obstacle := rect.grow(radius + 10.0)
+		if not obstacle.has_point(lookahead):
+			continue
+		var center := obstacle.get_center()
+		var away := lookahead - center
+		if away.length_squared() < 0.01:
+			away = Vector2.UP
+		force += away.normalized() * 24.0
+	return force.limit_length(30.0)
+
+func _swimmer_step(previous: Vector2, candidate: Vector2, radius: float) -> Vector2:
+	var bounded: Vector2 = world.constrain_salvage(candidate, radius)
+	var footprint := Vector2(radius, radius)
+	if world.collision_region.decor_clear(bounded, footprint):
+		return bounded
+	# Stop at the last valid position while anticipation steers around scenery.
+	return previous
 
 func _draw_swimmers(view: Rect2) -> void:
 	for id in _active_ids:

@@ -4,23 +4,23 @@
 [ext_resource type="Texture2D" path="res://art/scene/далека_мілина.png" id="plate"]
 [ext_resource type="Texture2D" path="res://art/scene/далекий_човен.png" id="hull"]
 
-[node name="ДалекаМілина" type="Node2D"]
+[node name="DistantShelf" type="Node2D"]
 script = ExtResource("shelf")
 
-[node name="План" type="Node2D" parent="."]
+[node name="Plane" type="Node2D" parent="."]
 
-[node name="Мілина" type="Sprite2D" parent="План"]
+[node name="Shelf" type="Sprite2D" parent="Plane"]
 texture = ExtResource("plate")
 centered = false
 
-[node name="СтарийЧовен" type="Sprite2D" parent="План"]
+[node name="OldBoat" type="Sprite2D" parent="Plane"]
 texture = ExtResource("hull")
 centered = false
 
-[node name="КрабБУкритті" type="Sprite2D" parent="План"]
+[node name="ShelteredCrab" type="Sprite2D" parent="Plane"]
 centered = false
 
-[node name="КрабБіляКаменя" type="Sprite2D" parent="План"]
+[node name="CrabByRock" type="Sprite2D" parent="Plane"]
 centered = false
 
-[node name="ПереднійКрай" type="MeshInstance2D" parent="."]
+[node name="ForegroundEdge" type="MeshInstance2D" parent="."]

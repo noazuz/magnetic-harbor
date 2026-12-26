@@ -49,7 +49,7 @@ func _capture_pose(label: String) -> void:
 func _exercise_all_poses() -> void:
 	# Actual scene texture selection for every hand-drawn body/mouth/eye cell.
 	var mouths: Array[Texture2D] = [d.portrait,d.talk_small,d.talk_mid,d.talk_wide,d.talk_round]
-	check(d.portrait_view.material==null and not d.has_node("Макет/Панель/Печатка"), "No shader deformation or shell")
+	check(d.portrait_view.material==null and not d.has_node("Layout/Panel/Seal"), "No shader deformation or shell")
 	check(d.acting_frames != null and d.acting_frames.has_animation(&"face") and d.acting_frames.get_frame_count(&"face")==15, "One shared 15-cell head atlas, no body redraws")
 	check(d.portrait_root.texture==d.body_texture and d.collar_view.texture==d.collar_texture, "Existing body and foreground collar textures remain fixed")
 	d.left_shoulder_view.position=Vector2.ZERO
@@ -162,11 +162,11 @@ func _capture_acting_sequence() -> void:
 	d.set_process(true)
 
 func _layout() -> void:
-	var panel: Control = d.get_node("Макет/Панель")
-	var portrait: Control = d.get_node("Макет/Портрет")
-	var name_label: Label = d.get_node("Макет/Панель/Оповідач")
-	var body: RichTextLabel = d.get_node("Макет/Панель/ТекстДіалогу")
-	var button: Button = d.get_node("Макет/Панель/Продовжити")
+	var panel: Control = d.get_node("Layout/Panel")
+	var portrait: Control = d.get_node("Layout/Portrait")
+	var name_label: Label = d.get_node("Layout/Panel/Narrator")
+	var body: RichTextLabel = d.get_node("Layout/Panel/DialogueText")
+	var button: Button = d.get_node("Layout/Panel/Continue")
 	var screen: Rect2 = d.get_global_rect()
 	check(screen.encloses(panel.get_global_rect()) and screen.encloses(portrait.get_global_rect()), "Card and portrait within viewport: %s, %s, %s" % [screen,panel.get_global_rect(),portrait.get_global_rect()])
 	check(absf(portrait.get_global_rect().get_center().x - panel.get_global_rect().get_center().x)<6.0 and portrait.get_global_rect().position.y<panel.get_global_rect().position.y, "Portrait centered above card")
@@ -178,7 +178,7 @@ func _layout() -> void:
 	var canvas: Transform2D = d._portrait_canvas()
 	var physical_scale: float = portrait.size.x*canvas.get_scale().x/d.body_texture.get_width()
 	check(absf(physical_scale-roundf(physical_scale))<.001 and (canvas*portrait.get_global_rect().position).distance_to((canvas*portrait.get_global_rect().position).round())<.01, "Integer physical pixel magnification and aligned origin")
-	check(portrait.get_global_rect().end.y > panel.get_global_rect().position.y+8.0 and d.get_node("Макет/Панель").get_index()>portrait.get_index(), "Tapered lower coat overlaps behind the chart top rail")
+	check(portrait.get_global_rect().end.y > panel.get_global_rect().position.y+8.0 and d.get_node("Layout/Panel").get_index()>portrait.get_index(), "Tapered lower coat overlaps behind the chart top rail")
 	check(name_label.text=="Pasha" and body.get_parsed_text().begins_with("Welcome, stranger"), "Editable speaker and initial text")
 
 func _wait_until(predicate: Callable, seconds: float = 12.0) -> bool:

@@ -243,7 +243,7 @@ func _run() -> void:
 		g.camera_offset=Vector2(minf(cmax.x,170.0),minf(cmax.y,210.0))
 		g.phase=31.0
 		await _capture("backwater-shelf-and-boat")
-		var cycle=r.surface_view.get_node_or_null("ЦиклДняІНочі")
+		var cycle=r.surface_view.get_node_or_null("DayNightCycle")
 		if cycle!=null:
 			cycle.phase=.75
 			cycle._present()

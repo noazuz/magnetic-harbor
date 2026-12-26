@@ -119,23 +119,23 @@ var icon_pulses: Dictionary = {}
 
 func bind(owner_game) -> void:
 	game = owner_game
-	open_button = $Відкрити
-	overlay = $Підкладка
-	panel = $Підкладка/Панель
+	open_button = $Open
+	overlay = $Backing
+	panel = $Backing/Panel
 	panel_rest = panel.position
-	balance_label = panel.get_node("Баланс")
-	coin_icon = panel.get_node("ІконкаБалансу").texture
-	close_button = panel.get_node("Закрити")
-	feedback_label = panel.get_node("Сповіщення")
+	balance_label = panel.get_node("Balance")
+	coin_icon = panel.get_node("BalanceIcon").texture
+	close_button = panel.get_node("Close")
+	feedback_label = panel.get_node("Notification")
 	open_button.pressed.connect(_request_panel.bind(true,open_button))
 	close_button.pressed.connect(_request_panel.bind(false,close_button))
 	_bind_rows()
 	visual_ink = LedgerInk.new()
-	visual_ink.name = "АнімаціяКниги"
+	visual_ink.name = "BookAnimation"
 	visual_ink.size = panel.size
 	panel.add_child(visual_ink)
 	closing_leaf = Panel.new()
-	closing_leaf.name = "СторінкаЗакриття"
+	closing_leaf.name = "ClosingPage"
 	closing_leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	closing_leaf.add_theme_stylebox_override("panel", preload("res://scenes/ui/copper/panel.tres"))
 	closing_leaf.size = panel.size
@@ -262,7 +262,7 @@ func _stamp_visual(button: Button, trade: bool = true, payment: bool = false) ->
 	if trade:
 		var inset := button.get_theme_stylebox("normal").get_margin(SIDE_LEFT)
 		start.x = button_rect.position.x + inset + 6.5 - anchor.x
-	var finish := (panel.get_node("ІконкаБалансу") as Control).get_global_rect().get_center() - anchor
+	var finish := (panel.get_node("BalanceIcon") as Control).get_global_rect().get_center() - anchor
 	visual_ink.stamp(start,finish,coin_icon,trade,payment)
 
 

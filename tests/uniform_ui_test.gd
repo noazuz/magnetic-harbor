@@ -100,10 +100,10 @@ func _run()->void:
 	check(voice.stream==game.sfx.voices.panel_close.stream and voice.stream.resource_path.ends_with("panel_close.ogg"),"Exact R26 approved existing sample")
 	check(is_equal_approx(game.sfx.гучність_кнопок_дб,-21.0) and is_equal_approx(game.sfx.base_volume.shop_click,db_to_linear(-21.0)) and is_equal_approx(voice.volume_linear,db_to_linear(-21.0)*.5) and is_equal_approx(voice.pitch_scale,1.08),"Quiet -21 dB shared click and settings-scaled")
 	var before:=activation_count();var played:=playback_count()
-	menu.home.get_node("Налаштування").grab_focus()
+	menu.home.get_node("Settings").grab_focus()
 	await process_frame
 	check(activation_count()==before and playback_count()==played and not menu.focus_sound.playing,"No hover or focus chime")
-	click(menu.home.get_node("Налаштування"))
+	click(menu.home.get_node("Settings"))
 	accepted(before,played,"Title Settings")
 	await wait_page()
 	before=activation_count();played=playback_count()
@@ -114,7 +114,7 @@ func _run()->void:
 	accepted(before,played,"Fullscreen option")
 	await process_frame
 	before=activation_count();played=playback_count()
-	click(menu.preferences.get_node("Назад"))
+	click(menu.preferences.get_node("Back"))
 	accepted(before,played,"Settings Back")
 	await wait_page()
 	before=activation_count();played=playback_count()
@@ -176,7 +176,7 @@ func _run()->void:
 	click(shop.chooser_buttons[1])
 	check(activation_count()==before+1 and playback_count()==played+1,"Rejected transition click silent")
 	await wait_shop()
-	check(shop.back_button.visible and not shop.panel.has_node("Обладнання") and not shop.panel.has_node("Економіка") and not shop.panel.has_node("ПоясненняЕкономіки"),"Only back and rows, no other quick sections or filler")
+	check(shop.back_button.visible and not shop.panel.has_node("Equipment") and not shop.panel.has_node("Economy") and not shop.panel.has_node("EconomyDescription"),"Only back and rows, no other quick sections or filler")
 	check(shop.back_button.icon.resource_path.ends_with("/back.png"),"Approved new original Back asset")
 	await capture("equipment-back-only")
 	before=activation_count();played=playback_count()
@@ -220,7 +220,7 @@ func _run()->void:
 	accepted(before,played,"Pause keyboard")
 	await wait_page()
 	before=activation_count();played=playback_count()
-	click(menu.pause_panel.get_node("Завантажити"))
+	click(menu.pause_panel.get_node("Load"))
 	accepted(before,played,"Pause save panel")
 	await create_timer(.25).timeout
 	var saves=game.save_ui
@@ -241,7 +241,7 @@ func _run()->void:
 	click(saves.close_button)
 	accepted(before,played,"Save panel close")
 	before=activation_count();played=playback_count()
-	click(menu.pause_panel.get_node("Відновити"))
+	click(menu.pause_panel.get_node("Resume"))
 	accepted(before,played,"Pause Resume")
 	await wait_page()
 	game.sfx.set_muted(true)

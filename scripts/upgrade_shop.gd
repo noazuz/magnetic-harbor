@@ -38,25 +38,25 @@ func _open_cue() -> String:
 
 func _bind_rows() -> void:
 	for index in range(UPGRADE_IDS.size()):
-		var row := panel.get_node("Рядок%d" % index) as Panel
+		var row := panel.get_node("Row%d" % index) as Panel
 		category_rows.append(row)
-		row_values.append(row.get_node("Значення"))
-		row_levels.append(row.get_node("Рівень"))
-		var button: Button = row.get_node("Дія")
+		row_values.append(row.get_node("Value"))
+		row_levels.append(row.get_node("Level"))
+		var button: Button = row.get_node("Action")
 		button.pressed.connect(_buy.bind(index,button))
 		row_buttons.append(button)
-	chooser_buttons.append(panel.get_node("КарткаОбладнання") as Button)
-	chooser_buttons.append(panel.get_node("КарткаЕкономіки") as Button)
-	back_button=panel.get_node("НазадДоКатегорій") as Button
+	chooser_buttons.append(panel.get_node("EquipmentCard") as Button)
+	chooser_buttons.append(panel.get_node("EconomyCard") as Button)
+	back_button=panel.get_node("BackToCategories") as Button
 	for index in range(2):
 		chooser_buttons[index].pressed.connect(_request_category.bind(index,chooser_buttons[index]))
 		extra_focus_buttons.append(chooser_buttons[index])
 	back_button.pressed.connect(_request_category.bind(Category.CHOOSER,back_button))
 	extra_focus_buttons.append(back_button)
-	boat_category_button=panel.get_node("КарткаЧовни") as Button
-	boat_card=panel.get_node("ПропозиціяЧовна") as Panel
-	boat_buy_button=boat_card.get_node("КупитиЧовен") as Button
-	boat_status=boat_card.get_node("Стан") as Label
+	boat_category_button=panel.get_node("BoatsCard") as Button
+	boat_card=panel.get_node("BoatOffer") as Panel
+	boat_buy_button=boat_card.get_node("BuyBoat") as Button
+	boat_status=boat_card.get_node("Status") as Label
 	boat_category_button.pressed.connect(_request_category.bind(Category.BOATS,boat_category_button))
 	boat_buy_button.pressed.connect(_buy_boat.bind(boat_buy_button))
 	extra_focus_buttons.append(boat_category_button)
@@ -68,7 +68,7 @@ func _bind_rows() -> void:
 	view_controls.append(back_button)
 	view_controls.append(boat_category_button)
 	view_controls.append(boat_card)
-	for name in ["ВибірКатегорії","ЗаголовокПредмета","ЗаголовокСередній","ЗаголовокДії"]:
+	for name in ["CategorySelection","ItemHeader","MiddleHeader","ActionHeader"]:
 		view_controls.append(panel.get_node(name))
 	for control in view_controls:
 		view_rest[control]=control.position
@@ -95,8 +95,8 @@ func _select_category(index: int, focus: bool=true) -> void:
 	boat_card.visible=category==Category.BOATS
 	if choosing: _layout_chooser()
 	back_button.visible=not choosing
-	panel.get_node("ВибірКатегорії").visible=choosing
-	for name in ["ЗаголовокПредмета","ЗаголовокСередній","ЗаголовокДії"]:
+	panel.get_node("CategorySelection").visible=choosing
+	for name in ["ItemHeader","MiddleHeader","ActionHeader"]:
 		panel.get_node(name).visible=not choosing and category!=Category.BOATS
 	if not choosing and category!=Category.BOATS:
 		var first_row := row_buttons[int(active_rows[0])]
@@ -158,7 +158,7 @@ func _request_category(index: int, origin: Button=null) -> void:
 	# Exact same released motion on every visible origin, including Back.
 	if origin!=null:
 		if not await ButtonFeedback.finish_activation(origin):
-			transition_busy=false
+			if version==transition_version: transition_busy=false
 			return
 	else:
 		await get_tree().create_timer(затримка_після_кліку,false).timeout

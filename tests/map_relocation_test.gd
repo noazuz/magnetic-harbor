@@ -118,7 +118,7 @@ func seed_opening() -> void:
 	await create_timer(.35).timeout
 
 func finish_opening_styled(label:String) -> void:
-	var lid:Control=game.reveal_ui.get_node("Панель/Сцена/Кришка")
+	var lid:Control=game.reveal_ui.get_node("Panel/Scene/Lid")
 	var grip:Vector2=lid.get_global_transform_with_canvas()*Vector2(lid.size.x*.5,lid.size.y*.33)
 	mouse_button(grip,true)
 	mouse_motion(grip-Vector2(0,65))

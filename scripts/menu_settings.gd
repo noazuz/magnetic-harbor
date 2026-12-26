@@ -3,11 +3,11 @@ extends Panel
 const Tuning = preload("res://scripts/menu_tuning.gd")
 const AudioCues = preload("res://scripts/harbor_sound.gd")
 signal motion_changed(reduced: bool)
-@onready var music: HSlider = $Музика
-@onready var effects: HSlider = $Ефекти
-@onready var fullscreen: Button = $ПовнийЕкран
-@onready var motion: Button = $Рух
-@onready var save_timer: Timer = $ТаймерЗбереження
+@onready var music: HSlider = $Music
+@onready var effects: HSlider = $Effects
+@onready var fullscreen: Button = $Fullscreen
+@onready var motion: Button = $Motion
+@onready var save_timer: Timer = $SaveTimer
 var config_path := "user://preferences.cfg"
 var audio: AudioCues
 var reduced := false
@@ -68,8 +68,8 @@ func _read_toggle(config: ConfigFile, key: String, fallback: bool) -> bool:
 	return value if value is bool else fallback
 
 func _apply_volume() -> void:
-	$РівеньМузики.text = "%d%%" % music.value
-	$РівеньЕфектів.text = "%d%%" % effects.value
+	$MusicVolume.text = "%d%%" % music.value
+	$EffectsVolume.text = "%d%%" % effects.value
 	audio.set_levels(music.value / 100.0, effects.value / 100.0)
 
 func _volume_changed(_value: float) -> void:
@@ -132,7 +132,7 @@ func flush() -> void:
 	config.set_value("audio", "effects", int(effects.value))
 	config.set_value("display", "fullscreen", full)
 	config.set_value("display", "reduced_motion", reduced)
-	$Попередження.visible = config.save(config_path) != OK
+	$Warning.visible = config.save(config_path) != OK
 
 func _exit_tree() -> void:
 	if is_instance_valid(save_timer) and not save_timer.is_stopped():

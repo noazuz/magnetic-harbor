@@ -5,23 +5,23 @@ const TitleButton = preload("res://scripts/menu_button.gd")
 const Shop = preload("res://scripts/upgrade_shop.gd")
 @export var tuning: Tuning = preload("res://balance/menu.tres")
 
-@onready var panorama = $Панорама
-@onready var home: Control = $ГоловнийЕкран
-@onready var start: Button = $ГоловнийЕкран/Почати
-@onready var voyages: Panel = $Подорожі
-@onready var preferences = $Налаштування
-@onready var exit_prompt: Panel = $ЗапитВиходу
-@onready var shade: ColorRect = $Тінь
-@onready var slot_buttons: Array[Button] = [$Подорожі/Комірка1, $Подорожі/Комірка2, $Подорожі/Комірка3]
-@onready var focus_sound: AudioStreamPlayer = $Аудіо/Фокус
-@onready var accept_sound: AudioStreamPlayer = $Аудіо/Підтвердження
-@onready var back_sound: AudioStreamPlayer = $Аудіо/Назад
-@onready var launch_sound: AudioStreamPlayer = $Аудіо/Початок
+@onready var panorama = $Panorama
+@onready var home: Control = $MainScreen
+@onready var start: Button = $MainScreen/Start
+@onready var voyages: Panel = $Voyages
+@onready var preferences = $Settings
+@onready var exit_prompt: Panel = $ExitPrompt
+@onready var shade: ColorRect = $Shadow
+@onready var slot_buttons: Array[Button] = [$Voyages/Slot1, $Voyages/Slot2, $Voyages/Slot3]
+@onready var focus_sound: AudioStreamPlayer = $AudioSettings/Focus
+@onready var accept_sound: AudioStreamPlayer = $AudioSettings/Confirmation
+@onready var back_sound: AudioStreamPlayer = $AudioSettings/Back
+@onready var launch_sound: AudioStreamPlayer = $AudioSettings/StartScreen
 var game
 var page: Control
 var intro: Tween
 var return_focus: Button
-@onready var pause_panel: Panel = $Пауза
+@onready var pause_panel: Panel = $Pause
 var logo_clock := 0.0
 var logo_tilt := Vector2.ZERO
 var logo_highlight := 0.0
@@ -51,18 +51,18 @@ func setup(director) -> void:
 	game.save_ui.reparent(self, false)
 	game.save_ui.hide()
 	game.save_ui.overlay.visibility_changed.connect(_save_panel_closed)
-	$Пауза/Відновити.pressed.connect(_dismiss.bind($Пауза/Відновити))
-	$Пауза/Завантажити.pressed.connect(_open_saves.bind($Пауза/Завантажити))
-	$Пауза/Налаштування.pressed.connect(_open_page.bind(preferences, $Пауза/Налаштування, preferences.music, $Пауза/Налаштування))
-	$Пауза/ГоловнеМеню.pressed.connect(_return_to_title.bind($Пауза/ГоловнеМеню))
-	$Пауза/Вихід.pressed.connect(_confirm_exit.bind($Пауза/Вихід))
+	$Pause/Resume.pressed.connect(_dismiss.bind($Pause/Resume))
+	$Pause/Load.pressed.connect(_open_saves.bind($Pause/Load))
+	$Pause/Settings.pressed.connect(_open_page.bind(preferences, $Pause/Settings, preferences.music, $Pause/Settings))
+	$Pause/TitleMenu.pressed.connect(_return_to_title.bind($Pause/TitleMenu))
+	$Pause/Exit.pressed.connect(_confirm_exit.bind($Pause/Exit))
 	start.pressed.connect(_start.bind(start))
-	$ГоловнийЕкран/Налаштування.pressed.connect(_open_page.bind(preferences, $ГоловнийЕкран/Налаштування, preferences.music, $ГоловнийЕкран/Налаштування))
-	$ГоловнийЕкран/Вихід.pressed.connect(_confirm_exit.bind($ГоловнийЕкран/Вихід))
-	$Подорожі/Назад.pressed.connect(_back.bind($Подорожі/Назад))
-	$Налаштування/Назад.pressed.connect(_back.bind($Налаштування/Назад))
-	$ЗапитВиходу/Скасувати.pressed.connect(_back.bind($ЗапитВиходу/Скасувати))
-	$ЗапитВиходу/Завершити.pressed.connect(_quit.bind($ЗапитВиходу/Завершити))
+	$MainScreen/Settings.pressed.connect(_open_page.bind(preferences, $MainScreen/Settings, preferences.music, $MainScreen/Settings))
+	$MainScreen/Exit.pressed.connect(_confirm_exit.bind($MainScreen/Exit))
+	$Voyages/Back.pressed.connect(_back.bind($Voyages/Back))
+	$Settings/Back.pressed.connect(_back.bind($Settings/Back))
+	$ExitPrompt/Cancel.pressed.connect(_back.bind($ExitPrompt/Cancel))
+	$ExitPrompt/QuitGame.pressed.connect(_quit.bind($ExitPrompt/QuitGame))
 	for i in slot_buttons.size():
 		slot_buttons[i].pressed.connect(_choose.bind(i, slot_buttons[i]))
 
@@ -95,7 +95,7 @@ func open(at_dock: bool) -> void:
 	show()
 	_set_motion(preferences.reduced)
 	if at_dock:
-		$Пауза/Відновити.grab_focus()
+		$Pause/Resume.grab_focus()
 	else:
 		start.grab_focus()
 	var duration := tuning.page_seconds if at_dock else tuning.intro_seconds
@@ -147,7 +147,7 @@ func _start(origin: Button = null) -> void:
 			return
 		changing_page = false
 	_refresh_voyages()
-	var preferred: Button = $Подорожі/Назад
+	var preferred: Button = $Voyages/Back
 	for button in slot_buttons:
 		if not button.disabled:
 			preferred = button
@@ -159,7 +159,7 @@ func _start(origin: Button = null) -> void:
 
 func _refresh_voyages(message: String = "") -> void:
 	slot_rows = game.slot_rows()
-	$Подорожі/Попередження.text = message
+	$Voyages/Warning.text = message
 	for i in slot_buttons.size():
 		var button := slot_buttons[i]
 		var row := slot_rows[i]
@@ -170,11 +170,11 @@ func _refresh_voyages(message: String = "") -> void:
 			action = "Unavailable"
 		button.disabled = row.state == "damaged"
 		button.accessibility_name = "%s, %s" % [row.label, action]
-		button.get_node("Назва").text = row.label
-		button.get_node("Дія").text = action
-		button.get_node("Статистика").visible = row.status == "ready"
-		button.get_node("Статистика/Монети").text = Shop.compact_int(row.coins)
-		button.get_node("Статистика/Запас").text = Shop.compact_int(row.stock)
+		button.get_node("NameLabel").text = row.label
+		button.get_node("Action").text = action
+		button.get_node("Statistics").visible = row.status == "ready"
+		button.get_node("Statistics/Coins").text = Shop.compact_int(row.coins)
+		button.get_node("Statistics/Stock").text = Shop.compact_int(row.stock)
 
 func _choose(index: int, origin: Button = null) -> void:
 	if leaving or changing_page or page != voyages or index < 0 or index >= slot_buttons.size() or index >= slot_rows.size():
@@ -210,10 +210,10 @@ func _choose(index: int, origin: Button = null) -> void:
 		_refresh_voyages(game.slot_error)
 
 func _confirm_exit(origin: Button = null) -> void:
-	$ЗапитВиходу/Запитання.text = "Exit the game?"
+	$ExitPrompt/Question.text = "Exit the game?"
 	if resuming and game.slots.active_slot < 0:
-		$ЗапитВиходу/Запитання.text = "Exit without saving?"
-	_open_page(exit_prompt, $Пауза/Вихід if resuming else $ГоловнийЕкран/Вихід, $ЗапитВиходу/Скасувати, origin)
+		$ExitPrompt/Question.text = "Exit without saving?"
+	_open_page(exit_prompt, $Pause/Exit if resuming else $MainScreen/Exit, $ExitPrompt/Cancel, origin)
 
 func _open_page(next: Control, source: Button, focus: Control, origin: Button = null, audible: bool = true) -> void:
 	if changing_page or leaving or not _reserve_button(origin):
@@ -338,7 +338,7 @@ func _save_panel_closed() -> void:
 	if resuming and game.save_ui.visible and not game.save_ui.is_open:
 		game.save_ui.hide()
 		pause_panel.show()
-		$Пауза/Завантажити.grab_focus()
+		$Pause/Load.grab_focus()
 
 func _return_to_title(origin: Button = null) -> void:
 	if changing_page or leaving:
@@ -379,7 +379,7 @@ func _process(delta: float) -> void:
 	if not visible or not home.visible:
 		return
 	logo_clock += delta
-	var pointer: Vector2 = ($ГоловнийЕкран/Логотип.get_local_mouse_position() - Vector2(320, 81)) / Vector2(142, 58)
+	var pointer: Vector2 = ($MainScreen/Logo.get_local_mouse_position() - Vector2(320, 81)) / Vector2(142, 58)
 	var hovering := pointer.abs().x <= 1.0 and pointer.abs().y <= 1.0
 	var target := Vector2(sin(logo_clock * TAU / tuning.logo_period), cos(logo_clock * 0.76)) * 0.025
 	if hovering:
@@ -387,7 +387,7 @@ func _process(delta: float) -> void:
 	var response := 1.0 - exp(-tuning.title_follow_speed * delta)
 	logo_tilt = Vector2.ZERO if preferences.reduced else logo_tilt.lerp(target, response)
 	logo_highlight = lerpf(logo_highlight, 1.0 if hovering else 0.0, response)
-	var face: ShaderMaterial = $ГоловнийЕкран/Логотип/Зображення.material
+	var face: ShaderMaterial = $MainScreen/Logo/Sprite.material
 	face.set_shader_parameter("thickness", tuning.title_thickness)
 	face.set_shader_parameter("tilt", logo_tilt)
 	face.set_shader_parameter("highlight", logo_highlight)

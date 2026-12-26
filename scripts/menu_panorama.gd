@@ -2,14 +2,14 @@ extends Node2D
 
 const Tuning = preload("res://scripts/menu_tuning.gd")
 const CloudAtlas: Image = preload("res://art/daybreak-clouds.png")
-@onready var clouds: Node2D = $Хмари
-@onready var birds: Node2D = $Чайки
-@onready var cable: Node2D = $Пірс/Трос
-@onready var beacon: Sprite2D = $Маяк
-@onready var water: ShaderMaterial = $Вода.material
-@onready var sun: Sprite2D = $Сонце
-@onready var halo: Sprite2D = $Сяйво
-@onready var piles: ShaderMaterial = $Пірс.material
+@onready var clouds: Node2D = $Clouds
+@onready var birds: Node2D = $Seagulls
+@onready var cable: Node2D = $Dock/Cable
+@onready var beacon: Sprite2D = $Lighthouse
+@onready var water: ShaderMaterial = $Water.material
+@onready var sun: Sprite2D = $Sun
+@onready var halo: Sprite2D = $Glow
+@onready var piles: ShaderMaterial = $Dock.material
 var tuning: Tuning
 var elapsed := 0.0
 
@@ -24,7 +24,7 @@ func configure(settings: Tuning) -> void:
 	tuning = settings
 	piles.set_shader_parameter("tide_height", tuning.pier_tide_height)
 	water.set_shader_parameter("tide_height", tuning.pier_tide_height)
-	water.set_shader_parameter("sun_x", $Сонце.position.x)
+	water.set_shader_parameter("sun_x", $Sun.position.x)
 	water.set_shader_parameter("strength", tuning.ripple_strength)
 	water.set_shader_parameter("sunlight", tuning.sunlight)
 	water.set_shader_parameter("horizon", tuning.horizon_color)
@@ -48,10 +48,10 @@ func _process(delta: float) -> void:
 	for cloud: Sprite2D in clouds.get_children():
 		cloud.position.x += delta * tuning.cloud_speed * cloud.scale.x
 		var half_width := cloud.get_rect().size.x * cloud.scale.x * 0.5
-		if cloud.position.x > $Вода.size.x + half_width:
+		if cloud.position.x > $Water.size.x + half_width:
 			cloud.position.x = -half_width
 	birds.position.x += delta * tuning.gull_speed
-	if birds.position.x > $Вода.size.x + 48:
+	if birds.position.x > $Water.size.x + 48:
 		birds.position.x = -48
 	for bird: Line2D in birds.get_children():
 		var flap := sin(TAU * elapsed / tuning.wingbeat_period + bird.get_index())

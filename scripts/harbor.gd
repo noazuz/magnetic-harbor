@@ -19,7 +19,7 @@ const TutorialTuning := preload("res://scripts/tutorial_tuning.gd")
 @export_group("Морська подорож")
 @export var місцевість_уламків: Region = preload("res://balance/wreckwater.tres")
 @export_group("")
-@onready var voyage_overlay = $"МорськаПодорож/ПерехідДоМісця"
+@onready var voyage_overlay = $"VoyageLayer/VoyageTransition"
 var voyage_in_progress := false
 var region_ready_pending:=false
 var _slot_ready_epoch:int=0
@@ -36,9 +36,9 @@ var boat_offer_dialogue_active := false
 @export_group("Пропозиція човна")
 @export var налаштування_човна: BoatOfferTuning = preload("res://balance/boat_offer.tres")
 @export_group("")
-@onready var reveal_ui = $ШарСкарбу/ВідкриттяСкрині
-@onready var map_ui = $ШарСкарбу/МапаСвіту
-@onready var map_button: Button = $Інтерфейс/Показники/Мапа
+@onready var reveal_ui = $TreasureLayer/ChestReveal
+@onready var map_ui = $TreasureLayer/WorldMapOverlay
+@onready var map_button: Button = $Interface/HUD/MapButton
 var tutorial_tuning: TutorialTuning:
 	get: return налаштування_навчання
 const NORMAL_SAVE := CatchLedger.DEFAULT_PATH
@@ -80,16 +80,16 @@ var slots := SlotBook.new()
 var slot_error := ""
 var uses_slot_files := true
 var _tried_starter_slot := false
-@onready var save_ui = $Інтерфейс/Збереження
-@onready var title_menu = $ШарМеню/ГоловнеМеню
-@onready var dialogue = $ШарДіалогу/ДіалогГавані
-@onready var debug_menu = $ШарНалагодження/МенюНалагодження
-@onready var renderer: WorldRenderer = $Бухта
-@onready var rig = $Бухта/Оснащення
-@onready var hud: HarborHud = $Інтерфейс/Показники
-@onready var inventory_ui: DockInventory = $Інтерфейс/Склад
-@onready var shop_ui: DockShop = $Інтерфейс/Крамниця
-@onready var sfx: AudioCues = $Звуки
+@onready var save_ui = $Interface/SaveSlots
+@onready var title_menu = $MenuLayer/TitleMenu
+@onready var dialogue = $DialogueLayer/HarborDialogue
+@onready var debug_menu = $DebugLayer/DebugMenu
+@onready var renderer: WorldRenderer = $WorldRenderer
+@onready var rig = $WorldRenderer/MagnetRig
+@onready var hud: HarborHud = $Interface/HUD
+@onready var inventory_ui: DockInventory = $Interface/InventoryPanel
+@onready var shop_ui: DockShop = $Interface/ShopPanel
+@onready var sfx: AudioCues = $GameAudio
 var space_down := false
 var lift_armed := true
 var pressed: Dictionary = {}
@@ -121,8 +121,8 @@ func _ready() -> void:
 		push_warning("Invalid outfitter tuning. Using defaults for this session.")
 		rules = UpgradeRules.new()
 	# World simulation follows editable local markers, not screen coordinates.
-	pulley_anchor = renderer.to_local(renderer.get_node("НадВодою/Причал/Блок").global_position)
-	home_anchor = renderer.to_local(renderer.get_node("НадВодою/Причал/СтоянкаМагніту").global_position)
+	pulley_anchor = renderer.to_local(renderer.surface_view.pier_sprite.get_node("PulleyAnchor").global_position)
+	home_anchor = renderer.to_local(renderer.surface_view.pier_sprite.get_node("MagnetHome").global_position)
 	_base_pulley=pulley_anchor
 	_base_home=home_anchor
 	_harbor_tuning=tuning
@@ -169,14 +169,20 @@ func _ready() -> void:
 		sfx.play_harbor_music()
 
 # Reversible debug state for this active voyage only.
+const DEBUG_MOVEMENT_MULTIPLIER := 3
+var _debug_fast_movement := false
 var _debug_coins_on := false
 var _debug_tutorial_checkpoint: Dictionary={}
 
 func _reset_debug_session() -> void:
 	debug_unlimited_time=false
 	debug_unlimited_line=false
+	_debug_fast_movement=false
 	_debug_coins_on=false
 	_debug_tutorial_checkpoint.clear()
+
+func debug_speed_multiplier() -> int:
+	return DEBUG_MOVEMENT_MULTIPLIER if OS.is_debug_build() and _debug_fast_movement else 1
 
 func debug_coin_active() -> bool:
 	return _debug_coins_on or ledger.coins==CatchLedger.DEBUG_COINS
@@ -197,6 +203,8 @@ func debug_action_error(action: int) -> String:
 			if ledger.treasure_recovered or ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED or ledger.boat_offer!=CatchLedger.BoatOffer.UNSEEN:
 				return "Tutorial locked after the treasure quest."
 		CatchLedger.DebugAction.INFINITE_TIME:
+			if mode==SNAPPED: return "Wait until the magnet returns."
+		CatchLedger.DebugAction.MOVEMENT_SPEED:
 			if mode==SNAPPED: return "Wait until the magnet returns."
 		CatchLedger.DebugAction.INFINITE_LINE:
 			if mode==SNAPPED: return "Wait until the magnet returns."
@@ -225,6 +233,9 @@ func apply_debug_action(action: int) -> String:
 	if action==CatchLedger.DebugAction.INFINITE_TIME:
 		debug_unlimited_time=not debug_time_enabled()
 		_draw_frame()
+		return ""
+	if action==CatchLedger.DebugAction.MOVEMENT_SPEED:
+		_debug_fast_movement=debug_speed_multiplier()==1
 		return ""
 	if action==CatchLedger.DebugAction.INFINITE_LINE:
 		debug_unlimited_line=not debug_line_enabled()
@@ -276,12 +287,12 @@ func open_menu(at_dock: bool) -> void:
 	set_process(false)
 	renderer.process_mode = Node.PROCESS_MODE_DISABLED
 	renderer.visible = at_dock
-	$Інтерфейс.hide()
+	$Interface.hide()
 	title_menu.open(at_dock)
 
 func show_harbor() -> void:
 	renderer.show()
-	$Інтерфейс.show()
+	$Interface.show()
 
 func resume_harbor() -> void:
 	region_ready_pending=false
@@ -518,7 +529,7 @@ func _can_aim_at(screen: Vector2) -> bool:
 		if dock_panel.is_open: return false
 		var button: Button = dock_panel.open_button
 		if button.is_visible_in_tree() and button.get_global_rect().has_point(screen): return false
-	var dock_status: Control = hud.get_node("Причал")
+	var dock_status: Control = hud.get_node("Pier")
 	# Dock is a full-canvas, mouse-transparent layout container. Only
 	# painted readouts occlude the water; do not mask its empty rectangle.
 	for member in dock_status.get_children():
@@ -548,12 +559,27 @@ func _pointer_button(p: Vector2, down: bool) -> void:
 		mouse_fresh = true
 
 func _input(event: InputEvent) -> void:
-	if voyage_in_progress or region_ready_pending:
+	var title_active: bool = title_menu.visible
+	# A slot loaded from Pause stays under the title until Resume presents
+	# the region. During that period the title/save UI must remain usable.
+	if voyage_in_progress or (region_ready_pending and (not title_active or title_menu.leaving)):
 		get_viewport().set_input_as_handled()
 		return
 	if ButtonFeedback.has_pending_activation() and event.is_pressed():
 		get_viewport().set_input_as_handled()
 		return
+	if title_active:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var title_key: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+			if title_key == KEY_ESCAPE:
+				title_menu.cancel()
+			elif title_key == KEY_F11:
+				title_menu.preferences.toggle_fullscreen()
+			else:
+				return
+			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(debug_menu) and debug_menu.visible: return
 	# Reveal owns every key/mouse event itself, including the newly ready
 	# Continue. Returning here avoids swallowing its fresh keyboard input.
 	if is_instance_valid(reveal_ui) and reveal_ui.visible: return
@@ -580,15 +606,6 @@ func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var key: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
-	if title_menu.visible:
-		if key == KEY_ESCAPE:
-			title_menu.cancel()
-		elif key == KEY_F11:
-			title_menu.preferences.toggle_fullscreen()
-		else:
-			return
-		get_viewport().set_input_as_handled()
-		return
 	if key == KEY_ESCAPE and save_ui.is_open and save_ui.confirm_open:
 		save_ui.close_confirmation()
 	elif key == KEY_ESCAPE and save_ui.is_open:
@@ -716,7 +733,13 @@ func _ocean_bound(candidate:Vector2) -> Vector2:
 			next.y=clampf(next.y,min_y,maxf(min_y,floor_for_magnet(next.x)))
 			if not lifting and ((before_y<next.y and vel.y<0.0) or (before_y>next.y and vel.y>0.0)):
 				vel.y=0.0
-		p=next
+		# A steep ledge and taut cable can impose competing projections.
+		# Accept only a point satisfying both, preserving the last legal substep.
+		var safe_span := ocean_water_span(next.y, radius)
+		var in_water := next.y < SURFACE or (next.x >= safe_span.x - 0.02 and next.x <= safe_span.y + 0.02)
+		var on_line := next.distance_to(pulley_anchor) <= limit + 0.05
+		if in_water and on_line and next.y <= floor_for_magnet(next.x) + 0.02:
+			p = next
 	return p
 
 func _bound(candidate: Vector2) -> Vector2:
@@ -1084,6 +1107,15 @@ func _bank_contact_fraction(from: Vector2,to: Vector2) -> float:
 	return contact if contact>=0.0 and contact<=1.0 else -1.0
 
 func _update_dive(dt: float) -> void:
+	var motion_scale := debug_speed_multiplier()
+	var slice := dt / float(motion_scale)
+	# Faster translation needs more contact checks, not faster charge or world time.
+	for _substep in range(motion_scale):
+		_integrate_dive(slice, float(motion_scale))
+		if mode != DIVING:
+			break
+
+func _integrate_dive(dt: float, motion_scale: float) -> void:
 	var budget_before := dive_left
 	var unlimited:=debug_time_enabled()
 	var active_dt := dt if unlimited else minf(dt,budget_before)
@@ -1103,7 +1135,7 @@ func _update_dive(dt: float) -> void:
 		if radial.length()>=paid_line_limit()-0.25:
 			taut_outward=radial.normalized()
 	vel=rig.step_motion(vel,axis,lifting,cargo_count(),active_dt,steering_speed,tuning,inward,steering_fade,Input.is_action_pressed("sink_fast"),taut_outward,reel_multiplier)
-	var proposed := hook+vel*active_dt
+	var proposed := hook+vel*(active_dt*motion_scale)
 	hook=_bound(proposed)
 	# The deadline remains active through the actual physical return to the
 	# bank. Crossing the waterline only changes splash/audio, never inventory.

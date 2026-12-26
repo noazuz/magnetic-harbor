@@ -27,7 +27,7 @@ func _run() -> void:
 	var chart: Image = PackedChart.duplicate()
 	var bay := preload("res://scenes/bay.tscn").instantiate()
 	root.add_child(bay)
-	var surface := bay.get_node("НадВодою") as SurfaceView
+	var surface := bay.get_node("Surface") as SurfaceView
 	await process_frame
 	_check(surface.pier.get_width()==PIER_WIDTH,"Preserved footprint width")
 	for x in MAIN_PILE_X:

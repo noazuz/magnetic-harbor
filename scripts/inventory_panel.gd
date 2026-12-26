@@ -7,6 +7,7 @@ var name_labels: Array[Label] = []
 var icon_views: Array[TextureRect] = []
 var rows: Array[Control] = []
 var category_buttons: Array[Button] = []
+var starter_row_positions: Array[Vector2] = []
 var category_scroll: ScrollContainer
 var category_rule: ColorRect
 var selected_category := 0
@@ -26,25 +27,26 @@ func active_ids() -> Array[int]:
 	return ids
 
 func _bind_rows() -> void:
-	category_scroll=panel.get_node("СписокВантажу")
-	category_rule=panel.get_node("АктивнаКатегорія")
+	category_scroll=panel.get_node("CargoList")
+	category_rule=panel.get_node("ActiveCategory")
 	_style_scrollbar()
-	category_buttons.assign([panel.get_node("КатегоріяБухти"),panel.get_node("КатегоріяОкеану")])
+	category_buttons.assign([panel.get_node("HarborCategory"),panel.get_node("OceanCategory")])
 	for i in range(category_buttons.size()):
 		var button:=category_buttons[i]
 		extra_focus_buttons.append(button)
 		button.pressed.connect(_request_category.bind(i,button))
 	for kind in range(CARGO_RANGE.y):
-		var row:Control=panel.get_node("Рядок%d" % kind) if kind<SCRAP_RANGE.y else category_scroll.get_node("Рядки/Рядок%d" % kind)
+		var row:Control=panel.get_node("Row%d" % kind) if kind<SCRAP_RANGE.y else category_scroll.get_node("Rows/Row%d" % kind)
 		rows.append(row)
-		icon_views.append(row.get_node("РамкаІконки/Іконка"))
-		name_labels.append(row.get_node("НазваПредмета"))
-		quantity_labels.append(row.get_node("Кількість"))
-		var sale: Button = row.get_node("Дія")
+		if kind<SCRAP_RANGE.y:starter_row_positions.append(row.position)
+		icon_views.append(row.get_node("IconFrame/Icon"))
+		name_labels.append(row.get_node("ItemName"))
+		quantity_labels.append(row.get_node("Quantity"))
+		var sale: Button = row.get_node("Action")
 		sale.pressed.connect(_sell.bind(kind,sale))
 		row_buttons.append(sale)
 	total_label = feedback_label
-	sell_all_button = panel.get_node("ПродатиВсе")
+	sell_all_button = panel.get_node("SellAll")
 	extra_focus_buttons.append(sell_all_button)
 	sell_all_button.pressed.connect(_sell_all.bind(sell_all_button))
 	_show_category()
@@ -84,28 +86,46 @@ func _style_scrollbar() -> void:
 	bar.add_theme_stylebox_override("grabber_highlight",hover)
 	bar.add_theme_stylebox_override("grabber_pressed",dragging)
 
-func _show_category() -> void:
+## With only Brasswater unlocked there is no useful subcategory selector.
+## Use the same voyage progression gate as the chart, not current location.
+func _show_region_tabs() -> bool:
+	return game!=null and game.boat_owned()
+
+func _show_category(reset_scroll:bool=true) -> void:
 	if category_scroll==null or category_buttons.is_empty():return
-	category_scroll.visible=selected_category==1
-	category_scroll.scroll_vertical=0
+	var show_tabs:=_show_region_tabs()
+	var previous:=selected_category
+	if not show_tabs:selected_category=0
+	category_scroll.visible=show_tabs and selected_category==1
+	if reset_scroll or selected_category!=previous:category_scroll.scroll_vertical=0
 	for i in range(rows.size()):
 		rows[i].visible=(i<SCRAP_RANGE.y and selected_category==0) or (i>=CARGO_RANGE.x and selected_category==1)
+		if i<SCRAP_RANGE.y:
+			var position:=starter_row_positions[i]+(Vector2.ZERO if show_tabs else Vector2(0,-28))
+			if rows[i].position!=position:rows[i].position=position
 	for i in range(category_buttons.size()):
 		var button:=category_buttons[i]
+		button.visible=show_tabs
+		button.disabled=not show_tabs
+		button.focus_mode=Control.FOCUS_ALL if show_tabs else Control.FOCUS_NONE
 		button.add_theme_color_override("font_color",GOLD_COLOR if selected_category==i else TEXT_COLOR)
+	category_rule.visible=show_tabs
 	category_rule.position.x=category_buttons[selected_category].position.x+4.0
 	category_rule.size.x=category_buttons[selected_category].size.x-8.0
 
 func _request_category(category:int,origin:Button=null) -> void:
-	if not is_open or category==selected_category or category<0 or category>=category_buttons.size():return
+	if not is_open or category==selected_category or category<0 or category>=category_buttons.size() or not _show_region_tabs():return
 	if not ButtonFeedback.begin_activation(origin):return
 	if origin!=null:_cue("shop_click")
 	if not await ButtonFeedback.finish_activation(origin):return
+	if not is_open or not _show_region_tabs():return
 	selected_category=category
 	_show_category()
 	refresh()
 
 func refresh() -> void:
+	# A newly loaded slot can change progression with the panel still closed.
+	_show_category(false)
 	if not _refresh_shell():
 		return
 	var total: int = 0

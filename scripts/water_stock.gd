@@ -1,6 +1,6 @@
 extends RefCounted
 const Catalog = preload("res://scripts/salvage_catalog.gd")
-const CARGO_STOCK_VERSION:=6
+const CARGO_STOCK_VERSION:=14
 ## Water stock belongs to the bay, not to a cast. All motion is in world pixels.
 ## Rows are stable site IDs; material is per-site. Banking replaces a find, selling does not.
 enum Stage { EMPTY, ARRIVING, LOOSE, TOWED, FALLING, SETTLED, IN_CURRENT, FADING }
@@ -127,8 +127,9 @@ func _migrate_decor_clearance() -> void:
 	var accepted:Array[int]=[]
 	for i in range(sites.size()):
 		var site:=sites[i]
-		if site.stage==Stage.EMPTY:continue
-		if not _ocean_spawn_clear(i,site.anchor) or _ocean_loot_overlap(i,site.anchor,accepted):
+		if site.stage == Stage.EMPTY or site.stage == Stage.TOWED:
+			continue
+		if not _ocean_spawn_clear(i,site.anchor) or (not accepted.is_empty() and _ocean_loot_overlap(i,site.anchor,accepted)):
 			var prior_delta:=site.origin-site.anchor
 			var old_anchor:=site.anchor
 			site.anchor=_ocean_anchor(i,site.losses_replaced,old_anchor)
@@ -159,7 +160,7 @@ func _ocean_visible_position(index:int,point:Vector2) -> Vector2:
 	return game.constrain_salvage(_bounded(sites[index].anchor),radius)
 
 func _migrate_region_geometry(saved: Dictionary) -> Dictionary:
-	if not game.is_ocean_region() or int(saved.get("geography_version",1))>=6:
+	if not game.is_ocean_region() or int(saved.get("geography_version",1))>=7:
 		return saved
 	var result:=saved.duplicate(true)
 	var rows: Variant=result.get("sites",[])
@@ -174,7 +175,7 @@ func _migrate_region_geometry(saved: Dictionary) -> Dictionary:
 					var p:=_bounded(Vector2(x,float(row[pair[1]])))
 					row[pair[0]]=p.x
 					row[pair[1]]=p.y
-	result["geography_version"]=6
+	result["geography_version"]=7
 	return result
 
 func _target(index: int, generation: int, vary: bool) -> Vector2:
@@ -709,7 +710,7 @@ func snapshot() -> Dictionary:
 	if game.has_method("voyage_snapshot_metadata"):
 		data.merge(game.voyage_snapshot_metadata(),true)
 	if game.is_ocean_region():
-		data["geography_version"]=6
+		data["geography_version"]=7
 		data["cargo_stock_version"]=CARGO_STOCK_VERSION
 	return data
 

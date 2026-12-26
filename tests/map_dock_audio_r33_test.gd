@@ -157,7 +157,7 @@ func reveal_to_map(label:String) -> void:
 	await complete_dialogue_pages()
 	check(game.reveal_ui.visible,"Actual chest modal opened")
 	await create_timer(.32).timeout
-	var lid:Control=game.reveal_ui.get_node("Панель/Сцена/Кришка")
+	var lid:Control=game.reveal_ui.get_node("Panel/Scene/Lid")
 	var grip:Vector2=lid.get_global_transform_with_canvas()*Vector2(lid.size.x*.5,lid.size.y*.33)
 	mouse_event(grip,true)
 	mouse_move(grip-Vector2(0,65))
@@ -189,11 +189,11 @@ func _run()->void:
 	mouse_event(Vector2(8,8),false)
 	check(activation_count()==before and not feedback.has_pending_activation(),"Cancelled outside release is silent")
 	await create_timer(.2).timeout
-	await press_now(menu.home.get_node("Налаштування"),"Title Settings")
+	await press_now(menu.home.get_node("Settings"),"Title Settings")
 	await wait_page()
 	await press_now(menu.preferences.fullscreen,"Fullscreen")
 	await create_timer(.25).timeout
-	await press_now(menu.preferences.get_node("Назад"),"Settings Back")
+	await press_now(menu.preferences.get_node("Back"),"Settings Back")
 	await wait_page()
 	await press_now(menu.start,"Title Start")
 	await wait_page()
@@ -257,7 +257,7 @@ func _run()->void:
 	both_dock("After Map close")
 	tap(KEY_ESCAPE)
 	await wait_page()
-	await press_now(menu.pause_panel.get_node("Завантажити"),"Pause save panel")
+	await press_now(menu.pause_panel.get_node("Load"),"Pause save panel")
 	await create_timer(.28).timeout
 	var saves=game.save_ui
 	await press_now(saves.slot_buttons[0]["save"],"Save row opens confirmation")
@@ -266,7 +266,7 @@ func _run()->void:
 	await press_now(saves.confirm_proceed,"Save confirmation")
 	check(game.sfx.fired.save_done==save_before+1,"Save domain completion counted without second audible click")
 	await press_now(saves.close_button,"Save panel close")
-	await press_now(menu.pause_panel.get_node("Відновити"),"Pause Resume")
+	await press_now(menu.pause_panel.get_node("Resume"),"Pause Resume")
 	await wait_page()
 	both_dock("After Pause resume")
 	# Reopen real private saved slot: chart, banked items and normal controls survive.

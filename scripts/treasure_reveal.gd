@@ -30,15 +30,15 @@ const LIDS: Array[Texture2D] = [
 
 @export_range(0.12, 0.7, 0.01, "suffix:с") var поява_кнопки_за: float = 0.28
 
-@onready var continue_button: Button = $Панель/Продовжити
-@onready var shade: ColorRect = $Затемнення
-@onready var panel: Panel = $Панель
-@onready var stage: Panel = $Панель/Сцена
-@onready var body: TextureRect = $Панель/Сцена/Корпус
-@onready var lid: TextureRect = $Панель/Сцена/Кришка
-@onready var bottle: TextureRect = $Панель/Сцена/Пляшка
-@onready var hint: Label = $Панель/Підказка
-@onready var title: Label = $Панель/Заголовок
+@onready var continue_button: Button = $Panel/Continue
+@onready var shade: ColorRect = $Dimmer
+@onready var panel: Panel = $Panel
+@onready var stage: Panel = $Panel/Scene
+@onready var body: TextureRect = $Panel/Scene/Body
+@onready var lid: TextureRect = $Panel/Scene/Lid
+@onready var bottle: TextureRect = $Panel/Scene/Bottle
+@onready var hint: Label = $Panel/Hint
+@onready var title: Label = $Panel/Header
 
 var state: RevealState = RevealState.CLOSED
 var progress := 0.0

@@ -75,9 +75,9 @@ func _run()->void:
 	menu=game.title_menu
 	await create_timer(menu.tuning.intro_seconds+.3).timeout
 	check(game.save_path=="" and menu.visible,"Actual app entry, no real save")
-	for b in [menu.start,menu.get_node("ГоловнийЕкран/Налаштування"),menu.get_node("ГоловнийЕкран/Вихід")]:check_button(b)
+	for b in [menu.start,menu.get_node("MainScreen/Settings"),menu.get_node("MainScreen/Exit")]:check_button(b)
 	await shot("title")
-	var settings_button:Control=menu.get_node("ГоловнийЕкран/Налаштування")
+	var settings_button:Control=menu.get_node("MainScreen/Settings")
 	move(settings_button.get_global_rect().get_center())
 	await create_timer(.2).timeout
 	await shot("title-hover")
@@ -89,7 +89,7 @@ func _run()->void:
 	await shot("settings")
 	key(KEY_ESCAPE)
 	await settle()
-	click(menu.get_node("ГоловнийЕкран/Вихід"))
+	click(menu.get_node("MainScreen/Exit"))
 	await settle()
 	check(menu.exit_prompt.visible,"Exit confirmation opens")
 	check_panel(menu.exit_prompt)
@@ -140,7 +140,7 @@ func _run()->void:
 	check(menu.pause_panel.visible and menu.resuming,"Pause menu")
 	check_panel(menu.pause_panel)
 	await shot("pause")
-	click(menu.get_node("Пауза/Завантажити"))
+	click(menu.get_node("Pause/Load"))
 	await settle()
 	check(game.save_ui.is_open,"Pause load opens save panel")
 	check_panel(game.save_ui.panel)
@@ -154,7 +154,7 @@ func _run()->void:
 	check(not game.save_ui.confirm_open,"Cancel preserves save")
 	game.save_ui.set_open(false)
 	await settle()
-	click(menu.get_node("Пауза/Відновити"))
+	click(menu.get_node("Pause/Resume"))
 	await settle()
 	check(game.is_processing() and not menu.visible,"Resume intact")
 	# Native underwater HUD: every instrument uses the same copper skin,
@@ -166,7 +166,7 @@ func _run()->void:
 		if game.mode==game.DIVING:break
 	game._draw_frame()
 	check(game.mode==game.DIVING and game.hud.cargo.visible and game.hud.timer_block.visible,"Actual underwater instruments shown")
-	check(game.hud.cargo.get_node("Тло").texture.resource_path.ends_with("hud_bag.svg") and game.hud.timer_block.get_node("Тло").texture.resource_path.ends_with("hud_watch.svg"),"Cargo and timer use high-res copper plates")
+	check(game.hud.cargo.get_node("Background").texture.resource_path.ends_with("hud_bag.svg") and game.hud.timer_block.get_node("Background").texture.resource_path.ends_with("hud_watch.svg"),"Cargo and timer use high-res copper plates")
 	await shot("underwater-hud")
 	game._finish(false)
 	game.set_process(true)

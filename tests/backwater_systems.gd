@@ -37,7 +37,7 @@ func _run() -> void:
 	quit(1 if failed else 0)
 
 func _daylight() -> void:
-	var day = g.renderer.surface_view.find_child("ЦиклДняІНочі",true,false)
+	var day = g.renderer.surface_view.find_child("DayNightCycle",true,false)
 	ok(day != null, "The authored surface contains the clock and sky sprites")
 	if day == null: return
 	day.set_process(false)

@@ -136,7 +136,7 @@ func _run()->void:
 	game.sfx.set_muted(false)
 	feedback.set_reduced_motion(false)
 	check(no_hover_tips(game)==0,"All native controls have no hover labels")
-	await press_visible(menu.home.get_node("Налаштування"),"Title Settings",true,"r30-title-settings-pressed")
+	await press_visible(menu.home.get_node("Settings"),"Title Settings",true,"r30-title-settings-pressed")
 	await wait_page()
 	await press_visible(menu.preferences.fullscreen,"Fullscreen",false,"r30-fullscreen-pressed")
 	await create_timer(.35).timeout
@@ -146,7 +146,7 @@ func _run()->void:
 	click(menu.preferences.motion)
 	await create_timer(.25).timeout
 	check(not feedback.reduced_motion,"Motion restored without artificial delay")
-	await press_visible(menu.preferences.get_node("Назад"),"Settings Back")
+	await press_visible(menu.preferences.get_node("Back"),"Settings Back")
 	await wait_page()
 	await press_visible(menu.start,"Title Start",true,"r30-title-start-pressed")
 	await wait_page()
@@ -222,7 +222,7 @@ func _run()->void:
 	await press_visible(inventory.close_button,"Inventory close",true,"r30-inventory-close-pressed")
 	tap(KEY_ESCAPE)
 	await wait_page()
-	await press_visible(menu.pause_panel.get_node("Завантажити"),"Pause Save panel",true,"r30-pause-save-pressed")
+	await press_visible(menu.pause_panel.get_node("Load"),"Pause Save panel",true,"r30-pause-save-pressed")
 	await create_timer(.3).timeout
 	var saves=game.save_ui
 	await press_visible(saves.slot_buttons[0]["save"],"Save row")
@@ -231,7 +231,7 @@ func _run()->void:
 	await press_visible(saves.slot_buttons[0]["save"],"Save confirmation reopen")
 	await press_visible(saves.confirm_proceed,"Confirm saved transaction",false,"r30-save-confirm-pressed")
 	await press_visible(saves.close_button,"Save panel close")
-	await press_visible(menu.pause_panel.get_node("Відновити"),"Pause Resume",true,"r30-pause-resume-pressed")
+	await press_visible(menu.pause_panel.get_node("Resume"),"Pause Resume",true,"r30-pause-resume-pressed")
 	await wait_page()
 	# The chart is a previously earned fixture; R29 bottle-path test covers reveal.
 	var empty:Array[int]=[]

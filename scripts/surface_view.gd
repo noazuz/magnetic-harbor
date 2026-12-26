@@ -29,12 +29,12 @@ var sky: Image
 var clouds: Image
 var pier: Image
 var shore: Image
-@onready var sky_sprite: Sprite2D = $Небо
-@onready var shore_sprite: Sprite2D = $Берег
-@onready var pier_sprite: Sprite2D = $Причал
-@onready var cloud_sprite: Sprite2D = $Погода
-@onready var air_sprite: Sprite2D = $РухНаБерезі
-@onready var boat_detail: BoatDetail = pier_sprite.get_node("ОснащенняЧовна")
+@onready var sky_sprite: Sprite2D = $Sky
+@onready var shore_sprite: Sprite2D = $Shore
+@onready var pier_sprite: Sprite2D = $Pier
+@onready var cloud_sprite: Sprite2D = $Weather
+@onready var air_sprite: Sprite2D = $ShoreWeather
+@onready var boat_detail: BoatDetail = pier_sprite.get_node("BoatEquipment")
 var cloud_texture: ImageTexture
 var atmosphere_texture: ImageTexture
 ## Повільні хмари та далека погода не потребують оновлення разом з магнітом.
@@ -88,11 +88,11 @@ func set_voyage_region(profile: Region) -> void:
 	pier_sprite.rotation=0.0
 	pier_sprite.position.y=0.0
 	_weather_frame=-1
-	var sky_clock=get_node("ЦиклДняІНочі")
+	var sky_clock=get_node("DayNightCycle")
 	sky_clock.set_region(profile!=null)
 
 func region_ready(profile:Region) -> bool:
-	var sky_clock=get_node("ЦиклДняІНочі")
+	var sky_clock=get_node("DayNightCycle")
 	return _region==profile and sky_sprite.texture!=null and shore_sprite.texture!=null and pier_sprite.texture!=null and cloud_texture!=null and atmosphere_texture!=null and sky_clock.presented_ocean==(profile!=null) and is_equal_approx(sky_clock.presented_phase,sky_clock.phase)
 
 func present(time: float, origin: Vector2i) -> void:
@@ -102,7 +102,7 @@ func present(time: float, origin: Vector2i) -> void:
 	# Physical anchor and day/night clock keep advancing in their owners.
 	# Do not update unseen boat textures, lamp, foam or shader parameters.
 	if not visible:return
-	var sky_clock=get_node("ЦиклДняІНочі")
+	var sky_clock=get_node("DayNightCycle")
 	sky_clock.sync_current_clock()
 	var state=get_parent().get("world_state")
 	pier_sprite.transform=Transform2D.IDENTITY if _region==null else state.boat_pose
@@ -128,7 +128,7 @@ func present(time: float, origin: Vector2i) -> void:
 		contact_material.set_shader_parameter("travel_speed",wave_parameters.x)
 		contact_material.set_shader_parameter("crest_amplitude",wave_parameters.y)
 	if _region!=null:
-		var day_night = get_node_or_null("ЦиклДняІНочі")
+		var day_night = get_node_or_null("DayNightCycle")
 		boat_detail.present(get_parent().get("world_state"), day_night.phase if day_night!=null else 0.25)
 	_sky_on_screen = origin.y < sky.get_height()
 	visible = origin.y<maxi(VISIBLE_SHORE_DEPTH, pier.get_height())
@@ -230,7 +230,7 @@ func paint(im: Image) -> void:
 
 ## Renderer can paint both softly fading footprints without coupling to clock state.
 func light_reflections() -> Array[Dictionary]:
-	var day_night = get_node_or_null("ЦиклДняІНочі")
+	var day_night = get_node_or_null("DayNightCycle")
 	if day_night == null:
 		return []
 	return day_night.light_reflections()

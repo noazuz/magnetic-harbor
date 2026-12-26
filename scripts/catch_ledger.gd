@@ -214,7 +214,7 @@ func buy(id: String, rules: UpgradeRules) -> bool:
 ## Page/stage changes use the same fingerprinted atomic ledger transaction.
 ## Atomic debug transactions, scoped to the currently bound ledger.
 ## A release build cannot use this entry point, even without the UI.
-enum DebugAction { MAX_UPGRADES, ADD_COINS, SKIP_TUTORIAL, INFINITE_TIME, INFINITE_LINE }
+enum DebugAction { MAX_UPGRADES, ADD_COINS, SKIP_TUTORIAL, INFINITE_TIME, INFINITE_LINE, MOVEMENT_SPEED }
 const DEBUG_COINS := 100000
 
 func debug_upgrades_maxed(rules: UpgradeRules) -> bool:
@@ -224,7 +224,7 @@ func debug_upgrades_maxed(rules: UpgradeRules) -> bool:
 	return true
 
 ## Each deliberate debug change is one ordinary ledger transaction. Runtime
-## infinite-time/line flags do not belong to the durable save.
+## infinite-time, infinite-line, and movement-speed flags are not saved.
 func debug_apply(action: int, rules: UpgradeRules, world: Dictionary, enabled: Variant=null, tutorial_restore: Dictionary={}) -> bool:
 	if not OS.is_debug_build() or persistence_blocked:
 		return false

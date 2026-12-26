@@ -6,7 +6,7 @@ extends Control
 ## Minimum presentation after the cover is fully opaque; loading may take longer.
 @export_range(0.3,2.0,0.05,"suffix:с") var час_назви:float=.65
 var covered_at_usec:int=0
-@onready var title: Label = $"Назва"
+@onready var title: Label = $"NameLabel"
 func cover(destination_name: String) -> void:
 	title.text=destination_name
 	show()

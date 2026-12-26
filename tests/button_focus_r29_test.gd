@@ -175,7 +175,7 @@ func _run() -> void:
 	quick(inventory.close_button,"Inventory close",false)
 	tap(KEY_ESCAPE)
 	await wait_page()
-	quick(menu.pause_panel.get_node("Відновити"),"Pause resume")
+	quick(menu.pause_panel.get_node("Resume"),"Pause resume")
 	await wait_page()
 	check(not feedback.keyboard_focus,"Mouse modality retained")
 	print("R29_BUTTONS ",checks-failures,"/",checks,"; failures=",failures)

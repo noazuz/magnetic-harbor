@@ -78,16 +78,16 @@ enum GestureKind { NOD, LEAN_LEFT, LEAN_RIGHT, SHRUG }
 @export_range(0.015, 0.07, 0.005) var mouth_transition_seconds := 0.033
 @export_group("")
 
-@onready var layout: Control = $Макет
-@onready var speaker: Label = $Макет/Панель/Оповідач
-@onready var message: RichTextLabel = $Макет/Панель/ТекстДіалогу
-@onready var portrait_root: TextureRect = $Макет/Портрет
-@onready var left_shoulder_view: TextureRect = $Макет/Портрет/ЛівеПлече
-@onready var right_shoulder_view: TextureRect = $Макет/Портрет/ПравеПлече
-@onready var portrait_view: TextureRect = $Макет/Портрет/Голова
-@onready var collar_view: TextureRect = $Макет/Портрет/Комір
-@onready var continue_button: Button = $Макет/Панель/Продовжити
-@onready var voice: AudioStreamPlayer = $Голос
+@onready var layout: Control = $Layout
+@onready var speaker: Label = $Layout/Panel/Narrator
+@onready var message: RichTextLabel = $Layout/Panel/DialogueText
+@onready var portrait_root: TextureRect = $Layout/Portrait
+@onready var left_shoulder_view: TextureRect = $Layout/Portrait/LeftShoulder
+@onready var right_shoulder_view: TextureRect = $Layout/Portrait/RightShoulder
+@onready var portrait_view: TextureRect = $Layout/Portrait/Head
+@onready var collar_view: TextureRect = $Layout/Portrait/Collar
+@onready var continue_button: Button = $Layout/Panel/Continue
+@onready var voice: AudioStreamPlayer = $Voice
 
 var typing := false
 var revealed := 0

@@ -3,12 +3,15 @@ extends Node
 ## Sound remains action-confirmed: rejected commands must never play a click.
 const Tactile := preload("res://scripts/button_tactile.gd")
 const MotionTuning := preload("res://scripts/button_motion_tuning.gd")
-const COMPONENT_NAME := &"РухКнопки"
+const COMPONENT_NAME := &"ButtonMotion"
 const GROUP_NAME := &"tactile_buttons"
 @export var профіль_кнопок: MotionTuning = preload("res://balance/button_motion.tres")
 var reduced_motion := false
 var keyboard_focus := false
 var _pending_button: WeakRef
+var _activation_epoch := 0
+var _pending_visibility: Callable
+var _pending_exit: Callable
 var last_activation_usec := 0
 
 
@@ -102,12 +105,30 @@ func _clear_tooltip_ref(reference: WeakRef) -> void:
 	var control:=reference.get_ref() as Control
 	if is_instance_valid(control): control.tooltip_text=""
 
+func _release_pending(epoch: int) -> void:
+	if epoch != _activation_epoch or _pending_button==null: return
+	var button := _pending_button.get_ref() as Button
+	_pending_button=null
+	_activation_epoch+=1
+	if not is_instance_valid(button): return
+	if button.visibility_changed.is_connected(_pending_visibility):
+		button.visibility_changed.disconnect(_pending_visibility)
+	if button.tree_exiting.is_connected(_pending_exit):
+		button.tree_exiting.disconnect(_pending_exit)
+	var feedback:=component(button)
+	if is_instance_valid(feedback):
+		feedback.end_activation()
+
+func _pending_visibility_changed(epoch: int) -> void:
+	if epoch != _activation_epoch or _pending_button==null: return
+	var button := _pending_button.get_ref() as Button
+	if not is_instance_valid(button) or not button.is_visible_in_tree():
+		_release_pending(epoch)
+
 func has_pending_activation() -> bool:
 	if _pending_button==null: return false
-	if not is_instance_valid(_pending_button.get_ref()):
-		_pending_button=null
-		return false
-	return true
+	_pending_visibility_changed(_activation_epoch)
+	return _pending_button!=null
 
 ## Reserve an accepted visible source after the caller has checked its
 ## domain guards. Programmatic/hotkey actions have no visible origin.
@@ -116,6 +137,11 @@ func begin_activation(button: Button=null) -> bool:
 	if has_pending_activation() or not is_instance_valid(button) or not button.is_visible_in_tree() or button.disabled:
 		return false
 	_pending_button=weakref(button)
+	_activation_epoch+=1
+	_pending_visibility=_pending_visibility_changed.bind(_activation_epoch)
+	_pending_exit=_release_pending.bind(_activation_epoch)
+	button.visibility_changed.connect(_pending_visibility)
+	button.tree_exiting.connect(_pending_exit)
 	last_activation_usec=Time.get_ticks_usec()
 	var feedback:=attach_button(button)
 	if feedback!=null: feedback.ensure_activation_release()
@@ -126,12 +152,14 @@ func begin_activation(button: Button=null) -> bool:
 func finish_activation(button: Button=null) -> bool:
 	if button==null: return true
 	if not has_pending_activation() or _pending_button.get_ref()!=button: return false
+	var epoch:=_activation_epoch
 	var feedback:=component(button)
 	var deadline:=Time.get_ticks_msec()+1000
-	while is_instance_valid(button) and button.is_visible_in_tree() and is_instance_valid(feedback) and feedback.activation_running() and Time.get_ticks_msec()<deadline:
+	while epoch==_activation_epoch and is_instance_valid(button) and button.is_visible_in_tree() and is_instance_valid(feedback) and feedback.activation_running() and Time.get_ticks_msec()<deadline:
 		await get_tree().process_frame
+	# The old source may have vanished and a new action may already own
+	# the lock, even if the same button is visible again after reopening.
+	if epoch!=_activation_epoch: return false
 	var valid:=is_instance_valid(button) and button.is_visible_in_tree()
-	if is_instance_valid(feedback):
-		feedback.end_activation()
-	_pending_button=null
+	_release_pending(epoch)
 	return valid

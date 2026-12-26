@@ -45,16 +45,60 @@ func cliff_at(y: float, left: bool) -> float:
 	var b:=points[hi]
 	return lerpf(a.x,b.x,clampf((y-a.y)/maxf(1.0,b.y-a.y),0.0,1.0))
 
-## Disc footprint clearance along each contour, including corners.
-func water_span(y:float,radius:float) -> Vector2:
-	var left:=cliff_at(y,true)+radius
-	var right:=cliff_at(y,false)-radius
-	for i in range(-4,5):
-		var dy:=float(i)*radius/4.0
-		var dx:=sqrt(maxf(0.0,radius*radius-dy*dy))
-		left=maxf(left,cliff_at(y+dy,true)+dx)
-		right=minf(right,cliff_at(y+dy,false)-dx)
-	return Vector2(left,right)
+## Exact circle clearance against every intersecting contour segment.
+func water_span(y: float, radius: float) -> Vector2:
+	return Vector2(_circle_edge(y, radius, true), _circle_edge(y, radius, false))
+
+func _circle_edge(y: float, radius: float, left: bool) -> float:
+	var points := left_cliff if left else right_cliff
+	var direction := 1.0 if left else -1.0
+	var edge := cliff_at(y, left) + direction * radius
+	if points.size() < 2 or radius <= 0.0:
+		return edge
+	var first := 0
+	var last := points.size() - 1
+	while last - first > 1:
+		var middle := (first + last) / 2
+		if points[middle].y < y - radius:
+			first = middle
+		else:
+			last = middle
+	for index in range(first, points.size() - 1):
+		var a := points[index]
+		var b := points[index + 1]
+		if a.y > y + radius:
+			break
+		if b.y < y - radius:
+			continue
+		var slope := (b.x - a.x) / maxf(0.001, b.y - a.y)
+		var low := maxf(-radius, a.y - y)
+		var high := minf(radius, b.y - y)
+		var offset := clampf(direction * slope * radius / sqrt(1.0 + slope * slope), low, high)
+		var boundary := a.x + slope * (y + offset - a.y)
+		var candidate := boundary + direction * sqrt(maxf(0.0, radius * radius - offset * offset))
+		edge = maxf(edge, candidate) if left else minf(edge, candidate)
+	return edge
+
+func floor_clearance(x: float, radius: float) -> float:
+	var ceiling := float(floor_height(x)) - radius
+	for column in range(floori(x - radius), ceili(x + radius) + 1):
+		var offset := clampf(float(column) - x, -radius, radius)
+		var clearance := sqrt(maxf(0.0, radius * radius - offset * offset))
+		ceiling = minf(ceiling, float(floor_height(column)) - clearance)
+	return ceiling
+
+func above_floor(point: Vector2, radius: float) -> bool:
+	# Most actors are thousands of pixels above the bottom.
+	var shallowest := float(розмір_океану.y - 160)
+	for vertex in профіль_дна:
+		shallowest = minf(shallowest, vertex.y)
+	return point.y + radius < shallowest
+
+func contains_water(point: Vector2, radius: float = 0.0) -> bool:
+	if point.y < 92.0 + radius or (not above_floor(point, radius) and point.y > floor_clearance(point.x, radius)):
+		return false
+	var span := water_span(point.y, radius)
+	return point.x >= span.x and point.x <= span.y
 
 func floor_height(x: float) -> int:
 	if профіль_дна.is_empty(): return розмір_океану.y-160
@@ -126,9 +170,15 @@ func decor_rect(raw:Vector4) -> Rect2:
 	return Rect2(Vector2(raw.x,raw.y),Vector2(raw.z,raw.w))
 
 func decor_clear(point:Vector2,half:Vector2) -> bool:
-	var body:=Rect2(point-half,half*2.0)
+	var left := point.x - half.x
+	var right := point.x + half.x
+	var top := point.y - half.y
+	var bottom := point.y + half.y
 	for raw in decor_footprints:
-		if body.intersects(decor_rect(raw)):return false
+		if right <= raw.x or left >= raw.x + raw.z:
+			continue
+		if bottom > raw.y and top < raw.y + raw.w:
+			return false
 	return true
 
 func material_pool(starter:bool) -> PackedInt32Array:
@@ -175,3 +225,6 @@ func for_dive(base: Tuning) -> Tuning:
 	local.random_spawn_positions=true
 	local.bottom_right_spawn_weight=0.0
 	return local
+
+@export_group("Underwater atmosphere")
+@export_range(0.0, 0.8, 0.01) var bubble_opacity := 0.24

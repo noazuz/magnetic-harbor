@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/editor_loot_preview.gd" id="editor_preview"]
+[ext_resource type="Script" path="res://scripts/surface_view.gd" id="shore"]
+
+[ext_resource type="PackedScene" path="res://scenes/day_night.tscn" id="DayNight"]
+
+
+[ext_resource type="Shader" path="res://scripts/gameplay_waves.gdshader" id="gameplay_waves"]
+
+[ext_resource type="Shader" path="res://scripts/pier_water_contact.gdshader" id="pier_contact"]
+
+[ext_resource type="Script" path="res://scripts/ocean_life.gd" id="ocean_life"]
+
+[ext_resource type="Script" path="res://scripts/boat_detail.gd" id="boat_detail"]
+[ext_resource type="Texture2D" path="res://art/scene/boat_winch_poses_r41.png" id="boat_winch"]
+[ext_resource type="Texture2D" path="res://art/scene/boat_lantern.png" id="boat_lamp"]
+
+[ext_resource type="PackedScene" path="res://scenes/wreckwater_environment.tscn" id="ocean_environment"]
+
+[ext_resource type="Script" path="res://scripts/location_scene.gd" id="location_scene"]
+[ext_resource type="Resource" path="res://balance/wreckwater.tres" id="location_profile"]
+[ext_resource type="Texture2D" path="res://art/scene/wreckwater_sky.png" id="ocean_sky"]
+[ext_resource type="Texture2D" path="res://art/scene/wreckwater_horizon.png" id="ocean_horizon"]
+[ext_resource type="Texture2D" path="res://art/scene/wreckwater_boat.png" id="ocean_boat"]
+[ext_resource type="Texture2D" path="res://art/wreckwater-magnet-rig-smooth-r41.png" id="editor_magnet"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pier_contact"]
+resource_local_to_scene = true
+shader = ExtResource("pier_contact")
+shader_parameter/ocean_hull = true
+shader_parameter/world_origin = Vector2(618, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gameplay_waves"]
+resource_local_to_scene = true
+shader = ExtResource("gameplay_waves")
+shader_parameter/pier_mask = ExtResource("ocean_boat")
+shader_parameter/ocean_surface = true
+shader_parameter/pier_world_offset = Vector2(618, 0)
+shader_parameter/strip_size = Vector2(1408, 26)
+
+[node name="Wreckwater" type="Node2D"]
+texture_filter = 1
+script = ExtResource("location_scene")
+профіль_локації = ExtResource("location_profile")
+
+[node name="UnderwaterWorld" parent="." instance=ExtResource("ocean_environment")]
+z_index = -20
+
+[node name="OceanLife" type="Node2D" parent="."]
+z_index = -19
+script = ExtResource("ocean_life")
+
+[node name="SurfaceWaves" type="ColorRect" parent="."]
+z_index = -16
+material = SubResource("ShaderMaterial_gameplay_waves")
+offset_top = 92.0
+offset_right = 1408.0
+offset_bottom = 118.0
+mouse_filter = 2
+
+[node name="Surface" type="Node2D" parent="."]
+z_index = -14
+script = ExtResource("shore")
+
+[node name="Sky" type="Sprite2D" parent="Surface"]
+centered = false
+texture = ExtResource("ocean_sky")
+[node name="DayNightCycle" parent="Surface" instance=ExtResource("DayNight")]
+
+[node name="Weather" type="Sprite2D" parent="Surface"]
+centered = false
+
+[node name="Shore" type="Sprite2D" parent="Surface"]
+centered = false
+texture = ExtResource("ocean_horizon")
+
+[node name="ShoreWeather" type="Sprite2D" parent="Surface"]
+centered = false
+
+[node name="Pier" type="Sprite2D" parent="Surface"]
+centered = false
+position = Vector2(618, 0)
+texture = ExtResource("ocean_boat")
+material = SubResource("ShaderMaterial_pier_contact")
+
+[node name="PulleyAnchor" type="Marker2D" parent="Surface/Pier"]
+position = Vector2(143, 64)
+
+[node name="MagnetHome" type="Marker2D" parent="Surface/Pier"]
+position = Vector2(143, 81)
+
+[node name="BoatEquipment" type="Node2D" parent="Surface/Pier"]
+visible = false
+script = ExtResource("boat_detail")
+
+[node name="Spool" type="Sprite2D" parent="Surface/Pier/BoatEquipment"]
+texture_filter = 1
+position = Vector2(110, 70)
+texture = ExtResource("boat_winch")
+centered = false
+hframes = 8
+vframes = 11
+frame = 40
+
+[node name="Lantern" type="Sprite2D" parent="Surface/Pier/BoatEquipment"]
+visible = false
+texture_filter = 1
+position = Vector2(57, 79)
+texture = ExtResource("boat_lamp")
+
+[node name="RandomStockPreview" type="Node2D" parent="."]
+z_index = -13
+script = ExtResource("editor_preview")
+налаштування_локації = ExtResource("location_profile")
+
+[node name="EditorRig" type="Node2D" parent="Surface/Pier"]
+visible = false
+process_mode = 4
+[node name="FishingLine" type="Line2D" parent="Surface/Pier/EditorRig"]
+points = PackedVector2Array(143,64,143,74)
+width = 1.0
+default_color = Color(0.549,0.51,0.459,1)
+[node name="Magnet" type="Sprite2D" parent="Surface/Pier/EditorRig"]
+position = Vector2(132,70)
+centered = false
+texture = ExtResource("editor_magnet")
+hframes = 19
+frame = 9

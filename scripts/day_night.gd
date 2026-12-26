@@ -32,11 +32,11 @@ var phase: float = 0.0
 var region_ocean:=false
 var presented_phase:float=-1.0
 var presented_ocean:=false
-@onready var sky: Sprite2D = get_node("../Небо") as Sprite2D
+@onready var sky: Sprite2D = get_node("../Sky") as Sprite2D
 @onready var world: Node2D = get_parent().get_parent() as Node2D
-@onready var sun: Sprite2D = $Сонце
-@onready var moon: Sprite2D = $Місяць
-@onready var stars: Sprite2D = $Зорі
+@onready var sun: Sprite2D = $Sun
+@onready var moon: Sprite2D = $Moon
+@onready var stars: Sprite2D = $Stars
 
 func _ready() -> void:
 	var star_glow:=ShaderMaterial.new()

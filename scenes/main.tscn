@@ -15,60 +15,60 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/voyage_transition.tscn" id="voyage_transition"]
 [ext_resource type="PackedScene" path="res://scenes/ui/world_map.tscn" id="world_map"]
 
-[node name="МагнітнаБухта" type="Node2D" unique_id=1705408065]
+[node name="MagneticHarbor" type="Node2D" unique_id=1705408065]
 script = ExtResource("game")
 
-[node name="Бухта" parent="." unique_id=1533394402 instance=ExtResource("bay")]
+[node name="WorldRenderer" parent="." unique_id=1533394402 instance=ExtResource("bay")]
 scale = Vector2(0.9090909, 0.9090909)
 
-[node name="Оснащення" parent="Бухта" unique_id=2025483463 instance=ExtResource("rig")]
+[node name="MagnetRig" parent="WorldRenderer" unique_id=2025483463 instance=ExtResource("rig")]
 
-[node name="Звуки" parent="." unique_id=2108158655 instance=ExtResource("snd")]
+[node name="GameAudio" parent="." unique_id=2108158655 instance=ExtResource("snd")]
 
-[node name="Інтерфейс" type="CanvasLayer" parent="." unique_id=1071729231]
+[node name="Interface" type="CanvasLayer" parent="." unique_id=1071729231]
 
-[node name="Показники" parent="Інтерфейс" unique_id=775409845 instance=ExtResource("hud")]
+[node name="HUD" parent="Interface" unique_id=775409845 instance=ExtResource("hud")]
 layout_mode = 3
 anchors_preset = 0
 
-[node name="Склад" parent="Інтерфейс" unique_id=2019485016 instance=ExtResource("inv")]
+[node name="InventoryPanel" parent="Interface" unique_id=2019485016 instance=ExtResource("inv")]
 layout_mode = 3
 anchors_preset = 0
 
-[node name="Крамниця" parent="Інтерфейс" unique_id=585753216 instance=ExtResource("shop")]
+[node name="ShopPanel" parent="Interface" unique_id=585753216 instance=ExtResource("shop")]
 layout_mode = 3
 anchors_preset = 0
 
-[node name="Збереження" parent="Інтерфейс" unique_id=291788547 instance=ExtResource("saves")]
+[node name="SaveSlots" parent="Interface" unique_id=291788547 instance=ExtResource("saves")]
 layout_mode = 3
 anchors_preset = 0
 
-[node name="ШарМеню" type="CanvasLayer" parent="." unique_id=343935665]
+[node name="MenuLayer" type="CanvasLayer" parent="." unique_id=343935665]
 layer = 5
 
-[node name="ГоловнеМеню" parent="ШарМеню" unique_id=88301141 instance=ExtResource("menu")]
+[node name="TitleMenu" parent="MenuLayer" unique_id=88301141 instance=ExtResource("menu")]
 visible = false
 layout_mode = 3
 anchors_preset = 0
 
-[node name="ШарДіалогу" type="CanvasLayer" parent="." unique_id=1722054815]
+[node name="DialogueLayer" type="CanvasLayer" parent="." unique_id=1722054815]
 layer = 6
 
-[node name="ДіалогГавані" parent="ШарДіалогу" unique_id=1111286878 instance=ExtResource("dialogue")]
+[node name="HarborDialogue" parent="DialogueLayer" unique_id=1111286878 instance=ExtResource("dialogue")]
 
-[node name="ШарНалагодження" type="CanvasLayer" parent="." unique_id=436786271]
+[node name="DebugLayer" type="CanvasLayer" parent="." unique_id=436786271]
 layer = 12
 
-[node name="МенюНалагодження" parent="ШарНалагодження" unique_id=1926518974 instance=ExtResource("debug_menu")]
+[node name="DebugMenu" parent="DebugLayer" unique_id=1926518974 instance=ExtResource("debug_menu")]
 
-[node name="ШарСкарбу" type="CanvasLayer" parent="." unique_id=1626516805]
+[node name="TreasureLayer" type="CanvasLayer" parent="." unique_id=1626516805]
 layer = 8
 
-[node name="ВідкриттяСкрині" parent="ШарСкарбу" unique_id=872896260 instance=ExtResource("chest_reveal")]
+[node name="ChestReveal" parent="TreasureLayer" unique_id=872896260 instance=ExtResource("chest_reveal")]
 
-[node name="МапаСвіту" parent="ШарСкарбу" unique_id=1198023731 instance=ExtResource("world_map")]
+[node name="WorldMapOverlay" parent="TreasureLayer" unique_id=1198023731 instance=ExtResource("world_map")]
 
-[node name="МорськаПодорож" type="CanvasLayer" parent="." unique_id=1969882528]
+[node name="VoyageLayer" type="CanvasLayer" parent="." unique_id=1969882528]
 layer = 11
 
-[node name="ПерехідДоМісця" parent="МорськаПодорож" unique_id=108466038 instance=ExtResource("voyage_transition")]
+[node name="VoyageTransition" parent="VoyageLayer" unique_id=108466038 instance=ExtResource("voyage_transition")]

@@ -77,7 +77,7 @@ func open_pause_saves()->void:
 		tap(KEY_ESCAPE)
 		await create_timer(g.title_menu.tuning.page_seconds*3).timeout
 	if not g.save_ui.is_open:
-		button(g.title_menu.get_node("Пауза/Завантажити"))
+		button(g.title_menu.get_node("Pause/Load"))
 		await wait_ui()
 
 func resume_game()->void:
@@ -85,7 +85,7 @@ func resume_game()->void:
 		button(g.save_ui.close_button)
 		await wait_ui()
 	if g.title_menu.visible:
-		button(g.title_menu.get_node("Пауза/Відновити"))
+		button(g.title_menu.get_node("Pause/Resume"))
 		await create_timer(g.title_menu.tuning.fade_seconds+.35).timeout
 	g.set_process(false)
 
@@ -93,7 +93,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	out=args[0]
 	root.child_entered_tree.connect(func(node:Node):
-		if node.has_node("ШарМеню/ГоловнеМеню"):
+		if node.has_node("MenuLayer/TitleMenu"):
 			node.save_path=""
 			node.slot_directory_override=args[1])
 	change_scene_to_file(str(ProjectSettings.get_setting("application/run/main_scene")))

@@ -163,7 +163,7 @@ func _run()->void:
 	await await_transition()
 	check(not shop.transition_busy and shop.category==shop.Category.EQUIPMENT,"Selected equipment page settles")
 	category_layout([0,1,2,3,6])
-	check(shop.back_button.visible and shop.back_button.icon!=null and shop.back_button.text.is_empty() and not shop.panel.has_node("Обладнання") and not shop.panel.has_node("Економіка"),"Product page has only icon Back")
+	check(shop.back_button.visible and shop.back_button.icon!=null and shop.back_button.text.is_empty() and not shop.panel.has_node("Equipment") and not shop.panel.has_node("Economy"),"Product page has only icon Back")
 	await capture("shop-equipment")
 	var gear=shop.row_buttons[6]
 	hit_box=gear.get_global_rect()

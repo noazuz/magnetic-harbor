@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scripts/wreckwater_environment.gdshader" id="environment"]
+
+[resource]
+resource_local_to_scene = true
+shader = ExtResource("environment")
+shader_parameter/light_strength = 0.035
+shader_parameter/motion_speed = 0.45

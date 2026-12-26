@@ -11,10 +11,10 @@ func _ready() -> void:
 func _preview_map() -> void:
 	if not is_inside_tree(): return
 	var hud := get_parent()
-	var source := hud.get_node_or_null("Мапа") as Control
+	var source := hud.get_node_or_null("MapButton") as Control
 	if source == null or is_instance_valid(_sample): return
 	_sample = source.duplicate(0) as Control
-	_sample.name = "МапаПерегляд"
+	_sample.name = "MapPreview"
 	_sample.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sample.focus_mode = Control.FOCUS_NONE
 	_sample.show()

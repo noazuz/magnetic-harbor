@@ -53,7 +53,7 @@ func choose_voyage(index: int) -> bool:
 	return not menu.visible and scene.slots.active_slot==index
 func open_slots() -> void:
 	scene.open_menu(true)
-	scene.title_menu.get_node("Пауза/Завантажити").pressed.emit()
+	scene.title_menu.get_node("Pause/Load").pressed.emit()
 
 func version(index: int) -> String:
 	return str(scene.slot_rows()[index].revision)

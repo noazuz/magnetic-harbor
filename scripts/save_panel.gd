@@ -4,10 +4,10 @@ extends "res://scripts/dock_panel.gd"
 const SLOT_COUNT := 3
 const ACTIONS := ["save", "load", "new", "delete"]
 const ACTION_NODE_NAMES := {
-	"save": "Зберегти",
-	"load": "Завантажити",
-	"new": "НоваГра",
-	"delete": "Видалити",
+	"save": "Save",
+	"load": "Load",
+	"new": "NewGame",
+	"delete": "Delete",
 }
 const DAMAGE_STATES := ["damaged", "corrupt", "future", "invalid"]
 const CLOSED_STATES := ["empty", "missing"]
@@ -60,10 +60,10 @@ func _wait_save_button(button: Button) -> bool:
 
 func _bind_rows() -> void:
 	for index in range(SLOT_COUNT):
-		var row := panel.get_node("Комірка%d" % index)
-		slot_names.append(row.get_node("Заголовок"))
-		slot_summaries.append(row.get_node("Огляд"))
-		slot_states.append(row.get_node("Стан"))
+		var row := panel.get_node("Slot%d" % index)
+		slot_names.append(row.get_node("Header"))
+		slot_summaries.append(row.get_node("Preview"))
+		slot_states.append(row.get_node("Status"))
 		var buttons := {}
 		for action in ACTIONS:
 			var button: Button = row.get_node(ACTION_NODE_NAMES[action])
@@ -71,11 +71,11 @@ func _bind_rows() -> void:
 			buttons[action] = button
 			row_buttons.append(button)
 		slot_buttons.append(buttons)
-	confirm_layer = panel.get_node("Підтвердження")
-	confirm_title = confirm_layer.get_node("Заголовок")
-	confirm_body = confirm_layer.get_node("Повідомлення")
-	confirm_cancel = confirm_layer.get_node("Скасувати")
-	confirm_proceed = confirm_layer.get_node("Погодитися")
+	confirm_layer = panel.get_node("Confirmation")
+	confirm_title = confirm_layer.get_node("Header")
+	confirm_body = confirm_layer.get_node("Message")
+	confirm_cancel = confirm_layer.get_node("Cancel")
+	confirm_proceed = confirm_layer.get_node("Confirm")
 	confirm_cancel.button_down.connect(_press_visual.bind(confirm_cancel))
 	confirm_proceed.button_down.connect(_press_visual.bind(confirm_proceed))
 	confirm_cancel.pressed.connect(close_confirmation.bind(true, confirm_cancel))

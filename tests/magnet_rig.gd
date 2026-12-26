@@ -27,8 +27,8 @@ func _run()->void:
 	var invalid:=Physics.new()
 	invalid.lift_speed=NAN
 	expect(rig.physics.valid() and not invalid.valid(),"Physical inspector resource rejects non-finite speed")
-	expect(rig.get_node("Магніт/Зображення") is Sprite2D and rig.sprite.texture!=null and rig.sprite.hframes==7,"Editable magnet uses actual original atlas sprite")
-	expect(rig.get_node("НадводнаЛіска") is Line2D and rig.get_node("ПідводнаЛіска") is Line2D,"Two visible independent physical cable segments")
+	expect(rig.get_node("Magnet/Sprite") is Sprite2D and rig.sprite.texture!=null and rig.sprite.hframes==7,"Editable magnet uses actual original atlas sprite")
+	expect(rig.get_node("AboveWaterLine") is Line2D and rig.get_node("UnderwaterLine") is Line2D,"Two visible independent physical cable segments")
 	expect(rig.eye is Marker2D and rig.cargo_anchor is Marker2D and rig.winch is Marker2D,"Attachment markers exist in editable scene")
 	var initial:Vector2=rig.step_motion(Vector2.ZERO,1.0,false,0,DT,90.0,tuning)
 	expect(initial.x>0 and initial.x<90.0 and initial.y>0 and initial.y<tuning.sink_speed,"Smooth starting acceleration in both axes")

@@ -263,7 +263,7 @@ func _run() -> void:
 	await title()
 	await choose(0)
 	check(game.reveal_ui.visible and not game.dialogue.visible,"Reload directly resumes unopened chest")
-	var lid:Control=game.reveal_ui.get_node("Панель/Сцена/Кришка")
+	var lid:Control=game.reveal_ui.get_node("Panel/Scene/Lid")
 	var grip:Vector2=lid.get_global_transform_with_canvas()*Vector2(lid.size.x*.5,lid.size.y*.33)
 	var end_pos:=grip-Vector2(0,65)
 	mouse_button(grip,true)

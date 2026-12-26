@@ -27,11 +27,11 @@ const RELIEF_SHORT := Vector3(5.0, 0.054, 9.0)
 ## Маленька декоративна анімація не потребує оновлення зі швидкістю троса або камери.
 @export_range(5.0, 24.0, 1.0,"suffix:кадр/с") var частота_крабів: float = 12.0
 
-@onready var plane: Node2D = $План
-@onready var ridge: Sprite2D = $План/Мілина
-@onready var hull: Sprite2D = $План/СтарийЧовен
-@onready var crab_nodes: Array[Sprite2D] = [$План/КрабБУкритті, $План/КрабБіляКаменя]
-@onready var near_ground: MeshInstance2D = $ПереднійКрай
+@onready var plane: Node2D = $Plane
+@onready var ridge: Sprite2D = $Plane/Shelf
+@onready var hull: Sprite2D = $Plane/OldBoat
+@onready var crab_nodes: Array[Sprite2D] = [$Plane/ShelteredCrab, $Plane/CrabByRock]
+@onready var near_ground: MeshInstance2D = $ForegroundEdge
 var _world: State
 var _buffers: Array[Image] = []
 var _textures: Array[ImageTexture] = []

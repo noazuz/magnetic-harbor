@@ -7,6 +7,7 @@ const DistantShelf = preload("res://scripts/distant_shelf.gd")
 const ActorFxTiles = preload("res://scripts/actor_fx_tiles.gd")
 const OceanLife = preload("res://scripts/ocean_life.gd")
 const Region = preload("res://scripts/voyage_region.gd")
+const LocationScene = preload("res://scripts/location_scene.gd")
 const BG = preload("res://art/brasswater.png")
 const OBJECTS = preload("res://art/salvage.png")
 const Catalog = preload("res://scripts/salvage_catalog.gd")
@@ -41,19 +42,23 @@ var atlas: Image
 var cargo_atlas:Image
 var legacy_loose_texture:Texture2D
 var frame: Image
-@onready var display: Sprite2D = $ВодоростіТаБульбашки
-@onready var effects: Sprite2D = $БризкиТаУлов
-@onready var treasure_sprite: Sprite2D = $Скриня
-@onready var treasure_link: Line2D = $КріпленняСкрині
-@onready var schools: Node2D = $Зграї
-@onready var berths: Node2D = $МісцяЗнахідок
-@onready var surface_view: SurfaceView = $НадВодою
-@onready var wave_strip: ColorRect = $ПоверхневіХвилі
-@onready var water_sprite: Sprite2D = $"МорськеДно"
+@onready var brasswater_location: LocationScene = $"BrasswaterHarbor"
+@onready var wreckwater_location: LocationScene = $"Wreckwater"
+var active_location: LocationScene
+@onready var display: Sprite2D = $SeaweedAndBubbles
+@onready var effects: Sprite2D = $SplashAndCatch
+@onready var treasure_sprite: Sprite2D = $Chest
+@onready var treasure_link: Line2D = $ChestAttachment
+@onready var schools: Node2D = brasswater_location.get_node("Schools")
+@onready var berths: Node2D = $SalvageSites
+@onready var surface_view: SurfaceView = brasswater_location.surface_view
+@onready var wave_strip: ColorRect = brasswater_location.wave_strip
+@onready var water_sprite: Sprite2D = brasswater_location.get_node("Seabed")
 var _harbor_water_texture: Texture2D
 var _harbor_floor: PackedInt32Array
+@onready var ocean_environment = wreckwater_location.get_node("UnderwaterWorld")
 var _region: Region
-@onready var ocean_life: OceanLife = $"ЖиттяОкеану"
+@onready var ocean_life: OceanLife = wreckwater_location.get_node("OceanLife")
 
 var school_fish: Array = []
 var berth_sprites: Array[Sprite2D] = []
@@ -72,11 +77,11 @@ func _ensure_berth_pool(site_count:int)->void:
 	# Storage identities persist offscreen. Only native visual nodes grow.
 	while berth_sprites.size()<site_count:
 		var slot:=Marker2D.new()
-		slot.name="Точка%02d" % (berth_sprites.size()+1)
+		slot.name="Site%02d" % (berth_sprites.size()+1)
 		slot.set_meta("_authored_berth_position",Vector2.ZERO)
 		berths.add_child(slot)
 		var find:=Sprite2D.new()
-		find.name="Знахідка"
+		find.name="Salvage"
 		find.texture=legacy_loose_texture
 		find.region_enabled=true
 		find.scale=Vector2(.75,.75)
@@ -115,12 +120,16 @@ var frame_fx := ActorFxTiles.new()
 @export_range(0, 128, 1) var кількість_бульбашок: int = 43
 
 ## Декоративна фауна дна: маршрути, темп кроків і паузи.
-@onready var distant_shelf: DistantShelf = $ДалекаМілина
+@onready var distant_shelf: DistantShelf = brasswater_location.get_node("DistantShelf")
 
 var screen_texture: ImageTexture
 var carried_finds: Array[Image] = []
 func bind(state: State) -> void:
 	world_state = state
+	brasswater_location.bind(self,state)
+	wreckwater_location.bind(self,state)
+	active_location=brasswater_location
+	wreckwater_location.deactivate()
 	ocean_life.bind(state)
 	var bundle := _read_art(BG)
 	chart = bundle.get_region(Rect2i(0, 0, State.MAP.x, State.MAP.y))
@@ -128,7 +137,7 @@ func bind(state: State) -> void:
 	for x in range(State.MAP.x):
 		var p := bundle.get_pixel(x, State.MAP.y+OCCLUDER_ROWS)
 		world_state.floor_points[x] = p.r8+p.g8*256
-	distant_shelf.bind(state, ($МорськеДно as Sprite2D).texture)
+	distant_shelf.bind(state, water_sprite.texture)
 	_harbor_water_texture=water_sprite.texture
 	_harbor_floor=world_state.floor_points.duplicate()
 	atlas = _read_art(OBJECTS)
@@ -170,20 +179,28 @@ func boat_wave_parameters() -> Vector2:
 func set_voyage_region(profile: Region) -> void:
 	last_drawn_region=""
 	_last_present_phase=-1.0
+	# Keep one continuous celestial clock while moving between independently
+	# owned scenes. The inactive scene cannot draw or process.
+	var phase:float=active_location.clock_phase() if is_instance_valid(active_location) else brasswater_location.clock_phase()
 	_region=profile
-	if profile==null:
-		water_sprite.texture=_harbor_water_texture
-		world_state.floor_points=_harbor_floor.duplicate()
-		distant_shelf.show()
-	else:
-		water_sprite.texture=profile.вода
+	active_location=brasswater_location if profile==null else wreckwater_location
+	var inactive:LocationScene=wreckwater_location if profile==null else brasswater_location
+	inactive.deactivate()
+	surface_view=active_location.surface_view
+	wave_strip=active_location.wave_strip
+	water_sprite=brasswater_location.get_node("Seabed") if profile==null else ocean_environment
+	ocean_environment.visible=profile!=null
+	if profile!=null:
+		ocean_environment.configure(profile)
 		world_state.floor_points.resize(world_state.world_extent().x)
 		for x in range(world_state.world_extent().x):
 			world_state.floor_points[x]=profile.floor_height(x)
-		distant_shelf.hide()
-	surface_view.set_voyage_region(profile)
+	else:
+		world_state.floor_points=_harbor_floor.duplicate()
+	distant_shelf.visible=profile==null
 	ocean_life.visible=profile!=null
 	schools.visible=profile==null
+	active_location.activate(profile,phase)
 	display.visible=profile==null
 	wave_strip.size.x=float(world_state.world_extent().x)
 	frame_fx.bind(effects,world_state.world_extent())
@@ -653,7 +670,7 @@ func _draw_actor(im: Variant) -> void:
 ## Only texture sampling is pixel-snapped. All world layers share this smooth GPU transform.
 func place_camera() -> void:
 	position = -world_state.camera_offset * State.WORLD_SCALE
-	distant_shelf.place_camera(world_state.camera_offset)
+	if distant_shelf.is_visible_in_tree():distant_shelf.place_camera(world_state.camera_offset)
 
 func _raster_origin() -> Vector2i:
 	return Vector2i(world_state.camera_offset.round()).clamp(Vector2i.ZERO, world_state.world_extent()-State.VIEW)
@@ -705,7 +722,7 @@ func present_motion() -> void:
 ## Texture import is synchronous, but upload/presentation has its own barrier.
 func region_ready(destination:String) -> bool:
 	if world_state==null or world_state.current_region_id!=destination or last_drawn_region!=destination:return false
-	if not surface_view.region_ready(_region) or water_sprite.texture==null or world_state.water.sites.is_empty():return false
+	if active_location==null or not active_location.is_visible_in_tree() or not surface_view.region_ready(_region) or water_sprite.texture==null or world_state.water.sites.is_empty():return false
 	if _region==null and water_sprite.texture!=_harbor_water_texture:return false
 	if ocean_life.visible!=(_region!=null) or distant_shelf.visible!=(_region==null):return false
 	if wave_strip.visible and wave_strip.material.get_shader_parameter("pier_mask")!=surface_view.pier_sprite.texture:return false
@@ -724,6 +741,7 @@ func render_frame() -> void:
 	_present_waves(cam)
 	if distant_shelf.visible: distant_shelf.animate(world_state.phase)
 	if world_state.is_ocean_region():
+		ocean_environment.present(world_state.phase, Vector2(cam), Vector2(State.VIEW))
 		ocean_life.present(world_state.phase, cam)
 	else:
 		_draw_water_life(frame)

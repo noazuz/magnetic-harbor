@@ -10,8 +10,8 @@ var roll_frame:int=BoatPixelPose.NEUTRAL_ROLL
 @export_group("Оснащення човна")
 @export_range(1.0,8.0,0.1,"suffix: px") var радіус_барабана: float = 3.2
 @export_range(0.0,1.0,0.05) var яскравість_ліхтаря: float = 1.0
-@onready var spool: Sprite2D = $Барабан
-@onready var lantern: Sprite2D = $Ліхтар
+@onready var spool: Sprite2D = $Spool
+@onready var lantern: Sprite2D = $Lantern
 var active := false
 var spool_turns := 0.0
 var last_length := -1.0

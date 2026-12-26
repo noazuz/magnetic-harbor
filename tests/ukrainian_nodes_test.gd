@@ -2,13 +2,13 @@ extends SceneTree
 ## Packed scenes only: no _ready, no save access, no audio playback.
 var checked := 0
 var failures: PackedStringArray = []
-var ukrainian_name := RegEx.new()
+var english_name := RegEx.new()
 
 func _initialize() -> void:
-	ukrainian_name.compile("[А-Яа-яІіЇїЄєҐґ]")
+	english_name.compile("^[A-Za-z][A-Za-z0-9_]*$")
 	_scan("res://scenes")
 	if failures.is_empty():
-		print("UKRAINIAN NODE CHECK PASSED: ", checked, " authored node instances, all Ukrainian and uniquely named")
+		print("ENGLISH NODE CHECK PASSED: ", checked, " authored node instances, all English and uniquely named")
 		quit(0)
 	else:
 		for failure in failures:
@@ -35,8 +35,8 @@ func _scan(directory: String) -> void:
 func _walk(node: Node, path: String) -> void:
 	checked += 1
 	var label := String(node.name)
-	if ukrainian_name.search(label) == null:
-		failures.append("Non-Ukrainian or invalid authored node: " + path + "/" + label)
+	if english_name.search(label) == null:
+		failures.append("Non-English or invalid authored node: " + path + "/" + label)
 	var names := {}
 	for child in node.get_children():
 		var name := String(child.name)

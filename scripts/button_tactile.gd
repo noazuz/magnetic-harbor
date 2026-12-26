@@ -27,7 +27,7 @@ func bind(button: Button, profile: MotionTuning, reduced: bool) -> void:
 	tuning = profile
 	reduced_motion = reduced
 	visual = Button.new()
-	visual.name = "ВідображенняКнопки"
+	visual.name = "ButtonVisual"
 	visual.set_meta(VISUAL_META, true)
 	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visual.focus_mode = Control.FOCUS_NONE
@@ -38,7 +38,7 @@ func bind(button: Button, profile: MotionTuning, reduced: bool) -> void:
 	visual.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visual.pivot_offset = target.size * 0.5
 	focus_ring = Panel.new()
-	focus_ring.name = "КонтурФокусу"
+	focus_ring.name = "FocusRing"
 	focus_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	focus_ring.focus_mode = Control.FOCUS_NONE
 	visual.add_child(focus_ring)

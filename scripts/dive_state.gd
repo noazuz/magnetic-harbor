@@ -136,6 +136,8 @@ func _bed(x: float) -> int:
 
 func floor_for_magnet(x: float) -> float:
 	var radius := tuning.puck_radius
+	if collision_region != null:
+		return minf(collision_region.floor_clearance(x, radius), float(_bed(x)) - tuning.floor_clearance)
 	return mini(_bed(x), mini(_bed(x-radius), _bed(x+radius)))-tuning.floor_clearance
 
 func _cargo_ceiling(x: float) -> float:
@@ -147,11 +149,20 @@ func ocean_water_span(y:float,radius:float) -> Vector2:
 	var span:=collision_region.water_span(y,radius)
 	return Vector2(maxf(span.x,tuning.left_water_limit),minf(span.y,world_dimensions.x-tuning.right_edge_padding))
 
-func constrain_salvage(point:Vector2,radius:float=12.0) -> Vector2:
-	if collision_region==null: return point
-	if point.x>collision_region.cliff_at(point.y,true)+radius*9.0 and point.x<collision_region.cliff_at(point.y,false)-radius*9.0: return point
-	var span:=ocean_water_span(point.y,radius)
-	return Vector2(clampf(point.x,span.x,span.y),point.y)
+func constrain_salvage(point: Vector2, radius: float = 12.0) -> Vector2:
+	if collision_region == null:
+		return point
+	var result := point
+	# Alternate bottom and wall projections at the sloping junction.
+	for iteration in range(3):
+		var previous := result
+		if not collision_region.above_floor(result, radius):
+			result.y = minf(result.y, collision_region.floor_clearance(result.x, radius))
+		var span := ocean_water_span(result.y, radius)
+		result.x = clampf(result.x, span.x, span.y)
+		if result == previous:
+			break
+	return result
 
 func treasure_anchor() -> Vector2:
 	var x := clampf(налаштування_скрині.координата_скрині,tuning.left_water_limit+TREASURE_HALF_WIDTH,world_dimensions.x-tuning.right_edge_padding-TREASURE_HALF_WIDTH)
