@@ -248,3 +248,10 @@ A/D or arrow keys move the expedition boat left/right while on Wreckwater surfac
 - Kelp uses 96 cached poses, so a few edge pixels differ from the old continuous sway. Dust touching rock or decor is left out.
 - Replacement placement keeps the exact random sequence: 324 placements match the old code. The worst Wreckwater search fell from 199 to 34 ms.
 - Check: a fixed-step drive of surface, cast, dive and reel in both regions gives an identical trace (magnet, line, camera, stock, hunters, fauna). Travel through the map and stock reload also pass.
+
+### R95 - Ostap's repair orders
+- Ostap, an old repairman with a shop up the hill, is the second speaker. Pavlo supplied and approved the portrait (tools/ostap_source.webp); tools/ostap_portrait.py turns it into layers on a finer 175x160 canvas with Pasha's 15 face cells, shoulder cutouts, acting and parchment card. The jaw and beard move with speech. Pasha's scene, art and lines are unchanged. A speaker is one DialogueCast resource passed to `_open_dialogue`; null means Pasha. Ostap reuses the five Pasha syllables at a lower pitch.
+- He introduces himself once at the Brasswater pier, at the first quiet moment after the tutorial; the page is saved and resumes. Then Orders [O] opens a copper board with three orders, available at the surface in both regions.
+- Rewards are quoted live from current sale prices and always beat selling the same items. No two open orders ask for the same material when drawn. Wreckwater cargo is requested only after a saved visit there.
+- Items, coins, experience and the replacement order are one ledger transaction with rollback. The `orders` field is optional: schema stays v11, older saves start before the introduction, and a damaged order is dropped without affecting the rest of the save.
+- Isolated actual main-scene run 3748/3748, including a real earlier v11 save, resume, repeated clicks, disk conflict rollback and native screenshots.

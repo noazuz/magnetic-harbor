@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue_cast.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://scenes/ui/ostap_frames.tres" id="2"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/ostap_body.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/ostap_shoulder_left.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/ui/portraits/ostap_shoulder_right.png" id="5"]
+
+[resource]
+script = ExtResource("1")
+speaker_name = "Ostap"
+acting_frames = ExtResource("2")
+body_texture = ExtResource("3")
+left_shoulder_texture = ExtResource("4")
+right_shoulder_texture = ExtResource("5")
+voice_pitch = 0.78
+motion_scale = 1.5

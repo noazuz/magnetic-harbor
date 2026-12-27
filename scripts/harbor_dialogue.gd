@@ -6,6 +6,7 @@ signal continued
 ## Zero-based page transition; the director may persist this index.
 signal page_advanced(index: int)
 const Ink := preload("res://scripts/dialogue_ink.gd")
+const Cast := preload("res://scripts/dialogue_cast.gd")
 enum GestureKind { NOD, LEAN_LEFT, LEAN_RIGHT, SHRUG }
 @export var speaker_name: String = "Pasha"
 @export_multiline var dialogue_text: String = "Welcome, stranger! Need some coin? Drop your magnet and pull up old metal from these waves."
@@ -89,6 +90,10 @@ enum GestureKind { NOD, LEAN_LEFT, LEAN_RIGHT, SHRUG }
 @onready var continue_button: Button = $Layout/Panel/Continue
 @onready var voice: AudioStreamPlayer = $Voice
 
+## Pasha, as authored in the scene. Other speakers borrow the same card.
+var _house_cast := Cast.new()
+var _voice_pitch := 1.0
+var _motion_scale := 1.0
 var typing := false
 var revealed := 0
 var spoken_syllables := 0
@@ -151,11 +156,30 @@ var _torso_motion_native := Vector2.ZERO
 var _torso_screen_offset := Vector2.ZERO
 
 func _ready() -> void:
+	_house_cast.speaker_name = speaker_name
+	_house_cast.acting_frames = acting_frames
+	_house_cast.body_texture = body_texture
+	_house_cast.collar_texture = collar_texture
+	_house_cast.left_shoulder_texture = left_shoulder_texture
+	_house_cast.right_shoulder_texture = right_shoulder_texture
 	continue_button.pressed.connect(advance.bind(continue_button))
 	_continue_home = continue_button.position
 	_hide_continue()
 	set_process(false)
 	_refresh_content()
+
+## Choose the speaker before present(); null brings Pasha back.
+func set_cast(cast: Cast = null) -> void:
+	if cast == null:
+		cast = _house_cast
+	speaker_name = cast.speaker_name
+	acting_frames = cast.acting_frames
+	body_texture = cast.body_texture
+	collar_texture = cast.collar_texture
+	left_shoulder_texture = cast.left_shoulder_texture
+	right_shoulder_texture = cast.right_shoulder_texture
+	_voice_pitch = cast.voice_pitch
+	_motion_scale = cast.motion_scale
 
 func _refresh_text() -> void:
 	speaker.text = speaker_name
@@ -335,7 +359,7 @@ func _speak_glyph(ch: String) -> void:
 	if _voice_muted or _voice_level <= 0.0 or syllables.is_empty():
 		return
 	voice.stream = syllables[vowel % syllables.size()]
-	voice.pitch_scale = 0.96 + 0.09 * sin(float(revealed)*1.73)
+	voice.pitch_scale = _voice_pitch * (0.96 + 0.09 * sin(float(revealed)*1.73))
 	voice.volume_db = voice_db + linear_to_db(maxf(_voice_level,0.001))
 	voice.play()
 
@@ -452,7 +476,7 @@ func _apply_head_offset() -> void:
 		var arc := sin(PI*clampf(_idle_elapsed/(2.0*_idle_span),0.0,1.0))
 		pose = _idle_direction*arc
 	_head_motion_native = pose*head_step_pixels
-	pose = _head_motion_native*_native_pixel
+	pose = _head_motion_native*_native_pixel*_motion_scale
 	portrait_view.position = (pose/_screen_pixel).round()*_screen_pixel
 
 func _breath_curve(t: float) -> float:
@@ -503,7 +527,7 @@ func _apply_shoulder_offsets() -> void:
 		var weight := _gesture_curve(Vector2(0.45,0.45),Vector2.ONE).x
 		pose = pose*(1.0-0.55*weight)+_gesture_curve(_shoulder_anticipation,_shoulder_accent)
 	_shoulder_motion_native = pose.clamp(Vector2(-1.0,-1.0),Vector2(1.0,1.0))*shoulder_breath_pixels
-	pose = _shoulder_motion_native*_native_pixel
+	pose = _shoulder_motion_native*_native_pixel*_motion_scale
 	left_shoulder_view.position = Vector2(0,roundf(pose.x/_screen_pixel)*_screen_pixel)
 	right_shoulder_view.position = Vector2(0,roundf(pose.y/_screen_pixel)*_screen_pixel)
 
@@ -532,8 +556,8 @@ func _apply_torso_offset(delta: float) -> void:
 	# Translate whole immutable body layers on the *physical* display grid.
 	# Even after a frame hitch, the body advances no more than one cell per
 	# axis. Bottom overlap hides the tiny movement behind the chart rail.
-	var reach := float(roundi(torso_max_native_pixels*_native_pixel/_screen_pixel))
-	var goal := (_torso_motion_native*_native_pixel/_screen_pixel).round().clamp(Vector2(-reach,-reach),Vector2(reach,reach))
+	var reach := float(roundi(torso_max_native_pixels*_native_pixel*_motion_scale/_screen_pixel))
+	var goal := (_torso_motion_native*_native_pixel*_motion_scale/_screen_pixel).round().clamp(Vector2(-reach,-reach),Vector2(reach,reach))
 	_torso_screen_offset = Vector2(move_toward(_torso_screen_offset.x,goal.x,1.0),move_toward(_torso_screen_offset.y,goal.y,1.0))
 	portrait_root.position = _portrait_home+_torso_screen_offset*_screen_pixel
 

@@ -155,7 +155,7 @@ func _other_panels() -> Array:
 	var panels := []
 	if game == null:
 		return panels
-	for property in ["inventory_ui", "shop_ui", "save_ui"]:
+	for property in ["inventory_ui", "shop_ui", "save_ui", "orders_ui"]:
 		var candidate = game.get(property)
 		if candidate != null and candidate != self and not panels.has(candidate):
 			panels.append(candidate)

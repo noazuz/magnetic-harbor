@@ -4,6 +4,10 @@ extends "res://scripts/dive_state.gd"
 const WorldRenderer = preload("res://scripts/harbor_renderer.gd")
 const HarborHud = preload("res://scripts/harbor_hud.gd")
 const DockInventory = preload("res://scripts/inventory_panel.gd")
+const DockOrders = preload("res://scripts/orders_panel.gd")
+const OrdersTuning = preload("res://scripts/orders_tuning.gd")
+const RepairOrders = preload("res://scripts/repair_orders.gd")
+const DialogueCast = preload("res://scripts/dialogue_cast.gd")
 const DockShop = preload("res://scripts/upgrade_shop.gd")
 const CatchLedger = preload("res://scripts/catch_ledger.gd")
 const AudioCues = preload("res://scripts/harbor_sound.gd")
@@ -88,7 +92,7 @@ var deep_flux_bonus:=0.0
 @onready var talent_ui = get_node_or_null("Interface/TalentTree")
 
 func can_open_talents() -> bool:
-	return is_instance_valid(talent_ui) and mode==SURFACE_AIM and tutorial_stage()==Tutorial.Stage.COMPLETE and not title_menu.visible and not dialogue.visible and not debug_menu.visible and not _treasure_modal() and not _treasure_pending() and not inventory_ui.is_open and not shop_ui.is_open and not save_ui.is_open
+	return is_instance_valid(talent_ui) and mode==SURFACE_AIM and tutorial_stage()==Tutorial.Stage.COMPLETE and not title_menu.visible and not dialogue.visible and not debug_menu.visible and not _treasure_modal() and not _treasure_pending() and not dock_panel_open()
 
 func purchase_talent(id:String) -> bool:
 	if mode!=SURFACE_AIM or not is_instance_valid(talent_ui) or not talent_ui.is_open or ledger.persistence_blocked: return false
@@ -131,6 +135,11 @@ var _tried_starter_slot := false
 @onready var hud: HarborHud = $Interface/HUD
 @onready var inventory_ui: DockInventory = $Interface/InventoryPanel
 @onready var shop_ui: DockShop = $Interface/ShopPanel
+@onready var orders_ui: DockOrders = $Interface/OrdersPanel
+## Замовлення ремонтника Остапа: обсяги, нагороди й репліки.
+@export var налаштування_замовлень: OrdersTuning = preload("res://balance/orders.tres")
+const OSTAP = preload("res://scenes/ui/ostap_cast.tres")
+var orders_dialogue_active := false
 @onready var sfx: AudioCues = $GameAudio
 var space_down := false
 var lift_armed := true
@@ -192,6 +201,7 @@ func _ready() -> void:
 	hud.bind(self)
 	inventory_ui.bind(self)
 	shop_ui.bind(self)
+	orders_ui.bind(self)
 	save_ui.bind(self)
 	if is_instance_valid(talent_ui): talent_ui.bind(self)
 	debug_menu.bind(self)
@@ -263,7 +273,7 @@ func debug_action_error(action: int) -> String:
 
 ## Debug UI is intentionally absent from normal release interactions.
 func can_open_debug_menu() -> bool:
-	return not _treasure_modal() and not treasure_dialogue_active and not boat_offer_dialogue_active and not defense_dialogue_active and OS.is_debug_build() and not title_menu.visible and (not uses_slot_files or slots.active_slot != SlotBook.NO_SLOT)
+	return not _treasure_modal() and not treasure_dialogue_active and not boat_offer_dialogue_active and not defense_dialogue_active and not orders_dialogue_active and OS.is_debug_build() and not title_menu.visible and (not uses_slot_files or slots.active_slot != SlotBook.NO_SLOT)
 
 func prepare_debug_pause() -> void:
 	_clear_steering()
@@ -313,9 +323,7 @@ func apply_debug_action(action: int) -> String:
 		wallet_age=tuning.credit_seconds
 	elif action==CatchLedger.DebugAction.SKIP_TUTORIAL:
 		_debug_tutorial_checkpoint=previous_tutorial if enabled else {}
-		inventory_ui.set_open(false,false)
-		shop_ui.set_open(false,false)
-		save_ui.set_open(false,false)
+		close_dock_panels()
 		# This explicit debug path never emits a normal dialogue advancement.
 		if dialogue.visible:
 			dialogue.close_for_debug()
@@ -368,7 +376,16 @@ func tutorial_allows_panel(panel: Control) -> bool:
 		return stage>=Tutorial.Stage.SELL
 	if panel==shop_ui:
 		return stage>=Tutorial.Stage.BUY
+	if panel==orders_ui:
+		return stage==Tutorial.Stage.COMPLETE and ledger.orders.intro==RepairOrders.Intro.OPEN
 	return true
+
+func dock_panel_open() -> bool:
+	return inventory_ui.is_open or shop_ui.is_open or save_ui.is_open or orders_ui.is_open
+
+func close_dock_panels() -> void:
+	for dock_panel in [inventory_ui,shop_ui,save_ui,orders_ui]:
+		dock_panel.set_open(false,false)
 
 func _tutorial_set_stage(stage: int) -> void:
 	var state := ledger.tutorial_progress.duplicate(true)
@@ -384,6 +401,9 @@ func _tutorial_page_advanced(index: int) -> void:
 		return
 	if defense_dialogue_active:
 		ledger.advance_defense_story(Progression.DefenseStory.DIALOGUE,index,water.snapshot())
+		return
+	if orders_dialogue_active:
+		ledger.advance_orders_intro(RepairOrders.Intro.DIALOGUE,index,налаштування_замовлень,water.snapshot())
 		return
 	if treasure_dialogue_active:
 		ledger.water_world=water.snapshot()
@@ -402,6 +422,7 @@ func _tutorial_page_advanced(index: int) -> void:
 func _refresh_tutorial_view() -> void:
 	inventory_ui.refresh()
 	shop_ui.refresh()
+	orders_ui.refresh()
 	hud.refresh()
 
 func _cheapest_upgrade() -> int:
@@ -416,7 +437,7 @@ func _cheapest_upgrade() -> int:
 	return price
 
 func tutorial_objective() -> String:
-	if dialogue.visible or title_menu.visible or inventory_ui.is_open or shop_ui.is_open or save_ui.is_open:
+	if dialogue.visible or title_menu.visible or dock_panel_open():
 		return ""
 	match tutorial_stage():
 		Tutorial.Stage.CATCH:
@@ -462,6 +483,8 @@ func _tutorial_check() -> void:
 			_show_boat_offer_dialogue()
 		elif progression.defense_story==Progression.DefenseStory.DIALOGUE and not ledger.persistence_blocked and not _treasure_modal() and not _treasure_pending():
 			_show_defense_dialogue()
+		elif _ostap_waiting():
+			_show_ostap_introduction()
 		else:
 			_treasure_check()
 		return
@@ -473,7 +496,7 @@ func _tutorial_check() -> void:
 		else:
 			_open_dialogue(pages,mini(int(ledger.tutorial_progress.page),pages.size()-1))
 
-func _open_dialogue(pages: Array[String]=[], page: int=0) -> void:
+func _open_dialogue(pages: Array[String]=[], page: int=0, cast: DialogueCast=null) -> void:
 	_clear_steering()
 	space_down = false
 	lifting = false
@@ -483,6 +506,7 @@ func _open_dialogue(pages: Array[String]=[], page: int=0) -> void:
 	# Dialogue owns input while the world keeps running, including after the chart closes.
 	renderer.process_mode = Node.PROCESS_MODE_INHERIT
 	set_process(true)
+	dialogue.set_cast(cast)
 	dialogue.present(sfx.effects_level,sfx.muted,pages,page)
 	_refresh_tutorial_view()
 
@@ -494,6 +518,10 @@ func _tutorial_next_after_dialogue(stage: int) -> void:
 		Tutorial.Stage.FAREWELL: _tutorial_set_stage(Tutorial.Stage.COMPLETE)
 
 func _dismiss_dialogue() -> void:
+	if orders_dialogue_active:
+		orders_dialogue_active=false
+		_open_orders_board()
+		return
 	if defense_dialogue_active:
 		defense_dialogue_active=false
 		_open_defense_discipline()
@@ -561,6 +589,7 @@ func _change_mode(next: int) -> void:
 	lift_armed = not space_down
 	inventory_ui.refresh()
 	shop_ui.refresh()
+	orders_ui.refresh()
 	save_ui.refresh()
 
 func _sync_outfit() -> void:
@@ -581,7 +610,7 @@ func _sync_outfit() -> void:
 
 func _begin_cast(x: float) -> void:
 	if ButtonFeedback.has_pending_activation(): return
-	if _treasure_modal() or _treasure_pending() or dialogue.visible or mode != SURFACE_AIM or inventory_ui.is_open or shop_ui.is_open or save_ui.is_open or x<min_cast_x() or x>max_cast_x():
+	if _treasure_modal() or _treasure_pending() or dialogue.visible or mode != SURFACE_AIM or dock_panel_open() or x<min_cast_x() or x>max_cast_x():
 		return
 	_start_starter_slot()
 	has_played = true
@@ -611,7 +640,7 @@ func _can_aim_at(screen: Vector2) -> bool:
 	if dialogue.visible or _treasure_modal() or _treasure_pending(): return false
 	if map_button.visible and map_button.get_global_rect().has_point(screen): return false
 	if not _surface_valid(screen): return false
-	for dock_panel in [inventory_ui,shop_ui,save_ui]:
+	for dock_panel in [inventory_ui,shop_ui,save_ui,orders_ui]:
 		if dock_panel.is_open: return false
 		var button: Button = dock_panel.open_button
 		if button.is_visible_in_tree() and button.get_global_rect().has_point(screen): return false
@@ -719,6 +748,10 @@ func _input(event: InputEvent) -> void:
 		shop_ui.go_back_or_close()
 	elif key == KEY_I and mode == SURFACE_AIM:
 		if tutorial_allows_panel(inventory_ui): inventory_ui.set_open(not inventory_ui.is_open)
+	elif key == KEY_O and mode == SURFACE_AIM:
+		if tutorial_allows_panel(orders_ui): orders_ui.set_open(not orders_ui.is_open)
+	elif key == KEY_ESCAPE and orders_ui.is_open:
+		orders_ui.set_open(false)
 	elif key == KEY_ESCAPE and inventory_ui.is_open:
 		inventory_ui.set_open(false)
 	elif key == KEY_M:
@@ -735,7 +768,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if voyage_in_progress or region_ready_pending or ButtonFeedback.has_pending_activation(): return
-	if _treasure_modal() or _treasure_pending() or debug_menu.visible or dialogue.visible or title_menu.visible or inventory_ui.is_open or shop_ui.is_open or save_ui.is_open:
+	if _treasure_modal() or _treasure_pending() or debug_menu.visible or dialogue.visible or title_menu.visible or dock_panel_open():
 		return
 	if event is InputEventMouseMotion:
 		_pointer_motion(event.position)
@@ -1022,6 +1055,29 @@ func _record_sale(previous: int, gain: int, refresh_ui: bool=true, audible_ui: b
 	if refresh_ui: inventory_ui.refresh()
 	hud.refresh()
 	call_deferred("_tutorial_check")
+
+func order_reward(index: int) -> int:
+	return налаштування_замовлень.coins_for(ledger.orders.board[index],sale_prices())
+
+func order_xp(index: int) -> int:
+	return налаштування_замовлень.xp_for(ledger.orders.board[index])
+
+func can_fill_order(index: int) -> bool:
+	return tutorial_allows_panel(orders_ui) and mode==SURFACE_AIM and orders_ui.is_open and not ledger.persistence_blocked and ledger.orders.can_fill(index,ledger.inventory)
+
+func fill_order(index: int, refresh_ui: bool=true, audible_ui: bool=true) -> bool:
+	if not can_fill_order(index): return false
+	var displayed:=wallet_shown()
+	var reward:=order_reward(index)
+	var previous_xp:=progression.total_xp
+	var previous_rank:=progression.level
+	if not ledger.fill_order(index,reward,order_xp(index),налаштування_замовлень,water.snapshot()): return false
+	_record_sale(displayed,reward,false,audible_ui)
+	if progression.total_xp>previous_xp:
+		catch_progressed.emit(progression.total_xp-previous_xp,progression.level-previous_rank)
+	progression_changed.emit()
+	if refresh_ui: orders_ui.refresh()
+	return true
 
 func can_buy_upgrade(upgrade_id: String) -> bool:
 	return tutorial_allows_panel(shop_ui) and mode==SURFACE_AIM and shop_ui.can_buy_selected(upgrade_id) and ledger.can_buy(upgrade_id,rules)
@@ -1463,6 +1519,7 @@ func _enter_saved_run(next_ledger: CatchLedger) -> void:
 	treasure_dialogue_active=false
 	boat_offer_dialogue_active=false
 	defense_dialogue_active=false
+	orders_dialogue_active=false
 	_line_bitten_through=false
 	trail.clear()
 	caught_from.clear()
@@ -1478,6 +1535,7 @@ func _enter_saved_run(next_ledger: CatchLedger) -> void:
 	wallet_age = tuning.credit_seconds
 	inventory_ui.refresh()
 	shop_ui.refresh()
+	orders_ui.refresh()
 	_draw_frame()
 	if not title_menu.visible:
 		_finish_slot_region_ready.call_deferred(_slot_ready_epoch)
@@ -1565,9 +1623,7 @@ func _treasure_check() -> void:
 	if not _treasure_pending() or _treasure_modal() or dialogue.visible:
 		return
 	if phase-treasure_banked_at<налаштування_скрині.час_посадки: return
-	inventory_ui.set_open(false,false)
-	shop_ui.set_open(false,false)
-	save_ui.set_open(false,false)
+	close_dock_panels()
 	if ledger.treasure_quest==CatchLedger.TreasureQuest.DIALOGUE:
 		var pages:=налаштування_скрині.story_pages()
 		if not pages.is_empty():
@@ -1606,7 +1662,7 @@ func _treasure_opened() -> void:
 
 func _refresh_map_button() -> void:
 	if not is_instance_valid(map_button): return
-	map_button.visible=ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED and mode==SURFACE_AIM and not _treasure_modal() and not dialogue.visible and not title_menu.visible and not inventory_ui.is_open and not shop_ui.is_open and not save_ui.is_open and not debug_menu.visible
+	map_button.visible=ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED and mode==SURFACE_AIM and not _treasure_modal() and not dialogue.visible and not title_menu.visible and not dock_panel_open() and not debug_menu.visible
 
 func _open_world_map(origin: Button=null) -> void:
 	if not map_button.visible or _treasure_modal() or dialogue.visible or mode!=SURFACE_AIM: return
@@ -1699,7 +1755,7 @@ func _advance_surface_boat(dt:float)->float:
 	if not is_ocean_region() or collision_region==null or mode!=SURFACE_AIM:
 		boat_travel_velocity=0.0
 		return 0.0
-	if title_menu.visible or dialogue.visible or debug_menu.visible or inventory_ui.is_open or shop_ui.is_open or save_ui.is_open or _treasure_modal() or _treasure_pending() or ButtonFeedback.has_pending_activation():
+	if title_menu.visible or dialogue.visible or debug_menu.visible or dock_panel_open() or _treasure_modal() or _treasure_pending() or ButtonFeedback.has_pending_activation():
 		boat_travel_velocity=0.0
 		pressed.clear()
 		return 0.0
@@ -1868,9 +1924,7 @@ func _map_study_completed() -> void:
 func _show_boat_offer_dialogue() -> void:
 	if ledger.boat_offer!=CatchLedger.BoatOffer.DIALOGUE or dialogue.visible:
 		return
-	inventory_ui.set_open(false,false)
-	shop_ui.set_open(false,false)
-	save_ui.set_open(false,false)
+	close_dock_panels()
 	var pages:=налаштування_човна.pages()
 	if pages.is_empty():
 		ledger.finish_boat_offer(water.snapshot())
@@ -1880,9 +1934,7 @@ func _show_boat_offer_dialogue() -> void:
 	_open_dialogue(pages,mini(ledger.boat_page,pages.size()-1))
 
 func _show_defense_dialogue() -> void:
-	inventory_ui.set_open(false,false)
-	shop_ui.set_open(false,false)
-	save_ui.set_open(false,false)
+	close_dock_panels()
 	var pages:=tutorial_tuning.defense_pages()
 	if pages.is_empty():
 		_open_defense_discipline()
@@ -1893,6 +1945,24 @@ func _show_defense_dialogue() -> void:
 func _open_defense_discipline() -> void:
 	if ledger.advance_defense_story(Progression.DefenseStory.UNLOCKED,0,water.snapshot()):
 		progression_changed.emit()
+	_resume_after_treasure_modal()
+
+## Ostap walks down to the home pier at the first quiet moment after training.
+func _ostap_waiting() -> bool:
+	return ledger.orders.intro!=RepairOrders.Intro.OPEN and not is_ocean_region() and not ledger.persistence_blocked and not dock_panel_open() and not _treasure_modal() and not _treasure_pending()
+
+func _show_ostap_introduction() -> void:
+	if ledger.orders.intro==RepairOrders.Intro.LOCKED and not ledger.advance_orders_intro(RepairOrders.Intro.DIALOGUE,0,налаштування_замовлень,water.snapshot()):
+		return
+	var pages:=налаштування_замовлень.intro_pages()
+	if pages.is_empty():
+		_open_orders_board()
+		return
+	orders_dialogue_active=true
+	_open_dialogue(pages,mini(ledger.orders.page,pages.size()-1),OSTAP)
+
+func _open_orders_board() -> void:
+	ledger.advance_orders_intro(RepairOrders.Intro.OPEN,0,налаштування_замовлень,water.snapshot())
 	_resume_after_treasure_modal()
 
 func boat_category_available() -> bool:

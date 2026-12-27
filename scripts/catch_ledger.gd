@@ -9,6 +9,7 @@ const SAVE_VERSION: int = 11
 const LEGACY_PROGRESSION_VERSION: int = 10
 const LEGACY_CARGO_VERSION: int = 9
 const Progression = preload("res://scripts/diver_progression.gd")
+const Orders = preload("res://scripts/repair_orders.gd")
 const LEGACY_BOAT_VERSION: int = 8
 const LEGACY_TREASURE_VERSION: int = 7
 enum TreasureQuest { UNCATCHED, DIALOGUE, OPEN_CHEST, MAP_UNLOCKED }
@@ -30,6 +31,7 @@ const MAX_EXACT_INTEGER: int = 9007199254740991
 var inventory: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var coins: int = 0
 var progression := Progression.new()
+var orders := Orders.new()
 var upgrades: Dictionary = _new_upgrade_levels()
 ## Optional opaque world snapshot. Water simulation owns validation of its fields.
 var water_world: Dictionary = {}
@@ -55,6 +57,7 @@ func setup(path: String = DEFAULT_PATH) -> void:
 	inventory.fill(0)
 	coins = 0
 	progression = Progression.new()
+	orders = Orders.new()
 	upgrades = _new_upgrade_levels()
 	water_world = {}
 	tutorial_progress = Tutorial.completed()
@@ -421,7 +424,7 @@ func _read_save(path: String) -> Dictionary:
 	if int(data.version)>=LEGACY_PROGRESSION_VERSION and not loaded_progression.restore(data.get("progression")):
 		return {"status":"invalid"}
 	# Older saves migrate by read; normal atomic publication keeps the backup.
-	return {"status": "valid", "coins": int(data.coins), "quantities": quantities, "levels": levels, "water_world": snapshot, "tutorial_progress": Tutorial.normalized(data.get("tutorial_progress")), "treasure_recovered": recovered, "treasure_quest": quest, "treasure_page": page, "boat_offer": offer, "boat_page": offer_page, "progression": loaded_progression.snapshot()}
+	return {"status": "valid", "coins": int(data.coins), "quantities": quantities, "levels": levels, "water_world": snapshot, "tutorial_progress": Tutorial.normalized(data.get("tutorial_progress")), "treasure_recovered": recovered, "treasure_quest": quest, "treasure_page": page, "boat_offer": offer, "boat_page": offer_page, "progression": loaded_progression.snapshot(), "orders": data.get("orders")}
 
 func _apply(data: Dictionary) -> void:
 	inventory.assign(data.quantities)
@@ -435,13 +438,14 @@ func _apply(data: Dictionary) -> void:
 	boat_offer = data.boat_offer
 	boat_page = data.boat_page
 	progression.restore(data.progression)
+	orders.restore(data.orders)
 	_complete_tutorial_for_unlocked_map()
 
 func _encode() -> String:
 	var quantities := {}
 	for i in ITEM_IDS.size():
 		quantities[ITEM_IDS[i]] = inventory[i]
-	return JSON.stringify({"version": SAVE_VERSION, "coins": coins, "inventory": quantities, "upgrades": upgrades, "water_world": water_world, "tutorial_progress": tutorial_progress, "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page, "progression": progression.snapshot()}, "  ") + "\n"
+	return JSON.stringify({"version": SAVE_VERSION, "coins": coins, "inventory": quantities, "upgrades": upgrades, "water_world": water_world, "tutorial_progress": tutorial_progress, "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page, "progression": progression.snapshot(), "orders": orders.snapshot()}, "  ") + "\n"
 
 func _save() -> void:
 	if storage_path.is_empty() or persistence_blocked:
@@ -502,7 +506,7 @@ func file_revision(path: String) -> String:
 	return _fingerprint(path)
 
 func snapshot() -> Dictionary:
-	return {"coins": coins, "inventory": inventory.duplicate(), "upgrades": upgrades.duplicate(true), "water_world": water_world.duplicate(true), "tutorial_progress": tutorial_progress.duplicate(true), "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page, "progression": progression.snapshot()}
+	return {"coins": coins, "inventory": inventory.duplicate(), "upgrades": upgrades.duplicate(true), "water_world": water_world.duplicate(true), "tutorial_progress": tutorial_progress.duplicate(true), "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page, "progression": progression.snapshot(), "orders": orders.snapshot()}
 
 func unlock_talent(id:String) -> bool:
 	if persistence_blocked: return false
@@ -525,6 +529,39 @@ func advance_defense_story(next: int, page: int, world: Dictionary) -> bool:
 	if storage_path.is_empty() or commit(): return true
 	progression.restore(before)
 	water_world=previous_world
+	return false
+
+## Unknown -> Ostap's introduction (resumes at its saved page) -> open board.
+func advance_orders_intro(next: int, page: int, tuning: Orders.Tuning, world: Dictionary) -> bool:
+	var next_page:=next==orders.intro and next==Orders.Intro.DIALOGUE and page>orders.page
+	if persistence_blocked or next>Orders.Intro.OPEN or not (next==orders.intro+1 or next_page): return false
+	var before:=orders.snapshot()
+	var previous_world:=water_world
+	orders.intro=next
+	orders.page=maxi(0,page) if next==Orders.Intro.DIALOGUE else 0
+	if next==Orders.Intro.OPEN: orders.fill(tuning,deepwater_unlocked())
+	water_world=world.duplicate(true)
+	if storage_path.is_empty() or commit(): return true
+	orders.restore(before)
+	water_world=previous_world
+	return false
+
+## Items, payment, experience and the next order form one saved transaction.
+func fill_order(index: int, reward: int, xp: int, tuning: Orders.Tuning, world: Dictionary) -> bool:
+	if persistence_blocked or reward<=0 or reward>MAX_EXACT_INTEGER-coins or not orders.can_fill(index,inventory): return false
+	var before:=snapshot()
+	for line in orders.board[index]: inventory[line.x]-=line.y
+	coins+=reward
+	progression.award_xp(xp)
+	orders.completed=mini(Orders.MAX_COMPLETED,orders.completed+1)
+	orders.replace(index,tuning,deepwater_unlocked())
+	water_world=world.duplicate(true)
+	if storage_path.is_empty() or commit(): return true
+	inventory.assign(before.inventory)
+	coins=before.coins
+	progression.restore(before.progression)
+	orders.restore(before.orders)
+	water_world=before.water_world
 	return false
 
 func commit() -> bool:
