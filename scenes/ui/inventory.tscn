@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/inventory_panel.gd" id="Script"]
 [ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
@@ -12,7 +12,6 @@
 [ext_resource type="Texture2D" path="res://assets/ui/bottle_shard.png" id="Item5"]
 
 [ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="Rule"]
-[ext_resource type="Texture2D" path="res://assets/ui/shell.svg" id="Seal"]
 
 
 
@@ -95,9 +94,9 @@ color = Color(0.024, 0.041, 0.081, 0.74)
 
 [node name="Panel" type="Panel" parent="Backing"]
 offset_left = 111.0
-offset_top = 20.0
+offset_top = 16.0
 offset_right = 529.0
-offset_bottom = 340.0
+offset_bottom = 344.0
 mouse_filter = 0
 
 [node name="CopperHeaderPlaque" type="Panel" parent="Backing/Panel"]
@@ -118,17 +117,6 @@ texture = ExtResource("Rule")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NauticalSeal" type="TextureRect" parent="Backing/Panel"]
-offset_left = 278.0
-offset_top = 12.0
-offset_right = 302.0
-offset_bottom = 36.0
-mouse_filter = 2
-modulate = Color(0.85, 0.76, 0.62, 0.75)
-texture = ExtResource("Seal")
-expand_mode = 1
-stretch_mode = 5
-
 [node name="Header" type="Label" parent="Backing/Panel"]
 theme_type_variation = &"LedgerHeading"
 offset_left = 19.0
@@ -143,9 +131,9 @@ theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 20
 
 [node name="BalanceIcon" type="TextureRect" parent="Backing/Panel"]
-offset_left = 315.0
+offset_left = 298.0
 offset_top = 17.0
-offset_right = 328.0
+offset_right = 311.0
 offset_bottom = 30.0
 mouse_filter = 2
 texture = ExtResource("Coin")
@@ -153,9 +141,9 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Balance" type="Label" parent="Backing/Panel"]
-offset_left = 332.0
+offset_left = 315.0
 offset_top = 13.0
-offset_right = 379.0
+offset_right = 377.0
 offset_bottom = 34.0
 mouse_filter = 2
 text = "0"
@@ -163,6 +151,7 @@ horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Close" type="Button" parent="Backing/Panel"]
 offset_left = 382.0
@@ -173,10 +162,10 @@ mouse_default_cursor_shape = 2
 text = "X"
 
 [node name="ItemHeader" type="Label" parent="Backing/Panel"]
-offset_left = 56.0
+offset_left = 57.0
 offset_top = 71.0
-offset_right = 216.0
-offset_bottom = 84.0
+offset_right = 214.0
+offset_bottom = 85.0
 mouse_filter = 2
 text = "ITEM"
 horizontal_alignment = 0
@@ -187,20 +176,20 @@ theme_override_font_sizes/font_size = 11
 [node name="MiddleHeader" type="Label" parent="Backing/Panel"]
 offset_left = 230.0
 offset_top = 71.0
-offset_right = 288.0
-offset_bottom = 84.0
+offset_right = 289.0
+offset_bottom = 85.0
 mouse_filter = 2
 text = "STOCK"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
 [node name="ActionHeader" type="Label" parent="Backing/Panel"]
-offset_left = 310.0
+offset_left = 306.0
 offset_top = 71.0
-offset_right = 400.0
-offset_bottom = 84.0
+offset_right = 398.0
+offset_bottom = 85.0
 mouse_filter = 2
 text = "SELL ONE"
 horizontal_alignment = 1
@@ -239,9 +228,9 @@ color = Color(0.92,0.62,0.35,1)
 [node name="CargoList" type="ScrollContainer" parent="Backing/Panel"]
 visible = false
 offset_left = 12.0
-offset_top = 86.0
+offset_top = 89.0
 offset_right = 406.0
-offset_bottom = 279.0
+offset_bottom = 293.0
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 2
 follow_focus = true
@@ -252,25 +241,25 @@ theme_override_constants/separation = 2
 
 [node name="Row0" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
-offset_top = 86.0
+offset_top = 89.0
 offset_right = 406.0
-offset_bottom = 116.0
+offset_bottom = 121.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row0"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row0/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = ExtResource("Item0")
@@ -278,62 +267,70 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row0"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 219.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Rusty nails"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row0"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 276.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/Row0"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 298.0
-offset_top = 3.0
-offset_right = 388.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row1" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
-offset_top = 118.0
+offset_top = 123.0
 offset_right = 406.0
-offset_bottom = 148.0
+offset_bottom = 155.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row1"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row1/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = ExtResource("Item1")
@@ -341,62 +338,70 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row1"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 219.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Torn boot"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row1"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 276.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/Row1"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 298.0
-offset_top = 3.0
-offset_right = 388.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row2" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
-offset_top = 150.0
+offset_top = 157.0
 offset_right = 406.0
-offset_bottom = 180.0
+offset_bottom = 189.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row2"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row2/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = ExtResource("Item2")
@@ -404,62 +409,70 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row2"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 219.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Crushed can"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row2"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 276.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/Row2"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 298.0
-offset_top = 3.0
-offset_right = 388.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row3" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
-offset_top = 182.0
+offset_top = 191.0
 offset_right = 406.0
-offset_bottom = 212.0
+offset_bottom = 223.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row3"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row3/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = ExtResource("Item3")
@@ -467,62 +480,70 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row3"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 219.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Bent fork"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row3"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 276.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/Row3"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 298.0
-offset_top = 3.0
-offset_right = 388.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row4" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
-offset_top = 214.0
+offset_top = 225.0
 offset_right = 406.0
-offset_bottom = 244.0
+offset_bottom = 257.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row4"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row4/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = ExtResource("Item4")
@@ -530,62 +551,70 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row4"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 219.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Tangled wire"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row4"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 276.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/Row4"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 298.0
-offset_top = 3.0
-offset_right = 388.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row5" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
-offset_top = 246.0
+offset_top = 259.0
 offset_right = 406.0
-offset_bottom = 276.0
+offset_bottom = 291.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row5"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row5/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = ExtResource("Item5")
@@ -593,60 +622,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row5"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 219.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Bottle shard"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row5"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 276.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/Row5"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 298.0
-offset_top = 3.0
-offset_right = 388.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row6" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row6"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row6/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo6")
@@ -654,60 +691,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row6"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Rusty kettle"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row6"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row6"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row7" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row7"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row7/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo7")
@@ -715,60 +760,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row7"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Cast iron pan"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row7"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row7"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row8" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row8"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row8/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo8")
@@ -776,60 +829,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row8"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Metal lunch box"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row8"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row8"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row9" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row9"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row9/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo9")
@@ -837,60 +898,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row9"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Ceramic jug in basket"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row9"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row9"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row10" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row10"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row10/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo10")
@@ -898,60 +967,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row10"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Rusty padlock"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row10"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row10"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row11" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row11"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row11/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo11")
@@ -959,60 +1036,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row11"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Steel mug"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row11"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row11"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row12" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row12"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row12/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo12")
@@ -1020,60 +1105,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row12"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Manual typewriter"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row12"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row12"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row13" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row13"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row13/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo13")
@@ -1081,60 +1174,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row13"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Steel pocket watch"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row13"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row13"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row14" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row14"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row14/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo14")
@@ -1142,60 +1243,68 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row14"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Cast iron iron"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row14"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row14"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Row15" type="Panel" parent="Backing/Panel/CargoList/Rows"]
-custom_minimum_size = Vector2(0, 30)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowOdd")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/CargoList/Rows/Row15"]
-offset_left = 9.0
-offset_top = 3.0
-offset_right = 35.0
-offset_bottom = 29.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 28.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("IconBox")
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/CargoList/Rows/Row15/IconFrame"]
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 23.0
-offset_bottom = 23.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 22.0
+offset_bottom = 22.0
 mouse_filter = 2
 texture_filter = 1
 texture = SubResource("Cargo15")
@@ -1203,61 +1312,70 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="ItemName" type="Label" parent="Backing/Panel/CargoList/Rows/Row15"]
-offset_left = 44.0
-offset_top = 0.0
-offset_right = 215.0
-offset_bottom = 30.0
+anchor_right = 1.0
+offset_left = 45.0
+offset_top = 4.0
+offset_right = -192.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "Tin storage box"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row15"]
-offset_left = 218.0
-offset_top = 0.0
-offset_right = 268.0
-offset_bottom = 30.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 4.0
+offset_right = -117.0
+offset_bottom = 28.0
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row15"]
+anchor_left = 1.0
+anchor_right = 1.0
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 284.0
-offset_top = 3.0
-offset_right = 374.0
-offset_bottom = 29.0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 28.0
 mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
+clip_text = true
 
 [node name="Notification" type="Label" parent="Backing/Panel"]
 offset_left = 16.0
-offset_top = 291.0
-offset_right = 218.0
-offset_bottom = 310.0
+offset_top = 300.0
+offset_right = 279.0
+offset_bottom = 322.0
 mouse_filter = 2
 text = ""
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
+clip_text = true
 
 [node name="SellAll" type="Button" parent="Backing/Panel"]
 theme_type_variation = &"PriceButton"
-alignment = 2
+alignment = 1
 icon_alignment = 0
-offset_left = 310.0
-offset_top = 287.0
-offset_right = 400.0
-offset_bottom = 311.0
+offset_left = 291.0
+offset_top = 298.0
+offset_right = 398.0
+offset_bottom = 323.0
 mouse_default_cursor_shape = 2
 text = "Sell all +0"
 icon = ExtResource("Coin")

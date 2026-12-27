@@ -1,11 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/save_panel.gd" id="Script"]
 [ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="Coin"]
 
 [ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="Rule"]
-[ext_resource type="Texture2D" path="res://assets/ui/shell.svg" id="Seal"]
 [ext_resource type="Texture2D" path="res://assets/ui/logbook.svg" id="LogIcon"]
 
 
@@ -68,17 +67,6 @@ texture = ExtResource("Rule")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NauticalSeal" type="TextureRect" parent="Backing/Panel"]
-offset_left = 278.0
-offset_top = 12.0
-offset_right = 302.0
-offset_bottom = 36.0
-mouse_filter = 2
-modulate = Color(0.85, 0.76, 0.62, 0.75)
-texture = ExtResource("Seal")
-expand_mode = 1
-stretch_mode = 5
-
 [node name="Header" type="Label" parent="Backing/Panel"]
 theme_type_variation = &"LedgerHeading"
 offset_left = 19.0
@@ -93,9 +81,9 @@ theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 20
 
 [node name="BalanceIcon" type="TextureRect" parent="Backing/Panel"]
-offset_left = 315.0
+offset_left = 298.0
 offset_top = 17.0
-offset_right = 328.0
+offset_right = 311.0
 offset_bottom = 30.0
 mouse_filter = 2
 texture = ExtResource("Coin")
@@ -103,9 +91,9 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Balance" type="Label" parent="Backing/Panel"]
-offset_left = 332.0
+offset_left = 315.0
 offset_top = 13.0
-offset_right = 379.0
+offset_right = 377.0
 offset_bottom = 34.0
 mouse_filter = 2
 text = "0"
@@ -113,6 +101,7 @@ vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 
 [node name="Close" type="Button" parent="Backing/Panel"]
 offset_left = 382.0
@@ -157,7 +146,7 @@ theme_override_font_sizes/font_size = 15
 [node name="Preview" type="Label" parent="Backing/Panel/Slot0"]
 offset_left = 96.0
 offset_top = 3.0
-offset_right = 286.0
+offset_right = 278.0
 offset_bottom = 26.0
 mouse_filter = 2
 text = "0 coins · 0 items"
@@ -165,9 +154,10 @@ vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
+clip_text = true
 
 [node name="Status" type="Label" parent="Backing/Panel/Slot0"]
-offset_left = 284.0
+offset_left = 288.0
 offset_top = 3.0
 offset_right = 383.0
 offset_bottom = 26.0
@@ -177,6 +167,7 @@ vertical_alignment = 1
 horizontal_alignment = 2
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 11
+clip_text = true
 
 [node name="Save" type="Button" parent="Backing/Panel/Slot0"]
 offset_left = 9.0
@@ -233,7 +224,7 @@ theme_override_font_sizes/font_size = 15
 [node name="Preview" type="Label" parent="Backing/Panel/Slot1"]
 offset_left = 96.0
 offset_top = 3.0
-offset_right = 286.0
+offset_right = 278.0
 offset_bottom = 26.0
 mouse_filter = 2
 text = "0 coins · 0 items"
@@ -241,9 +232,10 @@ vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
+clip_text = true
 
 [node name="Status" type="Label" parent="Backing/Panel/Slot1"]
-offset_left = 284.0
+offset_left = 288.0
 offset_top = 3.0
 offset_right = 383.0
 offset_bottom = 26.0
@@ -253,6 +245,7 @@ vertical_alignment = 1
 horizontal_alignment = 2
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 11
+clip_text = true
 
 [node name="Save" type="Button" parent="Backing/Panel/Slot1"]
 offset_left = 9.0
@@ -309,7 +302,7 @@ theme_override_font_sizes/font_size = 15
 [node name="Preview" type="Label" parent="Backing/Panel/Slot2"]
 offset_left = 96.0
 offset_top = 3.0
-offset_right = 286.0
+offset_right = 278.0
 offset_bottom = 26.0
 mouse_filter = 2
 text = "0 coins · 0 items"
@@ -317,9 +310,10 @@ vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
+clip_text = true
 
 [node name="Status" type="Label" parent="Backing/Panel/Slot2"]
-offset_left = 284.0
+offset_left = 288.0
 offset_top = 3.0
 offset_right = 383.0
 offset_bottom = 26.0
@@ -329,6 +323,7 @@ vertical_alignment = 1
 horizontal_alignment = 2
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 11
+clip_text = true
 
 [node name="Save" type="Button" parent="Backing/Panel/Slot2"]
 offset_left = 9.0
@@ -393,17 +388,6 @@ texture = ExtResource("Rule")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Seal" type="TextureRect" parent="Backing/Panel/Confirmation"]
-offset_left = 188.0
-offset_top = 182.0
-offset_right = 230.0
-offset_bottom = 224.0
-mouse_filter = 2
-modulate = Color(0.92, 0.80, 0.60, 0.9)
-texture = ExtResource("Seal")
-expand_mode = 1
-stretch_mode = 5
-
 [node name="Header" type="Label" parent="Backing/Panel/Confirmation"]
 theme_type_variation = &"LedgerHeading"
 offset_left = 15.0
@@ -421,7 +405,7 @@ theme_override_font_sizes/font_size = 20
 offset_left = 25.0
 offset_top = 65.0
 offset_right = 393.0
-offset_bottom = 180.0
+offset_bottom = 215.0
 mouse_filter = 2
 text = "Replace this slot?"
 vertical_alignment = 1

@@ -1,11 +1,11 @@
 # Harbor background music
 
-## Title screen
+## Former title-screen track (removed in R63; attribution retained)
 
 “Gymnopédie No. 1” by Erik Satie, recording by Teknopazzo.
 [Recording and rights information](https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [Ogg Vorbis download](https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Gymnopedie_No._1..ogg/Gymnopedie_No._1..ogg.ogg).
 
-Godot loops the Wikimedia Commons Vorbis file as `menu_gymnopedie.ogg`. The mixer fades it out when the player chooses a slot.
+Earlier revisions looped the Wikimedia Commons Vorbis file as `menu_gymnopedie.ogg`; the unused file was archived in R63. Current title music: Gnossienne No. 1 (attribution below).
 
 ## Gameplay
 

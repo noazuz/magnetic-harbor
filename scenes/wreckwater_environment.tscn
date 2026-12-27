@@ -8,12 +8,11 @@
 
 
 
-[node name="UnderwaterWorld" type="Sprite2D"]
+[node name="UnderwaterWorld" type="Node2D"]
 texture_filter = 1
-centered = false
-texture = ExtResource("terrain")
 material = ExtResource("look")
 script = ExtResource("script")
+texture = ExtResource("terrain")
 
 [node name="RockDetails" type="Node2D" parent="."]
 visible = false

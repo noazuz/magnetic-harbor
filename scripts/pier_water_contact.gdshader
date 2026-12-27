@@ -26,11 +26,16 @@ void fragment() {
     float rim = (1.0-smoothstep(.25,1.55,abs(depth)))*.33;
     vec3 body = mix(wood.rgb,wood.rgb*vec3(.75,.95,1.02),wet*.67);
     body = mix(body,vec3(.52,.71,.68),rim);
+    float opacity = wood.a;
     if (ocean_hull) {
-        float submerged=smoothstep(-0.15,5.0,depth);
-        body=mix(body,vec3(.09,.26,.30),submerged*.67);
+        // The submerged timber is seen through the surface, not a solid dark reflection.
+        // Preserve the authored hull and narrow contact rim at the live crest; let the
+        // water tint and then conceal the deeper pixels instead of drawing a hard oval.
+        float submerged = smoothstep(-0.15,3.2,depth);
+        body = mix(body,vec3(.23,.49,.51),submerged*.84);
+        opacity *= 1.0-smoothstep(0.55,7.25,depth);
         float foam=(1.0-smoothstep(.1,1.3,abs(depth-.5)))*(.45+.16*sin(pixel.x*.32+phase_seconds*1.1+ocean_motion.z));
         body=mix(body,vec3(.49,.72,.67),foam);
     }
-    COLOR = vec4(body,wood.a);
+    COLOR = vec4(body,opacity);
 }

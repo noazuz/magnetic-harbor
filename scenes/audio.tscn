@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/harbor_sound.gd" id="script"]
 [ext_resource type="AudioStream" path="res://assets/audio/harbor_loop.wav" id="loop"]
@@ -6,11 +6,16 @@
 [ext_resource type="AudioStream" path="res://assets/audio/pickup.ogg" id="pickup"]
 [ext_resource type="AudioStream" path="res://assets/audio/reel.ogg" id="reel"]
 [ext_resource type="AudioStream" path="res://assets/audio/reel_winding.wav" id="reel_winding"]
-[ext_resource type="AudioStream" path="res://assets/audio/bank.ogg" id="sale"]
+[ext_resource type="AudioStream" path="res://assets/audio/bank.ogg" id="bank"]
+[ext_resource type="AudioStream" path="res://assets/audio/sale_chime.wav" id="sale"]
+[ext_resource type="AudioStream" path="res://assets/audio/sale_real_coins_r93.wav" id="sale_coin_r93"]
 [ext_resource type="AudioStream" path="res://assets/audio/snap.ogg" id="snap"]
 [ext_resource type="AudioStream" path="res://assets/audio/shop_open.ogg" id="shop_open"]
 [ext_resource type="AudioStream" path="res://assets/audio/inventory_open.ogg" id="inventory_open"]
 [ext_resource type="AudioStream" path="res://assets/audio/panel_close.ogg" id="panel_close"]
+
+[ext_resource type="AudioStream" path="res://assets/audio/level_chime_r76.wav" id="level_chime"]
+[ext_resource type="AudioStream" path="res://assets/audio/line_bite.wav" id="line_bite"]
 
 [node name="GameAudio" type="Node"]
 script = ExtResource("script")
@@ -43,13 +48,13 @@ max_polyphony = 1
 
 [node name="SaleSound" type="AudioStreamPlayer" parent="."]
 bus = &"Harbor"
-stream = ExtResource("sale")
-volume_db = -12
+stream = ExtResource("sale_coin_r93")
+volume_db = -19.0
 max_polyphony = 1
 
 [node name="PurchaseSound" type="AudioStreamPlayer" parent="."]
 bus = &"Harbor"
-stream = ExtResource("sale")
+stream = ExtResource("bank")
 volume_db = -15
 max_polyphony = 1
 
@@ -58,6 +63,12 @@ bus = &"Harbor"
 stream = ExtResource("snap")
 volume_db = -11
 max_polyphony = 1
+
+[node name="LineBiteSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("line_bite")
+volume_db = -9.0
+max_polyphony = 2
 
 [node name="OpenShopSound" type="AudioStreamPlayer" parent="."]
 bus = &"Harbor"
@@ -141,4 +152,12 @@ bus = &"UI"
 stream = ExtResource("panel_close")
 volume_db = -21.0
 pitch_scale = 1.08
+max_polyphony = 1
+
+
+[node name="LevelChimeSound" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+bus = &"UI"
+stream = ExtResource("level_chime")
+volume_db = -24.0
 max_polyphony = 1

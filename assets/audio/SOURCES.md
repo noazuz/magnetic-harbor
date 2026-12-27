@@ -37,5 +37,8 @@ Two additional one-shot voices reuse the licensed originals already shipped; no 
 - Source: public high-quality MP3 preview, https://cdn.freesound.org/previews/466/466205_9855691-hq.mp3 . SHA-256: f7a826766a2b309f1bd5bc8d785b604071ad62ca88dbbb366da2c5db229c874c.
 - Adaptation: mono 44.1 kHz 16-bit PCM; gentle high-pass/treble attenuation, clean steady winding region 0.22–4.18 s, 160 ms smooth circular crossfade, peak normalization with headroom. No synthesized rhythm, motor, or pitch shift. Playback starts/stops smoothly in the existing gameplay mixer. Generator: tools/reel_winding.py.
 
+## Line hunter bite
+- **line_bite.wav**: original synthesized jaw snap and taut-line ring, rendered by tools/line_bite_sound.py. No samples.
+
 ## Pasha fictional voice
 Five original synthesized short formant syllables (assets/audio/dialogue/pasha_1.wav through pasha_5.wav), rendered by tools/pasha_voice.py. They contain no intelligible words, external samples, or imitation of a real person. Playback tied to dialogue glyph cadence, with character variation and punctuation pauses.

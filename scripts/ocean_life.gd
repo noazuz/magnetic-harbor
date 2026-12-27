@@ -8,13 +8,43 @@ var time:=0.0
 var camera:=Vector2.ZERO
 # Creature identities and positions are world-space state, not camera/time
 # formulas. Turning, pulsing, and schooling never replace their instances.
-var fish_states: Array[Dictionary]=[]
-var jelly_states: Array[Dictionary]=[]
+class Swimmer extends RefCounted:
+	var id := 0
+	var species := 0
+	var group := 0
+	var p := Vector2.ZERO
+	var v := Vector2.ZERO
+	var dir := 1.0
+	var speed := 0.0
+	var phase := 0.0
+	var base_y := 0.0
+	var clock := 0.0
+	var decision_at := 0.0
+	var goal_y := 0.0
+	var pace := 1.0
+	func _init(row: Dictionary) -> void:
+		for key in row: set(key,row[key])
+		goal_y=base_y
+var fish_states: Array[Swimmer]=[]
+var jelly_states: Array[Swimmer]=[]
+const DUST_CELL:=Vector2(54,52)
+const DUST_SHADER=preload("res://scripts/ocean_dust.gdshader")
+var _dust: MeshInstance2D
+var _dust_material: ShaderMaterial
 var _swimmer_time:=0.0
 var _ocean_active:=false
 # Stable sparse world grid: only moving active members can change cells.
 const CELL_SIZE:=192.0
 const ACTOR_MARGIN:=52.0
+const FAUNA_ATLAS=preload("res://art/scene/wreckwater-fauna-r63.png")
+const FAUNA_CELL:=36
+const FAUNA_COLS:=16
+const JELLY_FRAMES:=24
+var _wander_rng:=RandomNumberGenerator.new()
+var _shoal_members:Dictionary={}
+var _decor_grid:Dictionary={}
+var _decor_rects:Array[Rect2]=[]
+var _decor_area:=Rect2i()
 var _swim_cells:Dictionary={}
 var _swim_keys:Dictionary={}
 var _site_cells:Dictionary={}
@@ -53,6 +83,21 @@ func _index_sites()->void:
 	_crab_clock.clear()
 	_kelp_clock.clear()
 	_indexed_profile=world.collision_region
+	_build_dust()
+	_decor_grid.clear()
+	_decor_rects.clear()
+	_decor_area=Rect2i()
+	for raw in world.collision_region.decor_footprints:
+		var obstacle:Rect2=world.collision_region.decor_rect(raw)
+		var id:=_decor_rects.size()
+		_decor_rects.append(obstacle)
+		var first:=_key(obstacle.position)
+		var last:=_key(obstacle.end)
+		for cy in range(first.y,last.y+1):
+			for cx in range(first.x,last.x+1):
+				var key:=Vector2i(cx,cy)
+				if not _decor_grid.has(key):_decor_grid[key]=[]
+				_decor_grid[key].append(id)
 	for type in range(2):
 		var sites:PackedVector2Array=world.collision_region.crab_sites if type==0 else world.collision_region.kelp_sites
 		for i in range(sites.size()):
@@ -61,11 +106,20 @@ func _index_sites()->void:
 			_site_cells[key].append(i if type==0 else -i-1)
 func _select_view(dt:float)->void:
 	var box:=Rect2(camera,Vector2(State.VIEW)).grow(ACTOR_MARGIN)
-	_nearby_decor.clear()
-	for raw in world.collision_region.decor_footprints:
-		var obstacle: Rect2 = world.collision_region.decor_rect(raw)
-		if box.grow(95.0).intersects(obstacle):
-			_nearby_decor.append(obstacle)
+	# Cache the coarse spatial window; avoid rebuilding/scanning all 94
+	# decorative footprints on every tiny camera movement.
+	var area:=box.grow(120.0)
+	var first:=_key(area.position)
+	var last:=_key(area.end)
+	var cells:=Rect2i(first,last-first+Vector2i.ONE)
+	if cells!=_decor_area:
+		_decor_area=cells
+		_nearby_decor.clear()
+		var seen:Dictionary={}
+		for id in _query(_decor_grid,area):
+			if seen.has(id):continue
+			seen[id]=true
+			_nearby_decor.append(_decor_rects[id])
 	_active_ids.clear()
 	for id in _query(_swim_cells,box):
 		var p:Vector2=fish_states[id].p if id>=0 else jelly_states[-id-1].p
@@ -103,12 +157,16 @@ func present(t: float, cam: Vector2i) -> void:
 	else:
 		_ocean_active=false
 		perf_stats={}
+	if _dust!=null:
+		_dust.visible=_ocean_active and завислі_частинки>0.0
+		if _dust.visible:
+			_dust_material.set_shader_parameter("elapsed",time)
+			_dust_material.set_shader_parameter("strength",завислі_частинки)
 	queue_redraw()
 func _draw() -> void:
 	if world==null or not world.is_ocean_region(): return
 	var view:=Rect2(camera,Vector2(State.VIEW)).grow(24)
 	_draw_bubbles(view)
-	_draw_dust(view)
 	_draw_swimmers(view)
 	_draw_crabs(view)
 	_draw_garden(view)
@@ -130,54 +188,99 @@ func _draw_bubbles(view: Rect2) -> void:
 			draw_rect(Rect2(pixel, Vector2(2, 2)), Color(0.35, 0.61, 0.65, opacity), false, 1.0)
 			draw_rect(Rect2(pixel - Vector2(0, 1), Vector2.ONE), Color(0.72, 0.88, 0.85, opacity))
 
-func _draw_dust(view: Rect2) -> void:
-	for iy in range(floori(view.position.y/52),ceili(view.end.y/52)+1):
-		for ix in range(floori(view.position.x/54),ceili(view.end.x/54)+1):
+func _decor_clear_local(point:Vector2,half:Vector2)->bool:
+	return world.collision_region.decor_clear(point,half)
+
+## All motes of the region in one mesh. Membership is decided once for the whole
+## drift path, so nothing has to test rock or scenery while the game runs.
+func _build_dust() -> void:
+	var profile: Region=world.collision_region
+	var vertices:=PackedVector2Array()
+	var cells:=PackedVector2Array()
+	var order:=PackedInt32Array()
+	var extent:=Vector2(world.world_extent())
+	for iy in range(ceili(extent.y/DUST_CELL.y)):
+		# Between these columns the whole row of cells is clear of both walls.
+		var top:=float(iy)*DUST_CELL.y-7.0
+		var bottom:=top+DUST_CELL.y+14.0
+		var open:=Vector2(INF,-INF)
+		if top>=99.0 and bottom+7.0<profile.shallowest_floor():
+			open=profile.open_columns(top,bottom)+Vector2(7.5,-7.5)
+		for ix in range(ceili(extent.x/DUST_CELL.x)):
+			var cell:=Vector2(ix,iy)
 			var seed:=float(posmod(ix*137+iy*193,151))
-			var p:=Vector2(ix*54.0+fposmod(seed*1.7,35.0)+sin(time*.45+seed)*5.0,iy*52.0+fposmod(seed*2.9,31.0)+cos(time*.3+seed)*2.0).round()
-			if not view.has_point(p) or not world.collision_region.contains_water(p, 2.0):
-				continue
-			if not world.collision_region.decor_clear(p, Vector2(2, 2)):
-				continue
-			var a:=завислі_частинки*(.17+.10*sin(time*.55+seed))
-			draw_rect(Rect2(p,Vector2(2,1) if int(seed)%11==0 else Vector2.ONE),Color(.68,.84,.80,maxf(0.0,a)).lerp(Color(.45,.63,.79,maxf(0.0,a)*.75),smoothstep(800.0,3600.0,p.y)))
+			var rest:=cell*DUST_CELL+Vector2(fposmod(seed*1.7,35.0),fposmod(seed*2.9,31.0))
+			# Five pixels of drift plus the mote itself.
+			if ((rest.x<open.x or rest.x>open.y) and not profile.contains_water(rest,7.0)) or not profile.decor_clear(rest,Vector2(7,4)):continue
+			var first:=vertices.size()
+			var width:=2.0 if int(seed)%11==0 else 1.0
+			for corner:Vector2 in [Vector2.ZERO,Vector2(width,0),Vector2(width,1),Vector2(0,1)]:
+				vertices.append(rest+corner)
+				cells.append(cell)
+			order.append_array(PackedInt32Array([first,first+1,first+2,first,first+2,first+3]))
+	if _dust==null:
+		_dust=MeshInstance2D.new()
+		_dust.name="SuspendedDust"
+		_dust.show_behind_parent=true
+		_dust_material=ShaderMaterial.new()
+		_dust_material.shader=DUST_SHADER
+		_dust.material=_dust_material
+		add_child(_dust)
+	_dust_material.set_shader_parameter("world_height",extent.y)
+	var geometry:=ArrayMesh.new()
+	if not vertices.is_empty():
+		var arrays:=[]
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX]=vertices
+		arrays[Mesh.ARRAY_TEX_UV]=cells
+		arrays[Mesh.ARRAY_INDEX]=order
+		geometry.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	_dust.mesh=geometry
+
 func _seed_swimmers() -> void:
 	# Tuples group fish into independent shoals and rare solitary species.
 	var rnd:=RandomNumberGenerator.new()
 	rnd.seed=371873
+	_wander_rng.seed=629735
+	_shoal_members.clear()
+	var depth_scale:float=float(world.world_extent().y-92)/4358.0
 	for id in range(24):
 		var group:=id/5
 		var species:=0 if group<2 else (1 if group<4 else 2)
-		var base_y:=230.0+float(group)*136.0
+		var base_y:=92.0+(138.0+float(group)*136.0)*depth_scale
 		var y:=base_y+rnd.randf_range(-24.0,24.0)
 		var span:=world.ocean_water_span(y,17.0)
 		var center:=lerpf(span.x,span.y,.27+float(group%3)*.19)
 		var x:=clampf(center+float(id%5)*20.0+rnd.randf_range(-7.0,7.0),span.x+15.0,span.y-15.0)
 		var heading:=1.0 if group%2==0 else -1.0
 		var speed:=rnd.randf_range(12.0,25.0) if species==0 else rnd.randf_range(8.0,17.0)
-		fish_states.append({"id":id,"species":species,"group":group,"p":Vector2(x,y),"v":Vector2(heading*speed,0),"dir":heading,"speed":speed,"phase":rnd.randf_range(0,TAU),"base_y":base_y})
+		fish_states.append(Swimmer.new({"id":id,"species":species,"group":group,"p":Vector2(x,y),"v":Vector2(heading*speed,0),"dir":heading,"speed":speed,"phase":rnd.randf_range(0,TAU),"base_y":base_y}))
 	# Four small shoals explore the newly flooded galleries. The original
 	# upper-ocean identities and motions are retained; deep fish are dimmer
 	# independent species from the same hand-painted silhouette families.
 	var deep_bands:=[1175.0,1610.0,2285.0,3040.0]
 	for id in range(24,36):
 		var group:=5+(id-24)/3
-		var base_y:float=deep_bands[(id-24)/3]
+		var base_y:float=92.0+(float(deep_bands[(id-24)/3])-92.0)*depth_scale
 		var y:=base_y+rnd.randf_range(-22.0,22.0)
 		var span:=world.ocean_water_span(y,20.0)
 		var t:=.30 if group%2 else .70
 		var x:=clampf(lerpf(span.x,span.y,t)+float((id-24)%3)*21.0+rnd.randf_range(-9.0,9.0),span.x+28.0,span.y-28.0)
 		var heading:=1.0 if group%2 else -1.0
 		var speed:=rnd.randf_range(8.0,17.0)
-		fish_states.append({"id":id,"species":1 if group%2 else 2,"group":group,"p":Vector2(x,y),"v":Vector2(heading*speed,0),"dir":heading,"speed":speed,"phase":rnd.randf_range(0,TAU),"base_y":base_y})
+		fish_states.append(Swimmer.new({"id":id,"species":1 if group%2 else 2,"group":group,"p":Vector2(x,y),"v":Vector2(heading*speed,0),"dir":heading,"speed":speed,"phase":rnd.randf_range(0,TAU),"base_y":base_y}))
 	for id in range(15):
-		var base_y:float=350.0+float(id%4)*145.0 if id<9 else ([1135.0,1518.0,1750.0,2240.0,3015.0,3350.0][id-9])
+		var legacy_y:float=350.0+float(id%4)*145.0 if id<9 else ([1135.0,1518.0,1750.0,2240.0,3015.0,3350.0][id-9])
+		var base_y:float=92.0+(legacy_y-92.0)*depth_scale
 		var y:=base_y+rnd.randf_range(-38.0,38.0)
 		var span:=world.ocean_water_span(y,18.0)
 		var x:=lerpf(span.x,span.y,(float(id%5)+1.0)/6.0)
-		jelly_states.append({"id":id,"p":Vector2(x,y),"v":Vector2(rnd.randf_range(-4.0,4.0),0.0),"phase":rnd.randf_range(0,TAU),"base_y":base_y,"speed":rnd.randf_range(2.3,5.5),"dir":1.0 if id%2 else -1.0})
+		jelly_states.append(Swimmer.new({"id":id,"p":Vector2(x,y),"v":Vector2(rnd.randf_range(-4.0,4.0),0.0),"phase":rnd.randf_range(0,TAU),"base_y":base_y,"speed":rnd.randf_range(2.3,5.5),"dir":1.0 if id%2 else -1.0}))
 
 	for i in range(fish_states.size()):
+		var group:int=fish_states[i].group
+		if not _shoal_members.has(group):_shoal_members[group]=[]
+		_shoal_members[group].append(i)
 		fish_states[i].p = _swimmer_origin(fish_states[i].p, 18.0)
 		_move_index(i, fish_states[i].p)
 	for i in range(jelly_states.size()):
@@ -202,8 +305,8 @@ func advance_swimmers(dt:float) -> void:
 	_swimmer_time+=dt
 	for i in _active_ids:
 		if i<0:continue
-		var f:Dictionary=fish_states[i]
-		var local_time:=float(f.get("clock",0.0))+dt
+		var f:Swimmer=fish_states[i]
+		var local_time:=f.clock+dt
 		f.clock=local_time
 		var p:Vector2=f.p
 		var v:Vector2=f.v
@@ -218,12 +321,19 @@ func advance_swimmers(dt:float) -> void:
 		var right:=minf(span.y,scout.y)-35.0
 		if p.x<left:dir=1.0
 		elif p.x>right:dir=-1.0
+		# Independent, persistent decisions rather than identical wave loops:
+		# changing cruising speed, depth preference, and occasional turns.
+		if local_time>=f.decision_at:
+			f.decision_at=local_time+_wander_rng.randf_range(5.5,15.0)
+			f.goal_y=f.base_y+_wander_rng.randf_range(-43.0,43.0)
+			f.pace=_wander_rng.randf_range(.72,1.20)
+			if p.x>left+55.0 and p.x<right-55.0 and _wander_rng.randf()<.20:dir=-dir
 		var school_offset:=Vector2.ZERO
 		# Weak flock cohesion, separation, and alignment induce subtle
 		# asynchronous changes instead of rigid copies of the same path.
 		var nearby:=0
-		for j in _query(_swim_cells,Rect2(p-Vector2(105,105),Vector2(210,210))):
-			if j<0 or j==i or fish_states[j].group!=f.group:continue
+		for j:int in _shoal_members[f.group]:
+			if j==i:continue
 			var other:Vector2=fish_states[j].p
 			var distance:=p.distance_to(other)
 			if distance<105.0:
@@ -232,9 +342,9 @@ func advance_swimmers(dt:float) -> void:
 				elif distance>35.0:school_offset+=(other-p).normalized()*1.6
 		if nearby>0:school_offset/=float(nearby)
 		var wave:=sin(local_time*.39+seed)+sin(local_time*.71+seed*1.8)*.3
-		var preferred_y:float=f.base_y+sin(local_time*.095+seed)*29.0
+		var preferred_y:float=f.goal_y+sin(local_time*.095+seed)*8.0
 		var avoidance := _scenery_avoidance(p, v, 18.0)
-		var target:=Vector2(dir*speed*(.92+.19*sin(local_time*.53+seed)),clampf((preferred_y-p.y)*.18+wave*5.0,-12.0,12.0))+school_offset + avoidance
+		var target:=Vector2(dir*speed*f.pace*(.94+.10*sin(local_time*.53+seed)),clampf((preferred_y-p.y)*.18+wave*5.0,-12.0,12.0))+school_offset + avoidance
 		v=v.lerp(target,1.0-exp(-dt*1.35))
 		var next:=p+v*dt
 		var safe := _swimmer_step(p, next, 18.0)
@@ -247,13 +357,12 @@ func advance_swimmers(dt:float) -> void:
 		f.p=next
 		f.v=v
 		f.dir=dir
-		fish_states[i]=f
 		_move_index(i,next)
 	for id in _active_ids:
 		if id>=0:continue
 		var i:=-id-1
-		var j:Dictionary=jelly_states[i]
-		var local_time:=float(j.get("clock",0.0))+dt
+		var j:Swimmer=jelly_states[i]
+		var local_time:=j.clock+dt
 		j.clock=local_time
 		var p:Vector2=j.p
 		var v:Vector2=j.v
@@ -262,8 +371,13 @@ func advance_swimmers(dt:float) -> void:
 		var dir:float=j.dir
 		if p.x<span.x+33.0:dir=1.0
 		elif p.x>span.y-33.0:dir=-1.0
+		if local_time>=j.decision_at:
+			j.decision_at=local_time+_wander_rng.randf_range(8.0,22.0)
+			j.goal_y=j.base_y+_wander_rng.randf_range(-30.0,30.0)
+			j.pace=_wander_rng.randf_range(.7,1.2)
+			if p.x>span.x+70.0 and p.x<span.y-70.0 and _wander_rng.randf()<.20:dir=-dir
 		var impulse:=maxf(0.0,sin(local_time*1.33+seed))
-		var target:=Vector2(dir*float(j.speed)+sin(local_time*.23+seed)*1.8,clampf((float(j.base_y)-p.y)*.08+2.8-impulse*6.2,-6.0,6.0))
+		var target:=Vector2(dir*j.speed*j.pace+sin(local_time*.23+seed)*1.8,clampf((j.goal_y-p.y)*.08+2.8-impulse*6.2,-6.0,6.0))
 		target += _scenery_avoidance(p, v, 22.0) * 0.5
 		v=v.lerp(target,1.0-exp(-dt*.8))
 		var next:=p+v*dt
@@ -275,14 +389,16 @@ func advance_swimmers(dt:float) -> void:
 		j.p=next
 		j.v=v
 		j.dir=dir
-		jelly_states[i]=j
 		_move_index(id,next)
 
 func _scenery_avoidance(point: Vector2, velocity: Vector2, radius: float) -> Vector2:
 	var force := Vector2.ZERO
 	var lookahead := point + velocity * 1.5
+	var reach := radius + 10.0
 	for rect in _nearby_decor:
-		var obstacle := rect.grow(radius + 10.0)
+		if lookahead.y < rect.position.y - reach or lookahead.y > rect.end.y + reach:
+			continue
+		var obstacle := rect.grow(reach)
 		if not obstacle.has_point(lookahead):
 			continue
 		var center := obstacle.get_center()
@@ -295,7 +411,7 @@ func _scenery_avoidance(point: Vector2, velocity: Vector2, radius: float) -> Vec
 func _swimmer_step(previous: Vector2, candidate: Vector2, radius: float) -> Vector2:
 	var bounded: Vector2 = world.constrain_salvage(candidate, radius)
 	var footprint := Vector2(radius, radius)
-	if world.collision_region.decor_clear(bounded, footprint):
+	if _decor_clear_local(bounded, footprint):
 		return bounded
 	# Stop at the last valid position while anticipation steers around scenery.
 	return previous
@@ -303,114 +419,29 @@ func _swimmer_step(previous: Vector2, candidate: Vector2, radius: float) -> Vect
 func _draw_swimmers(view: Rect2) -> void:
 	for id in _active_ids:
 		if id>=0:
-			var f:Dictionary=fish_states[id]
+			var f:Swimmer=fish_states[id]
 			var p:Vector2=f.p
 			if not view.has_point(p):continue
 			var v:Vector2=f.v
 			var facing:=1.0 if v.x>=0.0 else -1.0
-			_fish(p.round(),facing,float(f.phase),int(f.species),v.length(),float(f.get("clock",0.0)))
+			_fish(p.round(),facing,f.phase,f.species,v.length(),f.clock)
 		else:
-			var j:Dictionary=jelly_states[-id-1]
+			var j:Swimmer=jelly_states[-id-1]
 			var p:Vector2=j.p
-			if view.has_point(p):_jelly(p.round(),int(j.id),float(j.get("clock",0.0)))
+			if view.has_point(p):_jelly(p.round(),j.id,j.clock)
 
-func _fish_row(p:Vector2,dir:float,from_x:int,to_x:int,y:int,ink:Color) -> void:
-	var x:=p.x+minf(float(from_x)*dir,float(to_x)*dir)
-	draw_rect(Rect2(Vector2(roundf(x),roundf(p.y+float(y))),Vector2(absf(float(to_x-from_x))+1.0,1.0)),ink)
+func _fauna_frame(p:Vector2, frame:int, anchor:Vector2)->void:
+	var src:=Rect2(Vector2((frame%FAUNA_COLS)*FAUNA_CELL,(frame/FAUNA_COLS)*FAUNA_CELL),Vector2(FAUNA_CELL,FAUNA_CELL))
+	draw_texture_rect_region(FAUNA_ATLAS,Rect2(p-anchor,Vector2(FAUNA_CELL,FAUNA_CELL)),src,Color(1,1,1,морські_істоти))
 
-func _fish(p:Vector2,dir:float,seed:float,species:int=0,speed:float=10.0, local_time:float=0.0) -> void:
-	var alpha:float=морські_істоти*.83
-	var flex:=roundi(sin(local_time*(3.8+speed*.14)+seed))
-	var shade:=Color(.19,.38,.46,alpha)
-	var body:=Color(.37,.62,.63,alpha)
-	var gleam:=Color(.65,.81,.76,alpha)
-	var belly:=Color(.49,.68,.68,alpha*.83)
-	var rows:Array[Vector3i]=[]
-	var head:=5
-	var tail:=5
-	if species==0:
-		# Familiar silvery shoal: rounded head, broad curved upper flank.
-		rows=[Vector3i(-2,2,-3),Vector3i(-4,4,-2),Vector3i(-5,5,-1),Vector3i(-5,5,0),Vector3i(-4,4,1),Vector3i(-2,3,2)]
-	elif species==1:
-		# Slender lanternfish, asymmetrical rounded nose and glowing flank.
-		shade=Color(.16,.30,.41,alpha)
-		body=Color(.27,.48,.58,alpha)
-		gleam=Color(.50,.71,.74,alpha)
-		belly=Color(.35,.61,.66,alpha*.85)
-		head=6;tail=6
-		rows=[Vector3i(-2,3,-2),Vector3i(-5,5,-1),Vector3i(-6,6,0),Vector3i(-5,5,1),Vector3i(-2,4,2)]
-	else:
-		# Gold-green deep perch: high curved back, small fin and rounded belly.
-		shade=Color(.27,.40,.42,alpha)
-		body=Color(.49,.61,.58,alpha)
-		gleam=Color(.73,.73,.55,alpha)
-		belly=Color(.60,.65,.51,alpha*.80)
-		head=5;tail=5
-		rows=[Vector3i(-2,2,-4),Vector3i(-4,3,-3),Vector3i(-5,4,-2),Vector3i(-5,5,-1),Vector3i(-5,5,0),Vector3i(-4,4,1),Vector3i(-3,3,2),Vector3i(-1,2,3)]
-	# Each row is a real contiguous pixel cluster, layered shade/body/gleam.
-	for row in rows:_fish_row(p,dir,row.x,row.y,row.z,shade)
-	var mid_left:=-tail+1
-	var mid_right:=head-1
-	_fish_row(p,dir,mid_left,mid_right,0,body)
-	_fish_row(p,dir,mid_left+1,mid_right,-1,body)
-	_fish_row(p,dir,-2,head-2,-2,gleam)
-	_fish_row(p,dir,mid_left+1,mid_right-1,1,belly)
-	# A forked rounded tail, two lobes and a dark notch. Its pulse is
-	# independent and does not change either position or facing.
-	_fish_row(p,dir,-tail-2,-tail,0,shade)
-	_fish_row(p,dir,-tail-4,-tail-2,-2+flex,body)
-	_fish_row(p,dir,-tail-3,-tail-1,-1+flex,body)
-	_fish_row(p,dir,-tail-3,-tail-1,1+flex,body)
-	_fish_row(p,dir,-tail-4,-tail-2,2+flex,body)
-	_fish_row(p,dir,-tail-3,-tail-2,-2+flex,gleam)
-	# Dark pupil plus tiny reflective pixel, kept toward actual velocity.
-	_fish_row(p,dir,head-1,head-1,-1,Color(.10,.21,.28,alpha))
-	_fish_row(p,dir,head-2,head-2,-2,gleam)
-	if species==1:
-		for k in [-4,-2,0,2,4]:_fish_row(p,dir,k,k,1,Color(.48,.89,.84,alpha*.8))
-	elif species==2:
-		_fish_row(p,dir,-2,0,-4,gleam)
-		_fish_row(p,dir,-1,1,-5,shade)
-		for k in [-3,0,3]:_fish_row(p,dir,k,k,1,gleam)
+func _fish(p:Vector2,dir:float,seed:float,species:int=0,speed:float=10.0,local_time:float=0.0)->void:
+	var flex:=roundi(sin(local_time*(3.8+speed*.14)+seed))+1
+	_fauna_frame(p,species*6+flex*2+(0 if dir>0 else 1),Vector2(18,18))
 
-func _jelly(p: Vector2,i: int,local_time:float=0.0) -> void:
-	# Bell is a rounded pixel cluster, with darker translucent rim and
-	# independently trailing tapered tentacles. Integer positions preserve
-	# art resolution while movement and breathing use a continuous phase.
-	var breath:=sin(local_time*(1.55+float(i%3)*.17)+float(i)*1.31)
-	var scale:=1.0+breath*.12
-	var alpha:float=морські_істоти*.73
-	var shade:=Color(.25,.52,.62,alpha*.68)
-	var body:=Color(.45,.74,.76,alpha*.72)
-	var bright:=Color(.74,.87,.83,alpha*.88)
-	var gleam:=Color(.87,.93,.84,alpha*.7)
-	var underside:=Color(.30,.59,.68,alpha*.83)
-	var bell_y:=roundf(breath)
-	for row in range(7):
-		var widths:=[3,7,9,11,13,13,9]
-		var w:=roundi(widths[row]*scale)
-		if w%2==0:w+=1
-		var top:=p+Vector2(-floori(w*.5),row-5-bell_y)
-		draw_rect(Rect2(top,Vector2(w,1)),shade)
-		if w>=5:
-			draw_rect(Rect2(top+Vector2(1,0),Vector2(w-2,1)),body if row<5 else underside)
-		if row in [1,2,3]:
-			draw_rect(Rect2(top+Vector2(1,0),Vector2(2,1)),bright)
-			if row==2:draw_rect(Rect2(top+Vector2(3,0),Vector2(2,1)),gleam)
-		if row in [4,5]:
-			for xx in range(2,w-1,3):
-				draw_rect(Rect2(top+Vector2(xx,0),Vector2.ONE),bright if (xx+i)%2==0 else underside)
-	var bottom:=p+Vector2(0,1-bell_y)
-	for j in range(6):
-		var length:=10.0+float((j*5+i)%7)
-		var points:=PackedVector2Array()
-		for k in range(7):
-			var u:=float(k)/6.0
-			var dx:=sin(local_time*1.22-u*3.1+j*.83+float(i)*.9)*u*4.0+breath*u*1.6
-			points.append((bottom+Vector2((j-2.5)*1.5+dx,u*length)).round())
-		draw_polyline(points,body if j%2 else underside,1.0,false)
-		draw_rect(Rect2(points[2],Vector2.ONE),bright)
-		draw_rect(Rect2(points[-1],Vector2.ONE),Color(gleam,alpha*.25))
+func _jelly(p:Vector2,i:int,local_time:float=0.0)->void:
+	var pulse:=fposmod(local_time*(1.55+float(i%3)*.17)/TAU,1.0)
+	var frame:=mini(JELLY_FRAMES-1,floori(pulse*JELLY_FRAMES))
+	_fauna_frame(p,18+i*JELLY_FRAMES+frame,Vector2(18,10))
 
 func _draw_crabs(view: Rect2) -> void:
 	# Distant crabs on the actual authored background ledges, not a fake

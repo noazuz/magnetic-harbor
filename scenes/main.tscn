@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/audio.tscn" id="snd"]
 [ext_resource type="PackedScene" path="res://scenes/ui/voyage_transition.tscn" id="voyage_transition"]
 [ext_resource type="PackedScene" path="res://scenes/ui/world_map.tscn" id="world_map"]
+[ext_resource type="PackedScene" path="res://scenes/ui/talent_tree.tscn" id="talents"]
 
 [node name="MagneticHarbor" type="Node2D" unique_id=1705408065]
 script = ExtResource("game")
@@ -40,6 +41,10 @@ layout_mode = 3
 anchors_preset = 0
 
 [node name="SaveSlots" parent="Interface" unique_id=291788547 instance=ExtResource("saves")]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="TalentTree" parent="Interface" instance=ExtResource("talents")]
 layout_mode = 3
 anchors_preset = 0
 

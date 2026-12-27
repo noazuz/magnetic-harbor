@@ -11,6 +11,8 @@ var starter_row_positions: Array[Vector2] = []
 var category_scroll: ScrollContainer
 var category_rule: ColorRect
 var selected_category := 0
+const HEADER_TO_ROW_GAP := 4.0
+const HIDDEN_TAB_ROW_SHIFT := 24.0
 var total_label: Label
 var sell_all_button: Button
 
@@ -49,6 +51,9 @@ func _bind_rows() -> void:
 	sell_all_button = panel.get_node("SellAll")
 	extra_focus_buttons.append(sell_all_button)
 	sell_all_button.pressed.connect(_sell_all.bind(sell_all_button))
+	# Cargo width includes the native scrollbar. Re-align the headings when
+	# the VBox settles, instead of leaving the starter columns above cargo.
+	rows[6].resized.connect(_layout_column_headers,CONNECT_DEFERRED)
 	_show_category()
 
 func set_open(value:bool,audible:bool=true) -> void:
@@ -101,7 +106,7 @@ func _show_category(reset_scroll:bool=true) -> void:
 	for i in range(rows.size()):
 		rows[i].visible=(i<SCRAP_RANGE.y and selected_category==0) or (i>=CARGO_RANGE.x and selected_category==1)
 		if i<SCRAP_RANGE.y:
-			var position:=starter_row_positions[i]+(Vector2.ZERO if show_tabs else Vector2(0,-28))
+			var position:=starter_row_positions[i]+(Vector2.ZERO if show_tabs else Vector2(0,-HIDDEN_TAB_ROW_SHIFT))
 			if rows[i].position!=position:rows[i].position=position
 	for i in range(category_buttons.size()):
 		var button:=category_buttons[i]
@@ -112,6 +117,21 @@ func _show_category(reset_scroll:bool=true) -> void:
 	category_rule.visible=show_tabs
 	category_rule.position.x=category_buttons[selected_category].position.x+4.0
 	category_rule.size.x=category_buttons[selected_category].size.x-8.0
+
+	_layout_column_headers()
+
+func _layout_column_headers() -> void:
+	if rows.size()<CARGO_RANGE.y:return
+	var row:Control=rows[0] if selected_category==0 else rows[CARGO_RANGE.x]
+	var x:float=row.position.x if selected_category==0 else category_scroll.position.x+row.position.x
+	var y:float=row.position.y if selected_category==0 else category_scroll.position.y
+	for pair in [["ItemHeader","ItemName"],["MiddleHeader","Quantity"],["ActionHeader","Action"]]:
+		var header:Label=panel.get_node(pair[0])
+		var column:Control=row.get_node(pair[1])
+		# Labels use the same real column rectangles as their rows, including
+		# hidden-category offset and the cargo scrollbar's reduced width.
+		header.position=Vector2(x+column.position.x,y-14.0-HEADER_TO_ROW_GAP)
+		header.size=Vector2(column.size.x,14.0)
 
 func _request_category(category:int,origin:Button=null) -> void:
 	if not is_open or category==selected_category or category<0 or category>=category_buttons.size() or not _show_region_tabs():return
@@ -126,7 +146,8 @@ func _request_category(category:int,origin:Button=null) -> void:
 func refresh() -> void:
 	# A newly loaded slot can change progression with the panel still closed.
 	_show_category(false)
-	if not _refresh_shell():
+	# set_open() refreshes the rows; nobody sees them while closed.
+	if not _refresh_shell() or not is_open:
 		return
 	var total: int = 0
 	var prices = game.sale_prices()
@@ -153,8 +174,7 @@ func _sell(kind: int, origin: Button=null) -> void:
 	if not is_open or game.mode!=game.SURFACE_AIM or not active_ids().has(kind) or row_buttons[kind].disabled or not game.can_sell_item(kind):
 		return
 	if not ButtonFeedback.begin_activation(origin): return
-	if origin!=null: _cue("shop_click")
-	var sold: bool=game.sell_item(kind,origin==null,origin==null)
+	var sold: bool=game.sell_item(kind,origin==null)
 	if not await ButtonFeedback.finish_activation(origin): return
 	if sold:
 		_stamp_visual(row_buttons[kind])
@@ -168,8 +188,7 @@ func _sell_all(origin: Button=null) -> void:
 	if not is_open or game.mode!=game.SURFACE_AIM or sell_all_button.disabled or not game.can_sell_category(ids):
 		return
 	if not ButtonFeedback.begin_activation(origin): return
-	if origin!=null: _cue("shop_click")
-	var sold: bool=game.sell_category_items(ids,origin==null,origin==null)
+	var sold: bool=game.sell_category_items(ids,origin==null)
 	if not await ButtonFeedback.finish_activation(origin): return
 	if sold:
 		_stamp_visual(sell_all_button)

@@ -1,0 +1,65 @@
+extends Control
+## Static chart routes are redrawn only when the model or selection changes.
+var _catalog: Array[Dictionary] = []
+var _centers: Dictionary = {}
+var _states: Dictionary = {}
+var _selection := ""
+var _accents: Dictionary = {"magnet":Color("#daa16f"),"explorer":Color("#78bab2"),"merchant":Color("#dec480"),"defense":Color("#94aee0")}
+
+func present(catalog: Array[Dictionary], centers: Dictionary, states: Dictionary, selected: String) -> void:
+	_catalog = catalog
+	_centers = centers
+	_states = states
+	_selection = selected
+	queue_redraw()
+
+# Direct prerequisite links end outside a generous square clearance around
+# each actual 34px medallion. Diagonals create open breathing room rather than
+# old horizontal dotted rails directly beneath the frames.
+const MEDALLION_HALF := 17.0
+const ROUTE_CLEARANCE := 5.0
+
+func route_points(a:Vector2,b:Vector2)->PackedVector2Array:
+	var delta:=b-a
+	if delta.length_squared()<0.01:return PackedVector2Array()
+	var direction:=delta.normalized()
+	var edge_distance:=(MEDALLION_HALF+ROUTE_CLEARANCE)/maxf(absf(direction.x),absf(direction.y))
+	if delta.length()<=2.0*edge_distance:return PackedVector2Array()
+	return PackedVector2Array([a+direction*edge_distance,b-direction*edge_distance])
+
+func _route(a:Vector2,b:Vector2,accent:Color,active:bool,chosen:bool) -> void:
+	var points:=route_points(a,b)
+	if points.size()<2:return
+	var edge:=Color("#a88e6c")
+	if active:edge=accent.darkened(.46)
+	if chosen and active:edge=accent.darkened(.28)
+	if active:
+		draw_polyline(points,Color("#6a4d36"),1.8,false)
+		draw_polyline(points,edge,1.25 if chosen else 1.0,false)
+	else:
+		for i in range(points.size()-1):
+			_dashes(points[i],points[i+1],edge,1.35 if chosen else 0.95)
+
+func _dashes(a:Vector2,b:Vector2,color:Color,width:float) -> void:
+	var delta:=b-a
+	var distance:=delta.length()
+	if distance<.1:return
+	var direction:=delta/distance
+	var step:=0.0
+	while step<distance:
+		draw_line(a+direction*step,a+direction*minf(distance,step+3.0),color,width,false)
+		step+=5.0
+
+func _draw() -> void:
+	for item:Dictionary in _catalog:
+		var id:String=item.id
+		if not _centers.has(id):continue
+		var branch:String=item.branch
+		var accent:Color=_accents.get(branch,Color("#d9ac70"))
+		var prereq:Dictionary=item.get("prerequisites",{})
+		for raw_id in prereq.keys():
+			var previous:String=str(raw_id)
+			if not _centers.has(previous):continue
+			var former:Dictionary=_states.get(previous,{})
+			var active:=not item.has("mystery") and int(former.get("rank",0))>=int(prereq[raw_id])
+			_route(_centers[previous],_centers[id],accent,active,id==_selection or previous==_selection)

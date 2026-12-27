@@ -9,7 +9,12 @@ const SPAWN: String = "spawn"
 const VALUE: String = "value"
 const CAPACITY: String = "capacity"
 const REEL: String = "reel"
-const IDS: Array[String] = [LINE, TIME, SPEED, VALUE, SPAWN, CAPACITY, REEL]
+const BALLAST: String = "ballast"
+const PRESSURE: String = "pressure"
+const FLUX: String = "flux"
+const BASE_IDS: Array[String] = [LINE, TIME, SPEED, VALUE, SPAWN, CAPACITY, REEL]
+const DEEP_IDS: Array[String] = [BALLAST, PRESSURE, FLUX]
+const IDS: Array[String] = [LINE, TIME, SPEED, VALUE, SPAWN, CAPACITY, REEL, BALLAST, PRESSURE, FLUX]
 const MAX_VALUE_MULTIPLIER: int = 1000000
 ## JSON stores numbers as doubles: preserve exact integers in every save.
 const MAX_STORED_LEVEL: int = 9007199254740991
@@ -26,6 +31,19 @@ const MIN_LINE_LENGTH: float = 30.0
 
 func meters(world_distance: float) -> float:
 	return world_distance * метрів_на_піксель
+
+## Player-facing distance formatter. Internal world coordinates remain
+## unchanged. Talents must use this rather than printing raw world units.
+func distance_text(world_distance: float) -> String:
+	var value:=meters(world_distance)
+	var precision:=3
+	# A small non-zero effect must never display as zero after conversion.
+	while value!=0.0 and round(absf(value)*pow(10.0,precision))==0.0 and precision<12:
+		precision+=1
+	var display:=String.num(value,precision)
+	if display.contains("."):
+		display=display.rstrip("0").rstrip(".")
+	return "%s m" % display
 
 func world_units(distance_m: float) -> float:
 	return distance_m / maxf(метрів_на_піксель, 0.005)
@@ -298,6 +316,73 @@ func world_units(distance_m: float) -> float:
 		capacity_price_growth = value
 		emit_changed()
 
+@export_group("Глибоководне спорядження")
+## Додаткові рівні відкриваються лише після прибуття у Wreckwater.
+## Довжина і швидкості в пікселях світу, час у секундах.
+@export var додаткова_волосінь: PackedFloat32Array = PackedFloat32Array([245.0,235.0,290.0,670.0])
+@export var ціна_глибокої_волосіні: PackedInt32Array = PackedInt32Array([95,155,245,390])
+@export var додатковий_час: PackedFloat32Array = PackedFloat32Array([5.0,6.0,7.0,8.0])
+@export var ціна_глибокого_часу: PackedInt32Array = PackedInt32Array([90,140,205,295])
+@export var додаткове_витягування: PackedFloat32Array = PackedFloat32Array([0.18,0.20,0.22,0.25])
+@export var ціна_глибокого_витягування: PackedInt32Array = PackedInt32Array([105,160,235,340])
+@export var додаткове_керування: PackedFloat32Array = PackedFloat32Array([16.0,20.0])
+@export var ціна_глибокого_керування: PackedInt32Array = PackedInt32Array([75,120])
+@export var додаткова_місткість: PackedFloat32Array = PackedFloat32Array([1.0,1.0])
+@export var ціна_глибокої_місткості: PackedInt32Array = PackedInt32Array([170,250])
+## Баласт додає частку лише існуючій швидкості занурення при натисканні S.
+@export var баласт_приріст: PackedFloat32Array = PackedFloat32Array([0.35,0.35,0.35])
+@export var ціни_баласту: PackedInt32Array = PackedInt32Array([80,140,215])
+## Ущільнення зменшує витрату часу лише нижче порогу глибини.
+@export var ущільнення_приріст: PackedFloat32Array = PackedFloat32Array([0.10,0.10,0.10])
+@export var ціни_ущільнення: PackedInt32Array = PackedInt32Array([120,190,280])
+## Котушка підсилює радіус підбирання на глибині.
+@export var котушка_приріст: PackedFloat32Array = PackedFloat32Array([4.0,4.0,4.0])
+@export var ціни_котушки: PackedInt32Array = PackedInt32Array([95,155,235])
+@export_range(100.0,1500.0,5.0,"suffix:пкс") var поріг_глибоководного_ефекту: float = 500.0
+var deep_effect_depth:float:
+	get: return поріг_глибоководного_ефекту
+
+func deep_steps(id:String)->PackedFloat32Array:
+	match id:
+		LINE:return додаткова_волосінь
+		TIME:return додатковий_час
+		REEL:return додаткове_витягування
+		SPEED:return додаткове_керування
+		CAPACITY:return додаткова_місткість
+		BALLAST:return баласт_приріст
+		PRESSURE:return ущільнення_приріст
+		FLUX:return котушка_приріст
+	return PackedFloat32Array()
+
+func deep_prices(id:String)->PackedInt32Array:
+	match id:
+		LINE:return ціна_глибокої_волосіні
+		TIME:return ціна_глибокого_часу
+		REEL:return ціна_глибокого_витягування
+		SPEED:return ціна_глибокого_керування
+		CAPACITY:return ціна_глибокої_місткості
+		BALLAST:return ціни_баласту
+		PRESSURE:return ціни_ущільнення
+		FLUX:return ціни_котушки
+	return PackedInt32Array()
+
+func _deep_sum(id:String,count:int)->float:
+	var steps:=deep_steps(id)
+	var total:=0.0
+	for i in range(mini(maxi(count,0),steps.size())):total+=steps[i]
+	return total
+
+func _valid_deep_parameters()->bool:
+	if not is_finite(deep_effect_depth) or deep_effect_depth<0.0:return false
+	for id in IDS:
+		var steps:=deep_steps(id)
+		var prices:=deep_prices(id)
+		if steps.size()!=prices.size() or steps.size()>32:return false
+		for i in range(steps.size()):
+			if not is_finite(steps[i]) or steps[i]<=0.0 or steps[i]>MAX_EFFECTIVE_VALUE or prices[i]<=0:return false
+	# Never turn a purchasable pressure seal into infinite air or a nonfinite rate.
+	return _deep_sum(PRESSURE,32)<=0.8 and _deep_sum(BALLAST,32)<=5.0 and _deep_sum(FLUX,32)<=100.0
+
 ## Editor ranges are hints, not a security boundary: .tres can be edited manually.
 ## The game calls this before use and falls back to the script defaults on failure.
 func valid() -> bool:
@@ -311,6 +396,7 @@ func valid() -> bool:
 		and _valid_spawn_group()
 		and _valid_value_group()
 		and _valid_group(capacity_base, capacity_increment, capacity_cap, capacity_first_price, capacity_price_growth)
+		and _valid_deep_parameters()
 	)
 
 func _valid_group(start: float, increment: float, max_level: int, first_price: int, growth: float) -> bool:
@@ -340,7 +426,8 @@ func _valid_price_curve(max_level: int, first_price: int, growth: float) -> bool
 	## A large editable cap is legal even if a later price cannot be represented.
 	return true
 
-func cap(id: String) -> int:
+## The first-stage cap remains the public default (including the treasure gate).
+func base_cap(id: String) -> int:
 	match id:
 		LINE: return clampi(line_cap, 0, MAX_STORED_LEVEL)
 		TIME: return clampi(time_cap, 0, MAX_STORED_LEVEL)
@@ -351,10 +438,16 @@ func cap(id: String) -> int:
 		SPAWN: return clampi(spawn_cap, 0, MAX_STORED_LEVEL)
 	return 0
 
+func cap(id:String,deepwater:bool=false)->int:
+	var base:=base_cap(id)
+	return mini(MAX_STORED_LEVEL,base+deep_steps(id).size()) if deepwater else base
+
 ## A lower purchase ceiling must not erase previously earned effects.
 ## Saved historical levels are trusted within the ledger's numerical safety bounds.
-func effective(id: String, level: int) -> float:
+func effective(id: String, level: int, deepwater:bool=false) -> float:
 	var owned_level := clampi(level, 0, MAX_STORED_LEVEL)
+	if id in DEEP_IDS:
+		return _deep_sum(id,owned_level) if deepwater else 0.0
 	if id == VALUE:
 		# Each owned level multiplies the original unit price; the historical
 		# single purchased level still gives the exact same effect.
@@ -388,15 +481,27 @@ func effective(id: String, level: int) -> float:
 	if not is_finite(start) or not is_finite(increment):
 		return 0.0
 	var value := maxf(0.0, start) + owned_level * maxf(0.0, increment)
+	var normal_cap:=base_cap(id)
+	var steps:=deep_steps(id)
+	if deepwater and not steps.is_empty() and owned_level>normal_cap:
+		# Only the post-harbor portion changes; earlier purchased levels and
+		# historical edited levels beyond the configured curve retain value.
+		var extra:=owned_level-normal_cap
+		value=maxf(0.0,start)+normal_cap*maxf(0.0,increment)+_deep_sum(id,extra)
+		value+=maxi(0,extra-steps.size())*maxf(0.0,increment)
 	return minf(value, MAX_EFFECTIVE_VALUE) if value >= 0.0 else 0.0
 
-func price(id: String, level: int) -> int:
-	if not id in IDS or level < 0 or level >= cap(id):
+func price(id: String, level: int, deepwater:bool=false) -> int:
+	if not id in IDS or level < 0 or level >= cap(id,deepwater):
 		return 0
 	# A zero quote is an unbuyable numerical limit, never a free upgrade.
 	# Do not debit the wallet after effect saturation.
-	if effective(id, level + 1) <= effective(id, level):
+	if effective(id, level + 1,deepwater) <= effective(id, level,deepwater):
 		return 0
+	if deepwater and level>=base_cap(id):
+		var extra:=level-base_cap(id)
+		var quotes:=deep_prices(id)
+		return int(quotes[extra]) if extra<quotes.size() and quotes[extra]>0 else 0
 	if id == VALUE:
 		# Never charge for a partly saturated multiplier. Every purchasable
 		# level must retain its full configured multiplication.

@@ -1,0 +1,237 @@
+extends RefCounted
+## One predator body: motion state plus a flexible spine. The head leads, every
+## following joint inherits its yaw and pitch late, so turns and lunges flow
+## down to the tail. Texture coordinates match tools/predator_fish_art.py.
+enum Kind {PIKE, SNAPPER, ANGLER}
+enum {PATROL, STALK, WINDUP, LUNGE, HOLD, RECOVER, RETREAT, STUNNED}
+const CELL := Vector2(96,48)
+const ATLAS_SIZE := Vector2(288,144)
+const SPINE_Y := 24.0
+const JOINTS := 14
+const VIEW_YAW := .24
+const SPECIES := [
+	{"nose":88.0,"mid":50.0,"tail":2.0,"hinge":Vector2(71,26),"mouth":Vector2(85,25),"eye":Vector2(70,22),"pec":Vector2(48,25),"gape":.42,"radius":13.0,"girth":9.0,
+		"cruise":34.0,"chase":118.0,"lunge":345.0,"sight":215.0,"standoff":92.0,"stalk":1.5,"hold":1.7,"tug":175.0,"bite":.10,"gnaw":.075,"beat":7.5},
+	{"nose":75.0,"mid":48.0,"tail":12.0,"hinge":Vector2(63,28),"mouth":Vector2(73,25),"eye":Vector2(63,21),"pec":Vector2(52,27),"gape":.55,"radius":15.0,"girth":12.0,
+		"cruise":27.0,"chase":98.0,"lunge":265.0,"sight":180.0,"standoff":72.0,"stalk":1.9,"hold":2.2,"tug":130.0,"bite":.07,"gnaw":.065,"beat":8.5},
+	{"nose":77.0,"mid":47.0,"tail":8.0,"hinge":Vector2(56,32),"mouth":Vector2(74,24),"eye":Vector2(62,18),"pec":Vector2(47,29),"gape":.62,"radius":17.0,"girth":14.0,
+		"cruise":13.0,"chase":58.0,"lunge":300.0,"sight":165.0,"standoff":66.0,"stalk":2.4,"hold":2.8,"tug":230.0,"bite":.13,"gnaw":.075,"beat":5.0},
+]
+var kind: int = Kind.PIKE
+var data: Dictionary
+var pack := -1
+var seed_phase := 0.0
+var home := Vector2.ZERO
+var waypoint := Vector2.ZERO
+var pos := Vector2.ZERO
+var vel := Vector2.ZERO
+var state: int = PATROL
+var clock := 0.0
+var age := 0.0
+var cooldown := 0.0
+var interest := 0.0
+## Each failed attack teaches caution: longer stalking from a wider circle.
+var wariness := 0.0
+var side := 1.0
+var aim := Vector2.ZERO
+var look := Vector2.RIGHT
+var hold_left := 0.0
+var shake := 0.0
+var last_axis := 0.0
+var grip: Dictionary = {}
+## Cached perception; rock and line queries are refreshed a few times a second.
+var spot := -1.0
+var sees := false
+var sense_left := 0.0
+var lean := Vector2.ZERO
+var lean_left := 0.0
+## A circle of proven open water: no rock query is needed inside it.
+var room_at := Vector2.ZERO
+var room := 0.0
+var room_retry := 0.0
+## One solid knock per pass of the magnet, never one per frame.
+var knock_left := 0.0
+var jaw := 0.0
+var jaw_goal := 0.0
+var glint := 0.0
+var yaw := 0.0
+var yaw_rate := 0.0
+var pitch := 0.0
+var spin := 0.0
+var swim := 0.0
+var effort := .4
+var joint_yaw := PackedFloat32Array()
+var joint_pitch := PackedFloat32Array()
+var spine := PackedVector2Array()
+var normals := PackedVector2Array()
+var shades := PackedFloat32Array()
+
+func setup(which:int,at:Vector2,facing:float,phase:float) -> void:
+	kind=which
+	data=SPECIES[which]
+	home=at
+	waypoint=at
+	pos=at
+	seed_phase=phase
+	swim=phase
+	yaw=0.0 if facing>0.0 else PI
+	look=Vector2(facing,0)
+	joint_yaw.resize(JOINTS)
+	joint_pitch.resize(JOINTS)
+	spine.resize(JOINTS+1)
+	normals.resize(JOINTS+1)
+	shades.resize(JOINTS+1)
+	joint_yaw.fill(yaw)
+	joint_pitch.fill(0.0)
+	rebuild()
+
+func enter(next:int) -> void:
+	state=next
+	clock=0.0
+
+func forward() -> Vector2:
+	return Vector2(cos(yaw)*cos(pitch),sin(pitch))
+
+## Smooth turn, posture, tail beat and jaw. Frame-rate independent.
+func animate(dt:float) -> void:
+	if state!=STUNNED:
+		if look.x>3.0: spin=0.0
+		elif look.x<-3.0: spin=PI
+	var agility:=19.0 if state in [WINDUP,LUNGE,RETREAT] else 11.0
+	yaw_rate+=((spin-yaw)*agility*agility-yaw_rate*agility*2.0)*dt
+	yaw+=yaw_rate*dt
+	var steep:=1.15 if state in [WINDUP,LUNGE,HOLD] else .62
+	var wanted:=clampf(atan2(look.y,maxf(absf(look.x),12.0)),-steep,steep)
+	if state==STUNNED: wanted=sin(clock*9.0)*.55*exp(-clock*1.4)
+	pitch=lerpf(pitch,wanted,1.0-exp(-dt*(13.0 if state in [WINDUP,LUNGE] else 6.0)))
+	var speed:=vel.length()
+	var drive:=clampf(speed/float(data.chase),.16,1.35)
+	if state==HOLD: drive=1.45
+	elif state==WINDUP: drive=.28
+	elif state==STUNNED: drive=.08
+	effort=lerpf(effort,drive,1.0-exp(-dt*7.0))
+	swim+=dt*float(data.beat)*(.45+effort*1.55)
+	jaw=lerpf(jaw,jaw_goal,1.0-exp(-dt*(30.0 if jaw_goal<jaw else 13.0)))
+	glint=maxf(0.0,glint-dt*2.2)
+	var follow:=1.0-exp(-dt*(46.0+speed*.32))
+	joint_yaw[0]=yaw
+	joint_pitch[0]=pitch
+	for i in range(1,JOINTS):
+		joint_yaw[i]=lerpf(joint_yaw[i],joint_yaw[i-1],follow)
+		joint_pitch[i]=lerpf(joint_pitch[i],joint_pitch[i-1],follow)
+	rebuild()
+
+func rebuild() -> void:
+	var nose:float=data.nose
+	var step:=(nose-float(data.tail))/JOINTS
+	var head:float=(nose-data.hinge.x)/step
+	var point:=Vector2.ZERO
+	var middle:=Vector2.ZERO
+	var mid_joint:=(nose-float(data.mid))/step
+	for i in range(JOINTS+1):
+		var j:=mini(i,JOINTS-1)
+		# The skull stays rigid; the wave grows quadratically toward the tail.
+		var limber:=clampf((float(i)-head)/(float(JOINTS)-head),0.0,1.0)
+		var wave:=sin(swim-limber*3.5)
+		var sway:=wave*limber*(.35+limber*.65)*(.34+effort*.52)
+		var facing:float=joint_yaw[j]+VIEW_YAW*cos(joint_yaw[j])+sway-sin(swim)*.07*effort
+		var rise:float=joint_pitch[j]+cos(swim-limber*3.5)*limber*.13*effort
+		var along:=Vector2(cos(facing)*cos(rise),sin(rise))
+		var up:=Vector2(sin(rise)*cos(facing),-cos(rise)).normalized()
+		normals[i]=up
+		shades[i]=1.0-.20*absf(sin(facing))+.13*sin(facing-VIEW_YAW)*limber
+		spine[i]=point
+		if float(i)<=mid_joint: middle=point-along*step*minf(1.0,mid_joint-float(i))
+		point-=along*step
+	for i in range(JOINTS+1): spine[i]+=pos-middle
+
+## Any texel of the straight authored fish, on the current bent body.
+func map(texel:Vector2) -> Vector2:
+	var step:=(float(data.nose)-float(data.tail))/JOINTS
+	var at:=(float(data.nose)-texel.x)/step
+	var i:=clampi(floori(at),0,JOINTS-1)
+	var f:=at-float(i)
+	return spine[i].lerp(spine[i+1],f)+normals[i].lerp(normals[i+1],clampf(f,0.0,1.0))*(SPINE_Y-texel.y)
+
+func mouth() -> Vector2:
+	return map(data.mouth)
+
+func place_mouth(at:Vector2) -> void:
+	var shift:=at-mouth()
+	pos+=shift
+	for i in range(spine.size()): spine[i]+=shift
+
+## Fixed topology per species: body strip (tail first), throat, jaw, fin.
+static var _meshes: Dictionary = {}
+var points := PackedVector2Array()
+var colors := PackedColorArray()
+
+func mesh() -> Dictionary:
+	if _meshes.has(kind): return _meshes[kind]
+	var step:=(float(data.nose)-float(data.tail))/JOINTS
+	var row:=float(kind)*CELL.y
+	var uvs:=PackedVector2Array()
+	var order:=PackedInt32Array()
+	for i in range(JOINTS+2):
+		var x:=float(data.nose)-step*float(i-1)
+		uvs.append(Vector2(x,row)/ATLAS_SIZE)
+		uvs.append(Vector2(x,row+CELL.y)/ATLAS_SIZE)
+	for i in range(JOINTS,-1,-1):
+		var k:=i*2
+		order.append_array(PackedInt32Array([k,k+2,k+3,k,k+3,k+1]))
+	var base:=uvs.size()
+	for i in range(3): uvs.append(Vector2(286,2)/ATLAS_SIZE)
+	order.append_array(PackedInt32Array([base,base+1,base+2]))
+	var hinge:Vector2=data.hinge
+	var root:Vector2=data.pec
+	var parts:=[Rect2(hinge.x-3.0,hinge.y-14.0,float(data.nose)-hinge.x+8.0,CELL.y-hinge.y+14.0),Rect2(root.x-20.0,root.y-9.0,22.0,20.0)]
+	for n in range(2):
+		var box:Rect2=parts[n]
+		var origin:=Vector2(CELL.x*float(n+1),row)
+		base=uvs.size()
+		for corner:Vector2 in [box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]: uvs.append((corner+origin)/ATLAS_SIZE)
+		order.append_array(PackedInt32Array([base,base+1,base+2,base,base+2,base+3]))
+	_meshes[kind]={"uvs":uvs,"order":order,"jaw":parts[0],"fin":parts[1]}
+	return _meshes[kind]
+
+## Current vertices and lighting. Buffers are reused between frames.
+func pose(tint:Color) -> void:
+	var shape:=mesh()
+	if points.size()!=shape.uvs.size():
+		points.resize(shape.uvs.size())
+		colors.resize(shape.uvs.size())
+	for i in range(JOINTS+2):
+		var j:=maxi(i-1,0)
+		var at:=spine[j] if i>0 else spine[0]*2.0-spine[1]
+		var reach:=normals[j]*SPINE_Y
+		points[i*2]=at+reach
+		points[i*2+1]=at-reach
+		var light:=shades[j]
+		var ink:=Color(tint.r*light,tint.g*light,tint.b*light,tint.a)
+		colors[i*2]=ink
+		colors[i*2+1]=ink
+	var base:=(JOINTS+2)*2
+	var angle:float=jaw*float(data.gape)
+	var hinge:Vector2=data.hinge
+	# Dark throat between the lips; collapses when the mouth is closed.
+	var lip:Vector2=data.mouth-Vector2(4,0)
+	points[base]=map(hinge+Vector2(-1,-1))
+	points[base+1]=map(lip)
+	points[base+2]=map(hinge+(lip-hinge).rotated(angle)) if jaw>.04 else points[base+1]
+	var dark:=Color(.34*tint.r,.10*tint.g,.13*tint.b,tint.a)
+	for k in range(3): colors[base+k]=dark
+	_part(base+3,shape.jaw,hinge,angle,1.0,colors[0])
+	var flap:=sin(swim*.62+seed_phase)*(.20+.22*effort)-.12
+	if state in [LUNGE,RECOVER]: flap=.05
+	elif state==WINDUP: flap=.62
+	_part(base+7,shape.fin,data.pec,-flap,.80+.20*cos(swim*.62+seed_phase),tint)
+
+func _part(at:int,box:Rect2,pivot:Vector2,angle:float,squash:float,ink:Color) -> void:
+	var low:=box.position-pivot
+	var high:=box.end-pivot
+	var turn:=Transform2D(angle,Vector2(1,squash),0.0,pivot)
+	points[at]=map(turn*low)
+	points[at+1]=map(turn*Vector2(high.x,low.y))
+	points[at+2]=map(turn*high)
+	points[at+3]=map(turn*Vector2(low.x,high.y))
+	for k in range(4): colors[at+k]=ink

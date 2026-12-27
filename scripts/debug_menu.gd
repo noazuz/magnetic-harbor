@@ -4,6 +4,7 @@ const Ledger := preload("res://scripts/catch_ledger.gd")
 const Tutorial := preload("res://scripts/tutorial_progress.gd")
 
 @onready var max_button: Button = $Panel/AllUpgrades
+@onready var talents_button: Button = $Panel/MaxTalents
 @onready var coins_button: Button = $Panel/AddCoins
 @onready var skip_button: Button = $Panel/SkipTutorial
 @onready var close_button: Button = $Panel/Close
@@ -24,6 +25,7 @@ func _ready() -> void:
 	hide()
 	set_process_input(false)
 	max_button.pressed.connect(_run_action.bind(Ledger.DebugAction.MAX_UPGRADES,max_button))
+	talents_button.pressed.connect(_run_action.bind(Ledger.DebugAction.MAX_TALENTS,talents_button))
 	coins_button.pressed.connect(_run_action.bind(Ledger.DebugAction.ADD_COINS,coins_button))
 	skip_button.pressed.connect(_run_action.bind(Ledger.DebugAction.SKIP_TUTORIAL,skip_button))
 	time_button.pressed.connect(_run_action.bind(Ledger.DebugAction.INFINITE_TIME,time_button))
@@ -102,21 +104,23 @@ func _on_off(active: bool) -> String:
 func _context_status() -> String:
 	if game.mode!=game.SURFACE_AIM:
 		if game.debug_line_enabled() and not game.debug_action_error(Ledger.DebugAction.INFINITE_LINE).is_empty():
-			return "Reel in or dock to disable line. Upgrades/tutorial: dock only."
-		return "Upgrades and tutorial change at the dock only."
+			return "Reel in or dock to disable line. Upgrades/talents/tutorial: dock only."
+		return "Upgrades, talents and tutorial change at the dock only."
 	if game.ledger.treasure_recovered:
 		return "Tutorial locked after the treasure quest."
 	return "Cheats affect only this voyage."
 
 func _refresh_switches() -> void:
 	max_button.text="Max upgrades: "+_on_off(game.ledger.debug_upgrades_maxed(game.rules))
+	talents_button.text="All talents: MAX" if game.ledger.debug_talents_maxed() else "Max Talents (all ranks)"
 	coins_button.text="100,000 coins: "+_on_off(game.debug_coin_active())
 	skip_button.text="Skip tutorial: "+_on_off(game.tutorial_stage()==Tutorial.Stage.COMPLETE)
 	time_button.text="Infinite charge: "+_on_off(game.debug_time_enabled())
 	line_button.text="Infinite line: "+_on_off(game.debug_line_enabled())
 	speed_button.text="Movement ×3: "+_on_off(game.debug_speed_multiplier()>1)
-	for pair in [[max_button,Ledger.DebugAction.MAX_UPGRADES],[coins_button,Ledger.DebugAction.ADD_COINS],[skip_button,Ledger.DebugAction.SKIP_TUTORIAL],[time_button,Ledger.DebugAction.INFINITE_TIME],[line_button,Ledger.DebugAction.INFINITE_LINE],[speed_button,Ledger.DebugAction.MOVEMENT_SPEED]]:
+	for pair in [[max_button,Ledger.DebugAction.MAX_UPGRADES],[talents_button,Ledger.DebugAction.MAX_TALENTS],[coins_button,Ledger.DebugAction.ADD_COINS],[skip_button,Ledger.DebugAction.SKIP_TUTORIAL],[time_button,Ledger.DebugAction.INFINITE_TIME],[line_button,Ledger.DebugAction.INFINITE_LINE],[speed_button,Ledger.DebugAction.MOVEMENT_SPEED]]:
 		pair[0].disabled=not game.debug_action_error(pair[1]).is_empty()
+	if game.ledger.debug_talents_maxed():talents_button.disabled=true
 
 func _run_action(action: int, origin: Button=null) -> void:
 	if not visible or not OS.is_debug_build() or not is_instance_valid(game):
@@ -137,6 +141,8 @@ func _run_action(action: int, origin: Button=null) -> void:
 	match action:
 		Ledger.DebugAction.MAX_UPGRADES:
 			status.text="All upgrades maximized." if game.ledger.debug_upgrades_maxed(game.rules) else "All upgrades returned to level 0."
+		Ledger.DebugAction.MAX_TALENTS:
+			status.text="All talents maximized. Level %d." % game.progression.level
 		Ledger.DebugAction.ADD_COINS:
 			status.text="Wallet set to %d coins." % game.ledger.coins
 		Ledger.DebugAction.SKIP_TUTORIAL:

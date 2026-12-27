@@ -26,6 +26,10 @@ var game
 @onready var timer_label: Label = $Timer/Time
 @onready var timer_meter: ProgressBar = $Timer/Meter
 @onready var depth_notice: Label = $DiveLimit
+@onready var line_block: Control = $LineHealth
+@onready var line_meter: ProgressBar = $LineHealth/Meter
+var _line_shown := 0.0
+var _line_seen_at := 0.0
 @onready var tutorial_plate: Panel = $Objective
 @onready var tutorial_label: Label = $Objective/Text
 ## М'яка зміна приладів, коли поплавок пірнає або повертається.
@@ -51,13 +55,26 @@ func bind(owner_game) -> void:
 	stock_gain_origin = stock_gain.position
 	coin_gain_origin = coin_gain.position
 	pickup_gain_origin = pickup_gain.position
+	skills_button.pressed.connect(_open_skills)
+	game.progression_changed.connect(_refresh_progression)
+	game.catch_progressed.connect(_on_catch_progressed)
 	refresh()
+
+## A theme override re-lays out the label, so apply it only on a real change.
+var _inks: Dictionary = {}
+func _ink(label: Label, tint: Color) -> void:
+	if _inks.get(label)==tint: return
+	_inks[label]=tint
+	label.add_theme_color_override("font_color",tint)
 
 func refresh() -> void:
 	if game == null or dock == null:
 		return
+	_refresh_progression()
 	var objective: String=game.tutorial_objective()
 	tutorial_plate.visible = not objective.is_empty()
+	# The compact center instrument stays below the tutorial objective if present.
+	experience_meter.position.y=38.0 if tutorial_plate.visible else 8.0
 	if tutorial_label.text!=objective:
 		tutorial_label.text = objective
 		var font := tutorial_label.get_theme_font("font")
@@ -79,13 +96,14 @@ func refresh() -> void:
 	cargo.visible = not surface
 	timer_block.visible = game.mode in [game.DESCENDING, game.DIVING]
 	_refresh_limit_notice()
+	_refresh_line_health()
 	if surface:
 		var gain: float = game.wallet_gain_pulse()
 		coin_icon.scale = Vector2(1.0-0.07*gain,1.0+0.16*gain)
 		coin_icon.rotation = -0.12 * gain
 		coin_icon.modulate = Color.WHITE.lerp(Color("#fff1c3"), gain)
 		wallet.text = str(game.wallet_shown())
-		wallet.add_theme_color_override("font_color", INK.lerp(GOLD, gain * 0.67))
+		_ink(wallet, INK.lerp(GOLD, gain * 0.67))
 		var stock_pulse: float = clampf(game.stock_pop_left / game.tuning.stock_pop_seconds, 0, 1)
 		var settle := sin(stock_pulse*PI)
 		dock_bag.scale = Vector2(1.0+0.13*settle,1.0-0.07*settle)
@@ -118,7 +136,23 @@ func refresh() -> void:
 		timer_meter.value = q
 		timer_meter.modulate = Color.WHITE.lerp(Color("#e5a37e"), urgency)
 		timer_label.text = "∞" if unlimited else "%d s" % ceili(game.dive_left)
-		timer_label.add_theme_color_override("font_color", CREAM.lerp(Color("#ecc09f"), urgency))
+		_ink(timer_label, CREAM.lerp(Color("#ecc09f"), urgency))
+
+## The line gauge appears with the first threat and stays while it is worn.
+func _refresh_line_health() -> void:
+	var hunters=game.renderer.line_hunters
+	var active: bool=game.is_ocean_region() and game.mode==game.DIVING
+	var wanted:=1.0 if active and (hunters.alert>.05 or hunters.integrity<.999) else 0.0
+	var step:=clampf(game.phase-_line_seen_at,0.0,.1)
+	_line_seen_at=game.phase
+	_line_shown=move_toward(_line_shown,wanted,step*4.0) if active else 0.0
+	line_block.visible=_line_shown>.01
+	if not line_block.visible: return
+	var danger:=1.0-smoothstep(.15,.60,float(hunters.integrity))
+	var throb: float=.5+.5*sin(game.phase*11.0) if hunters.holding() else 0.0
+	line_block.modulate.a=_line_shown
+	line_meter.value=lerpf(line_meter.value,hunters.integrity,1.0-exp(-step*14.0)) if _line_shown>.1 else hunters.integrity
+	line_meter.modulate=Color.WHITE.lerp(Color("#ff8f6e"),maxf(danger,throb*.7))
 
 ## A one-shot contextual notice follows the actual magnet in camera space.
 ## Hysteresis prevents repeating sounds when the rope constraint jitters.
@@ -126,7 +160,9 @@ func _refresh_limit_notice() -> void:
 	var active: bool = game.mode==game.DIVING and not game.lifting and game.hook.y>=game.SURFACE
 	var taut: bool = active and game.descent_limit_reason()==game.DescentLimit.TETHER
 	var banked: bool = game.mode==game.SURFACE_AIM and game.phase-game.treasure_banked_at<тривалість_попередження
-	var kind := "treasure" if banked else ("heavy" if active and game.chest_locked_nearby() else ("line" if taut else ""))
+	var bitten: bool = game.mode==game.DIVING and game.is_ocean_region() and game.renderer.line_hunters.holding()
+	active=active or bitten
+	var kind := "treasure" if banked else "bite" if bitten else ("heavy" if active and game.chest_locked_nearby() else ("line" if taut else ""))
 	if not active and not banked:
 		was_taut=false
 		last_notice_kind=""
@@ -141,9 +177,10 @@ func _refresh_limit_notice() -> void:
 			notice_start=game.phase
 			match kind:
 				"treasure": depth_notice.text="Treasure recovered!"
+				"bite": depth_notice.text="Fish on the line! Shake it: A / D"
 				"heavy": depth_notice.text="Heavy chest · Max line needed"
 				_: depth_notice.text="Line taut · Upgrade Line" if game.ledger.upgrade_level("line")<game.rules.cap("line") else "Maximum line length"
-			if kind!="treasure": game.sfx.cue("line_limit")
+			if kind not in ["treasure","bite"]: game.sfx.cue("line_limit")
 	elif was_taut:
 		if notice_release<0.0: notice_release=game.phase
 		if game.phase-notice_release>0.6: was_taut=false
@@ -158,3 +195,127 @@ func _refresh_limit_notice() -> void:
 		var point: Vector2=Vector2(game.DESIGN.x*.5,76.0) if banked else game._screen_point(game.hook)
 		var rise := 7.0*smoothstep(0.0,fade_in,age)
 		depth_notice.position=Vector2(clampf(point.x-depth_notice.size.x*.5,4.0,game.DESIGN.x-depth_notice.size.x-4.0),maxf(39.0,point.y-висота_попередження-rise))
+
+## Experience is presented only on real gain. Independent fade, fill and
+## dwell tweens preserve every level boundary, even during rapid pickups.
+@onready var progression_view: Control = $Progression
+@onready var experience_meter: ProgressBar = $ExperienceBar
+@onready var skills_button: Button = $Progression/SkillsButton
+@onready var skill_points_badge: Panel = $Progression/SkillsButton/PointsBadge
+@onready var skill_points_number: Label = $Progression/SkillsButton/PointsBadge/Number
+const XP_SHOW_SECONDS:=0.24
+const XP_FILL_SECONDS:=0.60
+const XP_WRAP_SECONDS:=0.24
+const XP_DWELL_SECONDS:=2.0
+const XP_HIDE_SECONDS:=0.80
+var _xp_fade:Tween
+var _xp_fill:Tween
+var _xp_dwell:Tween
+var _xp_pending:Array[Dictionary]=[]
+var _xp_model
+var _xp_last_total:int=-1
+var _xp_last_level:int=-1
+
+func _open_skills() -> void:
+	if game!=null and is_instance_valid(game.talent_ui):
+		game.talent_ui.request_open(skills_button)
+
+func _refresh_progression() -> void:
+	if game==null or game.progression==null:return
+	var model=game.progression
+	var cap:int=model.next_level_xp()
+	var target:=clampf(float(model.xp)/float(cap),0.0,1.0) if cap>0 else 1.0
+	# A new slot/load seeds the real ratio silently; it never impersonates gain.
+	if _xp_model!=model or _xp_last_total<0 or model.total_xp<_xp_last_total:
+		_reset_xp_popup(target)
+		_xp_model=model
+	elif model.total_xp>_xp_last_total:
+		var levels:int=maxi(0,model.level-_xp_last_level)
+		_queue_xp_gain(target,levels,cap==0)
+	_xp_last_total=model.total_xp
+	_xp_last_level=model.level
+	var can_show:bool=is_instance_valid(game.talent_ui) and game.can_open_talents()
+	skills_button.visible=can_show
+	skill_points_badge.visible=can_show and model.points>0
+	if skill_points_number.text!=str(model.points):skill_points_number.text=str(model.points)
+	skills_button.accessibility_name="Open Talent Chart, %d available skill points" % model.points
+
+func _reset_xp_popup(target:float)->void:
+	for motion in [_xp_fade,_xp_fill,_xp_dwell]:
+		if motion!=null and motion.is_valid():motion.kill()
+	_xp_fade=null
+	_xp_fill=null
+	_xp_dwell=null
+	_xp_pending.clear()
+	experience_meter.value=target
+	experience_meter.modulate.a=0.0
+	experience_meter.hide()
+	experience_meter.call("reset_compass")
+
+func _queue_xp_gain(target:float,levels:int,max_level:bool)->void:
+	# Same-level receipts waiting in the queue can share one smooth target;
+	# a level-up is never coalesced away, and always gets a needle rotation.
+	if levels==0 and not _xp_pending.is_empty() and int(_xp_pending.back().levels)==0:
+		_xp_pending.back().target=target
+	else:
+		_xp_pending.append({"target":target,"levels":levels,"max_level":max_level})
+	if _xp_dwell!=null and _xp_dwell.is_valid():_xp_dwell.kill()
+	_xp_dwell=null
+	if _xp_fade!=null and _xp_fade.is_valid():_xp_fade.kill()
+	_xp_fade=null
+	experience_meter.show()
+	if ButtonFeedback.reduced_motion:
+		experience_meter.modulate.a=1.0
+		_start_xp_segment()
+	elif experience_meter.modulate.a>=.999:
+		experience_meter.modulate.a=1.0
+		_start_xp_segment()
+	else:
+		# Reversal during fade-out starts at current alpha, never flashes.
+		_xp_fade=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_xp_fade.tween_property(experience_meter,"modulate:a",1.0,XP_SHOW_SECONDS*(1.0-experience_meter.modulate.a)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_xp_fade.tween_callback(_start_xp_segment)
+
+func _start_xp_segment()->void:
+	if _xp_fill!=null and _xp_fill.is_running():return
+	if _xp_pending.is_empty():return
+	var event:Dictionary=_xp_pending.pop_front()
+	# Distinct original chime, once per real level-up presentation.
+	if int(event.levels)>0:game.sfx.cue("level_up")
+	if ButtonFeedback.reduced_motion:
+		experience_meter.value=float(event.target)
+		_finish_xp_segment()
+		return
+	_xp_fill=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	if int(event.levels)>0:
+		experience_meter.call("celebrate_level")
+		# First finish the preceding progress bar, then wrap to the new level.
+		_xp_fill.tween_property(experience_meter,"value",1.0,XP_WRAP_SECONDS).set_trans(Tween.TRANS_SINE)
+		if not bool(event.max_level):
+			_xp_fill.tween_callback(func():experience_meter.value=0.0)
+	_xp_fill.tween_property(experience_meter,"value",float(event.target),XP_FILL_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_xp_fill.tween_callback(_finish_xp_segment)
+
+func _finish_xp_segment()->void:
+	_xp_fill=null
+	if not _xp_pending.is_empty():
+		_start_xp_segment()
+		return
+	_xp_dwell=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_xp_dwell.tween_interval(XP_DWELL_SECONDS)
+	_xp_dwell.tween_callback(_fade_xp_out)
+
+func _fade_xp_out()->void:
+	_xp_dwell=null
+	if not _xp_pending.is_empty():return
+	if ButtonFeedback.reduced_motion:
+		experience_meter.modulate.a=0.0
+		experience_meter.hide()
+		return
+	_xp_fade=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_xp_fade.tween_property(experience_meter,"modulate:a",0.0,XP_HIDE_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_xp_fade.tween_callback(experience_meter.hide)
+
+func _on_catch_progressed(xp_gain:int,_levels_gained:int)->void:
+	# Same authoritative path for catch receipt or any later XP source.
+	if xp_gain>0:_refresh_progression()

@@ -255,3 +255,9 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Erik Satie, Gnossienne No. 1. Piano recording by La Pianista, distributed unmodified under CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Satie_-_Gnossienne_1.ogg . License: https://creativecommons.org/licenses/by-sa/3.0/
+
+Sale sound (assets/audio/sale_real_coins_r93.wav):
+"Coins Fall on Table Free" by AardsReal, Freesound sound 842173.
+https://freesound.org/people/AardsReal/sounds/842173/
+CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+Trimmed from public preview to 0.365-0.920 s; normalized peak to 0.70.

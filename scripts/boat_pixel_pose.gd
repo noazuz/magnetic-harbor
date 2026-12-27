@@ -7,6 +7,9 @@ const ROLL_COUNT := 11
 const BUOY_COUNT := 5
 const NEUTRAL_ROLL := 5
 const NEUTRAL_BUOY := 2
+# Keep the selected original hull raster rigid during the swell. Row 4 is the
+# installed boat_04_2 pose; its exact socket/winch geometry remains in use.
+const DISPLAY_ROLL := 4
 const FRAMES := [
 	preload("res://art/scene/boat_poses_r41/boat_00_0.png"),
 	preload("res://art/scene/boat_poses_r41/boat_00_1.png"),

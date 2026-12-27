@@ -67,29 +67,38 @@ mouse_filter = 2
 offset_left = 24.0
 offset_top = 62.0
 offset_right = 268.0
-offset_bottom = 92.0
+offset_bottom = 88.0
 mouse_default_cursor_shape = 2
 text = "Max upgrades: OFF"
 
+[node name="MaxTalents" type="Button" parent="Panel"]
+offset_left = 24.0
+offset_top = 91.0
+offset_right = 268.0
+offset_bottom = 117.0
+mouse_default_cursor_shape = 2
+text = "Max Talents (all ranks)"
+accessibility_name = "Maximize all talent ranks"
+
 [node name="AddCoins" type="Button" parent="Panel"]
 offset_left = 24.0
-offset_top = 95.0
+offset_top = 120.0
 offset_right = 268.0
-offset_bottom = 125.0
+offset_bottom = 146.0
 mouse_default_cursor_shape = 2
 text = "100,000 coins: OFF"
 
 [node name="SkipTutorial" type="Button" parent="Panel"]
 offset_left = 24.0
-offset_top = 128.0
+offset_top = 149.0
 offset_right = 268.0
-offset_bottom = 158.0
+offset_bottom = 175.0
 mouse_default_cursor_shape = 2
 text = "Skip tutorial: OFF"
 
 [node name="Notification" type="Label" parent="Panel"]
 offset_left = 12.0
-offset_top = 261.0
+offset_top = 264.0
 offset_right = 280.0
 offset_bottom = 307.0
 theme_override_font_sizes/font_size = 12
@@ -109,24 +118,24 @@ text = "Close [Alt]"
 
 [node name="InfiniteTime" type="Button" parent="Panel"]
 offset_left = 24.0
-offset_top = 161.0
+offset_top = 178.0
 offset_right = 268.0
-offset_bottom = 191.0
+offset_bottom = 204.0
 mouse_default_cursor_shape = 2
 text = "Infinite charge: OFF"
 
 [node name="InfiniteLine" type="Button" parent="Panel"]
 offset_left = 24.0
-offset_top = 194.0
+offset_top = 207.0
 offset_right = 268.0
-offset_bottom = 224.0
+offset_bottom = 233.0
 mouse_default_cursor_shape = 2
 text = "Infinite line: OFF"
 
 [node name="MovementSpeed" type="Button" parent="Panel"]
 offset_left = 24.0
-offset_top = 227.0
+offset_top = 236.0
 offset_right = 268.0
-offset_bottom = 257.0
+offset_bottom = 262.0
 mouse_default_cursor_shape = 2
 text = "Movement ×3: OFF"

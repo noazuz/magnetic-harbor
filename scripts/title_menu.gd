@@ -289,12 +289,19 @@ func _dismiss_reserved(origin: Button, audible: bool = true) -> void:
 		return
 	if not resuming:
 		game.sfx.play_harbor_music(tuning.crossfade_seconds)
+	# A paused dive already has a fully presented world. Its underwater camera
+	# is intentionally frozen; the new-location barrier requires SURFACE and
+	# would otherwise wait for an impossible state and lock every pause action.
+	# Keep that barrier only for the initial voyage or a slot changed under Pause.
+	var entering_region: bool = not resuming or game.region_ready_pending
 	game.show_harbor()
-	if not await game.prepare_region_view():
-		leaving=false
-		game.region_ready_pending=false
-		game.slot_error="Location could not be presented. Try again."
-		return
+	if entering_region:
+		if not await game.prepare_region_view():
+			game.region_ready_pending=true
+			game.slot_error="Location could not be presented. Try again."
+			game.cover_harbor_for_menu(resuming)
+			leaving=false
+			return
 	var fade := create_tween().set_trans(Tween.TRANS_SINE)
 	fade.tween_property(self, "modulate:a", 0.0, tuning.fade_seconds)
 	await fade.finished

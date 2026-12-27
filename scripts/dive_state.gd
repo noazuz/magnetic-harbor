@@ -27,10 +27,13 @@ var current_region_id: String = REGION_HARBOR
 var world_dimensions := MAP
 var vessel_left_edge := 0.0
 var vessel_right_edge := 0.0
+# Displacement from the authored center berth; independent of swell heave.
+var boat_travel_x := 0.0
+var boat_travel_velocity := 0.0
 func world_extent() -> Vector2i:
 	return world_dimensions
 func surface_camera_offset() -> Vector2:
-	return Vector2(float(world_dimensions.x-VIEW.x)*.5,0.0) if is_ocean_region() else Vector2.ZERO
+	return Vector2(clampf(float(world_dimensions.x-VIEW.x)*.5+boat_travel_x,0.0,maxf(0.0,float(world_dimensions.x-VIEW.x))),0.0) if is_ocean_region() else Vector2.ZERO
 func default_cast_x() -> float:
 	return home_anchor.x+110.0 if is_ocean_region() else CAST_DEFAULT_X
 func min_cast_x_for(cable: float) -> float:
@@ -120,6 +123,8 @@ var floor_points := PackedInt32Array()
 var abort_from := Vector2.ZERO
 var tilt := 0.0
 var trail: Array[Vector2] = []
+## Live bends of the line made by Wreckwater predators (see line_hunters.gd).
+var line_grips: Array[Dictionary] = []
 ## These are per-tide SPAWN indices, not resource kinds or permanent inventory counts.
 var carry: Array[int] = []
 var water := WaterStock.new()
@@ -149,10 +154,19 @@ func ocean_water_span(y:float,radius:float) -> Vector2:
 	var span:=collision_region.water_span(y,radius)
 	return Vector2(maxf(span.x,tuning.left_water_limit),minf(span.y,world_dimensions.x-tuning.right_edge_padding))
 
+## Columns that are open for this whole depth range (never wider than the truth).
+func open_water_columns(top:float,bottom:float) -> Vector2:
+	var span:=collision_region.open_columns(top,bottom)
+	return Vector2(maxf(span.x,tuning.left_water_limit),minf(span.y,world_dimensions.x-tuning.right_edge_padding))
+
 func constrain_salvage(point: Vector2, radius: float = 12.0) -> Vector2:
 	if collision_region == null:
 		return point
 	var result := point
+	if collision_region.above_floor(point, radius):
+		# Clear of the bed: only the walls can act, and one projection is final.
+		var walls := ocean_water_span(point.y, radius)
+		return Vector2(clampf(point.x, walls.x, walls.y), point.y)
 	# Alternate bottom and wall projections at the sloping junction.
 	for iteration in range(3):
 		var previous := result

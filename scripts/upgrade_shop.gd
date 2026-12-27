@@ -1,17 +1,18 @@
 extends "res://scripts/dock_panel.gd"
 ## Scene nodes and row graphics are editable in the Godot editor.
-const UPGRADE_IDS := ["line", "time", "speed", "capacity", "value", "spawn", "reel"]
-const UPGRADE_TITLES := ["Reinforced line", "Longer dives", "Faster steering", "Magnet capacity", "Salvage value", "More scrap", "Reel speed"]
-const UPGRADE_UNITS := ["m", "s", "m/s", "items", "", "", "m/s"]
+const UPGRADE_IDS := ["line", "time", "speed", "capacity", "value", "spawn", "reel", "ballast", "pressure", "flux"]
+const UPGRADE_TITLES := ["Reinforced line", "Longer dives", "Faster steering", "Magnet capacity", "Salvage value", "More scrap", "Reel speed", "Deepwater ballast", "Pressure seal", "Flux coil"]
+const UPGRADE_UNITS := ["m", "s", "m/s", "items", "", "", "m/s", "%", "%", "px"]
 const DISPLAY_MAGNITUDES := [1000000000000000, 1000000000000, 1000000000, 1000000, 1000]
 const DISPLAY_SUFFIXES := ["Q", "T", "B", "M", "k"]
 var row_values: Array[Label] = []
 var row_levels: Array[Label] = []
 var receipt := ""
-enum Category { EQUIPMENT, ECONOMY, CHOOSER, BOATS }
+enum Category { EQUIPMENT, ECONOMY, CHOOSER, BOATS, DEEPWATER }
 # Stable row IDs and prices are unchanged; only their visible category changes.
 const EQUIPMENT_ROWS := [0, 1, 2, 3, 6]
 const ECONOMY_ROWS := [4, 5]
+const DEEP_ROWS := [7, 8, 9]
 var category: Category = Category.CHOOSER
 @export_group("Перехід категорій")
 @export_range(0.05,0.3,0.01,"suffix:с") var затримка_після_кліку := 0.10
@@ -21,6 +22,7 @@ var category: Category = Category.CHOOSER
 var chooser_buttons: Array[Button] = []
 var back_button: Button
 var boat_category_button: Button
+var deep_category_button: Button
 var boat_card: Panel
 var boat_buy_button: Button
 var boat_status: Label
@@ -54,12 +56,15 @@ func _bind_rows() -> void:
 	back_button.pressed.connect(_request_category.bind(Category.CHOOSER,back_button))
 	extra_focus_buttons.append(back_button)
 	boat_category_button=panel.get_node("BoatsCard") as Button
+	deep_category_button=panel.get_node("DeepwaterCard") as Button
 	boat_card=panel.get_node("BoatOffer") as Panel
 	boat_buy_button=boat_card.get_node("BuyBoat") as Button
 	boat_status=boat_card.get_node("Status") as Label
 	boat_category_button.pressed.connect(_request_category.bind(Category.BOATS,boat_category_button))
+	deep_category_button.pressed.connect(_request_category.bind(Category.DEEPWATER,deep_category_button))
 	boat_buy_button.pressed.connect(_buy_boat.bind(boat_buy_button))
 	extra_focus_buttons.append(boat_category_button)
+	extra_focus_buttons.append(deep_category_button)
 	extra_focus_buttons.append(boat_buy_button)
 	for control in category_rows:
 		view_controls.append(control)
@@ -67,6 +72,7 @@ func _bind_rows() -> void:
 		view_controls.append(control)
 	view_controls.append(back_button)
 	view_controls.append(boat_category_button)
+	view_controls.append(deep_category_button)
 	view_controls.append(boat_card)
 	for name in ["CategorySelection","ItemHeader","MiddleHeader","ActionHeader"]:
 		view_controls.append(panel.get_node(name))
@@ -77,21 +83,24 @@ func _bind_rows() -> void:
 ## All page elements are authored controls; the animation temporarily locks
 ## purchases but never changes a stable row ID, coin price or saved upgrade.
 func _select_category(index: int, focus: bool=true) -> void:
-	if index not in [Category.EQUIPMENT, Category.ECONOMY, Category.CHOOSER, Category.BOATS] or chooser_buttons.is_empty():
+	if index not in [Category.EQUIPMENT, Category.ECONOMY, Category.CHOOSER, Category.BOATS, Category.DEEPWATER] or chooser_buttons.is_empty():
 		return
 	if index==Category.BOATS and not game.boat_category_available(): return
+	if index==Category.DEEPWATER and not game.ledger.deepwater_unlocked():return
 	match index:
 		Category.EQUIPMENT: category=Category.EQUIPMENT
 		Category.ECONOMY: category=Category.ECONOMY
 		Category.BOATS: category=Category.BOATS
+		Category.DEEPWATER: category=Category.DEEPWATER
 		_: category=Category.CHOOSER
 	var choosing := category==Category.CHOOSER
-	var active_rows: Array = [] if choosing or category==Category.BOATS else (EQUIPMENT_ROWS if category==Category.EQUIPMENT else ECONOMY_ROWS)
+	var active_rows: Array = [] if choosing or category==Category.BOATS else (EQUIPMENT_ROWS if category==Category.EQUIPMENT else (DEEP_ROWS if category==Category.DEEPWATER else ECONOMY_ROWS))
 	for i in range(category_rows.size()):
 		category_rows[i].visible = i in active_rows
 	for i in range(2):
 		chooser_buttons[i].visible=choosing
 	boat_category_button.visible=choosing and game.boat_category_available()
+	deep_category_button.visible=choosing and game.ledger.deepwater_unlocked()
 	boat_card.visible=category==Category.BOATS
 	if choosing: _layout_chooser()
 	back_button.visible=not choosing
@@ -113,24 +122,29 @@ func _select_category(index: int, focus: bool=true) -> void:
 		_focus_current_view()
 		refresh()
 
-## Keep the original two cards unchanged until Pasha offers the boat.
-## All three remain icon-only and the approved Back controls are shared.
+## Preserve the exact original 2/3 card layouts. A fourth card joins
+## only after Wreckwater has genuinely been visited in this saved voyage.
 func _layout_chooser() -> void:
-	var unlocked: bool=game.boat_category_available()
 	var first:=chooser_buttons[0]
 	var second:=chooser_buttons[1]
-	first.position=Vector2(25,108) if unlocked else Vector2(35,108)
-	second.position=Vector2(151,108) if unlocked else Vector2(217,108)
-	first.size=Vector2(116,152) if unlocked else Vector2(166,152)
-	second.size=first.size
-	boat_category_button.position=Vector2(277,108)
-	boat_category_button.size=Vector2(116,152)
-	first.focus_neighbor_right=first.get_path_to(second)
-	second.focus_neighbor_left=second.get_path_to(first)
-	second.focus_neighbor_right=second.get_path_to(boat_category_button) if unlocked else NodePath("")
-	boat_category_button.focus_neighbor_left=boat_category_button.get_path_to(second)
-	for control in [first,second,boat_category_button]:
-		view_rest[control]=control.position
+	var cards:Array[Button]=[first,second]
+	if game.boat_category_available():cards.append(boat_category_button)
+	if game.ledger.deepwater_unlocked():cards.append(deep_category_button)
+	var left:float=35.0 if cards.size()==2 else (25.0 if cards.size()==3 else 20.0)
+	var stride:float=182.0 if cards.size()==2 else (126.0 if cards.size()==3 else 96.0)
+	var width:float=166.0 if cards.size()==2 else (116.0 if cards.size()==3 else 90.0)
+	for i in range(cards.size()):
+		var card:=cards[i]
+		card.position=Vector2(left+stride*i,108.0)
+		card.size=Vector2(width,152.0)
+		card.add_theme_constant_override("icon_max_width",68 if cards.size()==4 else 90)
+		card.focus_neighbor_left=card.get_path_to(cards[i-1]) if i>0 else NodePath("")
+		card.focus_neighbor_right=card.get_path_to(cards[i+1]) if i<cards.size()-1 else NodePath("")
+		view_rest[card]=card.position
+	for control in [boat_category_button,deep_category_button]:
+		if control not in cards:
+			control.focus_neighbor_left=NodePath("")
+			control.focus_neighbor_right=NodePath("")
 
 func _focus_current_view() -> void:
 	if category==Category.CHOOSER:chooser_buttons[0].grab_focus()
@@ -147,8 +161,9 @@ func _cancel_view_transition() -> void:
 func _request_category(index: int, origin: Button=null) -> void:
 	if not is_open or transition_busy or index==category:
 		return
-	if index not in [Category.CHOOSER,Category.EQUIPMENT,Category.ECONOMY,Category.BOATS]:return
+	if index not in [Category.CHOOSER,Category.EQUIPMENT,Category.ECONOMY,Category.BOATS,Category.DEEPWATER]:return
 	if index==Category.BOATS and not game.boat_category_available():return
+	if index==Category.DEEPWATER and not game.ledger.deepwater_unlocked():return
 	if category!=Category.CHOOSER and index!=Category.CHOOSER:return
 	if not ButtonFeedback.begin_activation(origin): return
 	transition_busy=true
@@ -207,28 +222,38 @@ func _press_visual(_button: Button) -> void:
 	pass
 
 func can_buy_selected(id: String) -> bool:
-	return is_open and not transition_busy and category!=Category.CHOOSER and id in UPGRADE_IDS and category_rows[UPGRADE_IDS.find(id)].is_visible_in_tree()
+	return is_open and not transition_busy and category!=Category.CHOOSER and id in UPGRADE_IDS and category_rows[UPGRADE_IDS.find(id)].is_visible_in_tree() and (category!=Category.DEEPWATER or game.ledger.deepwater_unlocked())
 
 func refresh() -> void:
 	if not _refresh_shell():
 		return
+	var deepwater:bool=game.ledger.deepwater_unlocked()
+	if category==Category.DEEPWATER and not deepwater:
+		_cancel_view_transition()
+		_select_category(Category.CHOOSER,false)
 	for index in range(UPGRADE_IDS.size()):
 		var id: String = UPGRADE_IDS[index]
 		var level: int = game.ledger.upgrade_level(id)
-		var cap: int = game.rules.cap(id)
+		var cap: int = game.rules.cap(id,deepwater)
 		var maxed := level >= cap
-		var current := _format_value(float(game.rules.effective(id, level)), index)
+		var current := _format_value(float(game.rules.effective(id, level,deepwater)), index)
 		row_levels[index].text = "Lv. %s / %s" % [compact_int(level), compact_int(cap)]
 		if maxed:
 			row_values[index].text = current + (" items / fully upgraded" if id == "capacity" else " / fully upgraded")
+			if id in ["ballast","pressure","flux"]:
+				var prefix:String={"ballast":"S thrust: ","pressure":"Deep time drain: ","flux":"Deep pickup: "}[id]
+				row_values[index].text=prefix+row_values[index].text
 			row_buttons[index].text = "MAX"
 			row_buttons[index].disabled = true
 			row_buttons[index].icon = null
 			continue
-		var next := _format_value(float(game.rules.effective(id, level + 1)), index)
-		var price: int = game.rules.price(id, level)
+		var next := _format_value(float(game.rules.effective(id, level + 1,deepwater)), index)
+		var price: int = game.rules.price(id, level,deepwater)
 		var affordable: bool = game.ledger.can_buy(id, game.rules)
 		row_values[index].text = "%s  →  %s" % [current, next]
+		if id in ["ballast","pressure","flux"]:
+			var prefix:String={"ballast":"S thrust: ","pressure":"Deep time drain: ","flux":"Deep pickup: "}[id]
+			row_values[index].text=prefix+row_values[index].text
 		if id == "capacity":
 			row_values[index].text += " items"
 		row_buttons[index].text = "Limit" if price <= 0 else "%s %s" % ["Buy" if affordable else "Need", compact_int(price)]
@@ -248,6 +273,10 @@ static func compact_int(number: int) -> String:
 	return str(number)
 
 func _format_value(value: float, index: int) -> String:
+	var id:String=UPGRADE_IDS[index]
+	if id=="ballast":return "+%d%%" % roundi(value*100.0)
+	if id=="pressure":return "-%d%%" % roundi(value*100.0)
+	if id=="flux":return "+%d px" % roundi(value)
 	if UPGRADE_IDS[index] == "capacity":
 		return "%d" % roundi(value)
 	if UPGRADE_IDS[index] in ["value","spawn"]:

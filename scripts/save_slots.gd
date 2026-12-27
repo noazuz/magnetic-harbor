@@ -175,6 +175,7 @@ func _copy_state(target: Ledger, source: Ledger, world: Dictionary) -> void:
 	target.treasure_page = source.treasure_page
 	target.boat_offer = source.boat_offer
 	target.boat_page = source.boat_page
+	target.progression.restore(source.progression.snapshot())
 
 func _clone_memory(source: Ledger) -> Ledger:
 	var copy := Ledger.new()

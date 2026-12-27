@@ -1,9 +1,5 @@
 [gd_resource type="Resource" format=3 uid="uid://ctmov01r0kl0a"]
 
-[ext_resource type="AudioStream" uid="uid://cm7j4fe8lr3rp" path="res://assets/audio/pickup.ogg" id="1_eflr1"]
-[ext_resource type="AudioStream" uid="uid://dq0xmqdracpva" path="res://assets/audio/panel_close.ogg" id="2_28mqa"]
-[ext_resource type="AudioStream" uid="uid://di3cis1d38qx1" path="res://assets/audio/shop_open.ogg" id="3_8x30f"]
-[ext_resource type="AudioStream" uid="uid://bghjn8jltykw7" path="res://assets/audio/bank.ogg" id="4_k86m8"]
 [ext_resource type="Script" uid="uid://dfcx6htgrjs3f" path="res://scripts/menu_tuning.gd" id="menu"]
 [ext_resource type="AudioStream" uid="uid://6kkxddgrr2pr" path="res://assets/audio/menu_gnossienne.ogg" id="music"]
 

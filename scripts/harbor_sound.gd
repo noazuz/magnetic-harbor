@@ -1,13 +1,12 @@
 extends Node
 ## Licenses: assets/audio/SOURCES.md, UI-SOURCES.md and MUSIC-SOURCES.md.
 ## Each score keeps its playback position while the other one is audible.
-const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound"}
-const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done"]
+const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound"}
+const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite"]
 ## Тривалість м’якого вступу музики, с.
 @export_range(0.05, 5.0, 0.05, "suffix:с") var вступ_музики: float = 1.35
 const PITCH_VARIATION := [1.0,1.035,.986]
-## Semantic IDs remain available for game/test callers, but all accepted
-## interface actions play one and the same source, pitch and UI bus.
+## Interface actions share the button click, with a dedicated cue for sales.
 const UI_IDS := ["shop_click","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","sale","purchase"]
 @export_group("Звук кнопок")
 @export_range(-30.0,0.0,0.5,"suffix:дБ") var гучність_кнопок_дб: float = -21.0:
@@ -218,12 +217,12 @@ func cue(id: String, audible_ui: bool=true) -> void:
 	# A transaction may confirm after its accepted button already clicked.
 	# Retain semantic counters but never replay the same UI voice.
 	if is_ui and not audible_ui: return
-	var player_id := "shop_click" if is_ui else id
+	var player_id := "shop_click" if is_ui and id != "sale" else id
 	var p: AudioStreamPlayer=voices[player_id]
 	if is_ui:
 		ui_activations+=1
 		last_ui_activation_usec=Time.get_ticks_usec()
-	if muted or not p.stream or (is_ui and effects_level<=0.0):
+	if muted or not p.stream or ((is_ui or id=="level_up") and effects_level<=0.0):
 		return
 	p.pitch_scale=PITCH_VARIATION[(int(fired[id])-1)%PITCH_VARIATION.size()] if id=="pickup" else float(base_pitch.get(player_id,1.0))
 	p.play()

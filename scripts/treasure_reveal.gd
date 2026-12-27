@@ -8,19 +8,15 @@ enum RevealState { CLOSED, DRAGGING, OPENING, RISING, FLYING, DONE, WAITING }
 const BODY_SIZE := Vector2(96, 72)
 const CAVITY := Vector2(49, 37)
 const BOTTLE_ANCHOR := Vector2(16, 46)
-const LIDS: Array[Texture2D] = [
-	preload("res://assets/ui/treasure_reveal/chest_lid_00.png"),
-	preload("res://assets/ui/treasure_reveal/chest_lid_01.png"),
-	preload("res://assets/ui/treasure_reveal/chest_lid_02.png"),
-	preload("res://assets/ui/treasure_reveal/chest_lid_03.png"),
-	preload("res://assets/ui/treasure_reveal/chest_lid_04.png"),
-	preload("res://assets/ui/treasure_reveal/chest_lid_05.png"),
-	preload("res://assets/ui/treasure_reveal/chest_lid_06.png")
-]
+## One rigid lid turning around its back rim (tools/chest_lid_art.py).
+const LID_FRAMES := 36
+## The lid rests a little short of its last frame, leaving room for the swing.
+const LID_REST := 0.93
+const DRAG_OPEN_LIMIT := 0.42
 
 @export_group("Відкриття скрині")
 @export_range(20.0, 100.0, 1.0, "suffix:px") var поріг_руху: float = 46.0
-@export_range(0.10, 1.0, 0.01, "suffix:с") var відкрити_за: float = 0.54
+@export_range(0.10, 1.0, 0.01, "suffix:с") var відкрити_за: float = 0.62
 @export_range(0.10, 1.0, 0.01, "suffix:с") var повернути_за: float = 0.24
 @export_group("Поява мапи")
 @export_range(0.2, 2.0, 0.02, "suffix:с") var підйом_за: float = 0.82
@@ -35,8 +31,13 @@ const LIDS: Array[Texture2D] = [
 @onready var panel: Panel = $Panel
 @onready var stage: Panel = $Panel/Scene
 @onready var body: TextureRect = $Panel/Scene/Body
-@onready var lid: TextureRect = $Panel/Scene/Lid
-@onready var bottle: TextureRect = $Panel/Scene/Bottle
+@onready var lid: Control = $Panel/Scene/Lid
+@onready var lid_art: Node2D = $Panel/Scene/Lid/Artwork
+@onready var lid_face: Sprite2D = $Panel/Scene/Lid/Artwork/Face
+@onready var glow: TextureRect = $Panel/Scene/Glow
+@onready var motes: CPUParticles2D = $Panel/Scene/Motes
+@onready var bottle_clip: Control = $Panel/Scene/BottleClip
+@onready var bottle: TextureRect = $Panel/Scene/BottleClip/Bottle
 @onready var hint: Label = $Panel/Hint
 @onready var title: Label = $Panel/Header
 
@@ -59,6 +60,7 @@ var _reveal_serial := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	lid_art.scale = lid.size / BODY_SIZE
 	_bottle_rect = Rect2(bottle.position, bottle.size)
 	panel.pivot_offset = panel.size * 0.5
 	bottle.pivot_offset = bottle.size * 0.5
@@ -92,14 +94,14 @@ func reset_reveal() -> void:
 		_motion.kill()
 	if is_instance_valid(_entrance):
 		_entrance.kill()
-	if bottle.get_parent() != stage:
-		bottle.reparent(stage, false)
-		stage.move_child(bottle, lid.get_index() + 1)
+	if bottle.get_parent() != bottle_clip:
+		bottle.reparent(bottle_clip, false)
+	glow.modulate.a = 0.0
+	motes.emitting = false
 	bottle.position = _bottle_rect.position
 	bottle.size = _bottle_rect.size
 	bottle.scale = Vector2.ONE
 	bottle.rotation = 0.0
-	bottle.modulate.a = 0.0
 	bottle.hide()
 	shade.modulate.a = 1.0
 	panel.modulate.a = 1.0
@@ -135,8 +137,8 @@ func _input(event: InputEvent) -> void:
 			if is_instance_valid(_motion):
 				_motion.kill()
 			state = RevealState.DRAGGING
-			_drag_start = _local_point(event.position)
-			_drag_distance = 0.0
+			_drag_distance = progress * поріг_руху / DRAG_OPEN_LIMIT
+			_drag_start = _local_point(event.position) + Vector2(0.0, _drag_distance)
 		elif not event.pressed and state == RevealState.DRAGGING:
 			_update_drag(event.position)
 			if _drag_distance >= поріг_руху:
@@ -147,6 +149,9 @@ func _input(event: InputEvent) -> void:
 				_motion.tween_method(_set_lid, progress, 0.0, повернути_за).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	elif event is InputEventMouseMotion and state == RevealState.DRAGGING:
 		_update_drag(event.position)
+		# Past the balance point the lid carries itself over; no release needed.
+		if _drag_distance >= поріг_руху:
+			_commit_open()
 
 func _local_point(point: Vector2) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * point
@@ -158,19 +163,24 @@ func _lid_hit(point: Vector2) -> bool:
 
 func _update_drag(point: Vector2) -> void:
 	_drag_distance = maxf(0.0, _drag_start.y - _local_point(point).y)
-	_set_lid(clampf(_drag_distance / поріг_руху, 0.0, 1.0) * 0.88)
+	_set_lid(clampf(_drag_distance / поріг_руху, 0.0, 1.0) * DRAG_OPEN_LIMIT)
 
 func _set_lid(amount: float) -> void:
 	progress = clampf(amount, 0.0, 1.0)
-	lid.texture = LIDS[clampi(roundi(progress * (LIDS.size() - 1)), 0, LIDS.size() - 1)]
+	lid_face.frame = roundi(progress * (LID_FRAMES - 1))
+	# Light escapes as soon as the rim clears the front wall.
+	glow.modulate.a = smoothstep(0.12, LID_REST, progress)
 
 func _commit_open() -> void:
 	state = RevealState.OPENING
 	hint.text = "..."
 	reveal_cue.emit("reel")
+	motes.restart()
 	_motion = create_tween()
-	_motion.tween_method(_set_lid, progress, 1.0, maxf(0.12, відкрити_за * (1.0 - progress))).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_motion.tween_interval(0.14)
+	# One accelerating swing from wherever the hand left it, then a short settle.
+	_motion.tween_method(_set_lid, progress, 1.0, відкрити_за).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_motion.tween_method(_set_lid, 1.0, LID_REST - 0.03, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_motion.tween_method(_set_lid, LID_REST - 0.03, LID_REST, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_motion.tween_callback(_rise_bottle)
 
 func _rise_bottle() -> void:
@@ -181,16 +191,15 @@ func _rise_bottle() -> void:
 	var native_scale := body.size / BODY_SIZE
 	var bottle_scale := bottle.size / Vector2(32, 48)
 	var cavity := body.position + CAVITY * native_scale
-	var initial := cavity + Vector2(0.0, 44.0) - BOTTLE_ANCHOR * bottle_scale
+	# Starts wholly below the rim: the clip and front wall reveal it, no fading.
+	var initial := Vector2(cavity.x - BOTTLE_ANCHOR.x * bottle_scale.x, bottle_clip.size.y)
 	var lifted := cavity - Vector2(0.0, 23.0) - BOTTLE_ANCHOR * bottle_scale
 	bottle.position = initial
-	bottle.modulate.a = 0.0
 	bottle.rotation = -0.08
 	reveal_cue.emit("pickup")
 	_motion = create_tween()
 	_motion.set_parallel(true)
 	_motion.tween_property(bottle, "position", lifted, підйом_за).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_motion.tween_property(bottle, "modulate:a", 1.0, підйом_за * 0.40)
 	_motion.tween_property(bottle, "rotation", 0.04, підйом_за).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_motion.chain().tween_interval(пауза_знахідки)
 	_motion.chain().tween_callback(_offer_continue)

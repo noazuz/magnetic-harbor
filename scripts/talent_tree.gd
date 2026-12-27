@@ -1,0 +1,811 @@
+extends Control
+## A native, mouse/keyboard accessible talent chart. The authoritative model
+## remains the saved progression ledger; this view never mutates points itself.
+const GLYPHS: Texture2D = preload("res://art/ui/talent/glyphs_r70.png")
+const MEDALLIONS: Texture2D = preload("res://art/ui/talent/medallions.png")
+const BOOK_TAB_STYLE: StyleBox = preload("res://scenes/ui/copper/button.tres")
+const JOURNAL_ATLAS: Texture2D = preload("res://art/ui/talent/journal_illustrations_r69.png")
+const DEFENSE_GLYPHS: Texture2D = preload("res://art/ui/talent/defense_glyphs.png")
+const DEFENSE_MEDALLIONS: Texture2D = preload("res://art/ui/talent/defense_medallions.png")
+const DEFENSE_ILLUSTRATION: Texture2D = preload("res://art/ui/talent/defense_illustration.png")
+const DEFENSE_GLYPH_IDS := ["reinforced_line","defense_emblem","defense_unknown"]
+const DEFENSE_INDEX := 3
+## Future Defense talents: drawn as question marks, never part of the catalog.
+const MYSTERY_TALENTS: Array[Dictionary] = [
+	{"id":"defense_unknown_1","branch":"defense","position":Vector2(0,1),"prerequisites":{"reinforced_line":1},"mystery":true},
+	{"id":"defense_unknown_2","branch":"defense","position":Vector2(1,1),"prerequisites":{"reinforced_line":1},"mystery":true},
+	{"id":"defense_unknown_3","branch":"defense","position":Vector2(0,2),"prerequisites":{"defense_unknown_1":1},"mystery":true},
+	{"id":"defense_unknown_4","branch":"defense","position":Vector2(1,2),"prerequisites":{"defense_unknown_2":1},"mystery":true},
+	{"id":"defense_unknown_5","branch":"defense","position":Vector2(0,3),"prerequisites":{"defense_unknown_3":1,"defense_unknown_4":1},"mystery":true},
+]
+const BRANCH_IDS := ["magnet","explorer","merchant","defense"]
+const BRANCH_NAMES := ["Magnet","Explorer","Merchant","Defense"]
+const BRANCH_COLORS := [Color("#daa16f"),Color("#80c3b7"),Color("#dec480"),Color("#94aee0")]
+const GLYPH_IDS := [
+	"magnet_pull","steady_hand","sure_grip","swift_reel","wide_sweep","ironheart",
+	"deep_breath","long_line","calm_descent","return_reserve","abyss_focus","second_wind",
+	"fair_trade","appraisal","cargo_pack","bulk_dealer","salvage_scholar","master_salvor"
+]
+const LABEL_COLOR := Color("#503421")
+const MUTED_COLOR := Color("#715337")
+const INK_ACCENT := Color("#743920")
+const POINT_COLOR := Color("#f4d28c")
+const NODE_SIZE := Vector2(34,34)
+const ROOT_IDS := ["magnet_pull","deep_breath","fair_trade","reinforced_line"]
+const CATEGORY_SUMMARIES := ["Magnet strength and handling","Depth, cable and dive time","Trade, cargo and bonus XP","Line protection from fish"]
+const BOOK_OPEN_SECONDS := 0.48
+const BOOK_CLOSE_SECONDS := 0.34
+
+var game
+var is_open := false
+var selected_id := "magnet_pull"
+var current_branch: String = ""
+var opening: bool = false
+var closing: bool = false
+var _book_progress: float = 0.0
+var _book_epoch: int = 0
+var _backing_alpha: float = 0.79
+var category_buttons: Dictionary = {}
+var _last_branch_selection: Dictionary = {}
+var back_button: Button
+var branch_heading: Label
+var branch_heading_count: Label
+var branch_ribbon: Panel
+var catalog: Array[Dictionary] = []
+var talent_by_id: Dictionary = {}
+var node_buttons: Dictionary = {}
+var mystery_nodes: Array[Panel] = []
+var rank_pips: Dictionary = {}
+var centers: Dictionary = {}
+var states: Dictionary = {}
+var branch_totals: Dictionary = {}
+var _glyph_cache: Dictionary = {}
+var _medal_cache: Dictionary = {}
+var _illustration_cache: Dictionary = {}
+var _style_cache: Dictionary = {}
+var _visual_keys: Dictionary = {}
+var _reveal: Tween
+var _flash: Tween
+var _last_progression
+var _rank_motion: Tween
+var _rank_model
+var _rank_key: String = ""
+var _rank_target: float = -1.0
+var _header_xp_motion: Tween
+var _header_xp_model
+var _header_xp_level: int = -1
+var _header_xp_target: float = -1.0
+
+@onready var backing: ColorRect = $Backing
+@onready var chart: Control = $Backing/ChartPanel
+@onready var category_spread: Control = $Backing/ChartPanel/CategorySpread
+@onready var opening_pages: Control = $Backing/OpeningPages
+@onready var nodes: Control = $Backing/ChartPanel/TalentNodes
+@onready var routes: Control = $Backing/ChartPanel/RouteLines
+@onready var headers: Control = $Backing/ChartPanel/BranchHeaders
+@onready var close_button: Button = $Backing/ChartPanel/Close
+@onready var level_well: Panel = $Backing/ChartPanel/LevelWell
+@onready var point_well: Panel = $Backing/ChartPanel/PointWell
+@onready var points_label: Label = $Backing/ChartPanel/Points
+@onready var level_label: Label = $Backing/ChartPanel/Level
+@onready var experience_label: Label = $Backing/ChartPanel/Experience
+@onready var header_xp_meter: ProgressBar = $Backing/ChartPanel/HeaderExperienceBar
+@onready var inspector: Control = $Backing/ChartPanel/Inspector
+@onready var detail_branch: Label = $Backing/ChartPanel/Inspector/Branch
+@onready var detail_name: Label = $Backing/ChartPanel/Inspector/TalentName
+@onready var detail_icon: TextureRect = $Backing/ChartPanel/Inspector/Icon
+@onready var detail_medal: TextureRect = $Backing/ChartPanel/Inspector/Medallion
+@onready var detail_illustration: TextureRect = $Backing/ChartPanel/Inspector/Illustration
+@onready var _unlearned_illustration_material: Material = detail_illustration.material
+@onready var detail_rank: Label = $Backing/ChartPanel/Inspector/Rank
+@onready var rank_meter: ProgressBar = $Backing/ChartPanel/Inspector/RankMeter
+@onready var description: Label = $Backing/ChartPanel/Inspector/Description
+@onready var requirements: RichTextLabel = $Backing/ChartPanel/Inspector/Requirements
+@onready var unlock_button: Button = $Backing/ChartPanel/Inspector/Unlock
+@onready var status_label: Label = $Backing/ChartPanel/Inspector/Status
+
+# The same authoritative controls move between overview and branch header.
+# Store their authored header geometry and fonts once, so branch pages retain
+# the exact pre-existing UI and no duplicated XP/point state is created.
+var _progression_header_rects:Dictionary={}
+var _progression_header_fonts:Dictionary={}
+var _overview_card_layout:bool=false
+
+func _capture_progression_layout()->void:
+	for control in [level_well,point_well,level_label,experience_label,header_xp_meter,points_label]:
+		_progression_header_rects[control]=Rect2(control.position,control.size)
+	for label in [level_label,experience_label,points_label]:
+		_progression_header_fonts[label]=label.get_theme_font_size("font_size")
+
+func _place_card_control(control:Control,rect:Rect2)->void:
+	control.position=rect.position
+	control.size=rect.size
+
+func _layout_progression_cards(overview:bool)->void:
+	if _progression_header_rects.is_empty() or _overview_card_layout==overview:return
+	_overview_card_layout=overview
+	if overview:
+		# Right parchment page, centered horizontally and vertically with
+		# generous margins. Header close control is independent and unchanged.
+		level_label.add_theme_font_size_override("font_size",18)
+		experience_label.add_theme_font_size_override("font_size",12)
+		points_label.add_theme_font_size_override("font_size",20)
+		_place_card_control(level_well,Rect2(375,102,194,62))
+		_place_card_control(level_label,Rect2(388,109,75,23))
+		_place_card_control(experience_label,Rect2(468,113,88,18))
+		_place_card_control(header_xp_meter,Rect2(386,135,172,24))
+		_place_card_control(point_well,Rect2(375,186,194,52))
+		_place_card_control(points_label,Rect2(384,196,176,32))
+	else:
+		for label in _progression_header_fonts:
+			label.add_theme_font_size_override("font_size",int(_progression_header_fonts[label]))
+		for control in _progression_header_rects:
+			_place_card_control(control,_progression_header_rects[control])
+		# Label minimum size is recomputed deferred after font overrides.
+		# Restore the authored rect again after that notification, before the
+		# following rendered frame, rather than retaining overview-sized labels.
+		_restore_header_sizes.call_deferred()
+
+func _restore_header_sizes()->void:
+	if _overview_card_layout:return
+	for control in _progression_header_rects:
+		_place_card_control(control,_progression_header_rects[control])
+
+func bind(owner_game) -> void:
+	game = owner_game
+	_capture_progression_layout()
+	_backing_alpha=backing.color.a
+	# The fixed artwork/controls cross-fade over the fully unfolded leaf.
+	backing.move_child(opening_pages,chart.get_index())
+	catalog.assign(game.progression.catalog(game.rules))
+	_last_progression = game.progression
+	close_button.pressed.connect(request_close.bind(close_button))
+	unlock_button.pressed.connect(_request_unlock.bind(unlock_button))
+	game.progression_changed.connect(_on_progression_changed)
+	_build_branches()
+	_build_nodes()
+	_build_mystery_nodes()
+	_apply_page()
+	backing.hide()
+	set_process(false)
+
+func _glyph(id:String) -> AtlasTexture:
+	if _glyph_cache.has(id):return _glyph_cache[id] as AtlasTexture
+	var defense := DEFENSE_GLYPH_IDS.find(id)
+	var index := defense if defense>=0 else maxi(0,GLYPH_IDS.find(id))
+	var icon := AtlasTexture.new()
+	icon.atlas = DEFENSE_GLYPHS if defense>=0 else GLYPHS
+	icon.region = Rect2((index%6)*24,floori(index/6.0)*24,24,24)
+	icon.filter_clip = true
+	_glyph_cache[id] = icon
+	return icon
+
+func _illustration(id:String) -> AtlasTexture:
+	if _illustration_cache.has(id):return _illustration_cache[id] as AtlasTexture
+	var index := maxi(0,GLYPH_IDS.find(id))
+	var art := AtlasTexture.new()
+	art.atlas = DEFENSE_ILLUSTRATION if id=="reinforced_line" else JOURNAL_ATLAS
+	art.region = Rect2((index%6)*432,floori(index/6.0)*168,432,168)
+	art.filter_clip = true
+	_illustration_cache[id]=art
+	return art
+
+func _medal(branch:int,state:int) -> AtlasTexture:
+	var key := Vector2i(branch,state)
+	if _medal_cache.has(key):return _medal_cache[key] as AtlasTexture
+	var tex := AtlasTexture.new()
+	tex.atlas = DEFENSE_MEDALLIONS if branch==DEFENSE_INDEX else MEDALLIONS
+	tex.region = Rect2(state*38,0 if branch==DEFENSE_INDEX else branch*38,38,38)
+	tex.filter_clip = true
+	_medal_cache[key] = tex
+	return tex
+
+func _style(branch:int,state:int) -> StyleBoxTexture:
+	var key := Vector2i(branch,state)
+	if _style_cache.has(key):return _style_cache[key] as StyleBoxTexture
+	var decoration := StyleBoxTexture.new()
+	decoration.texture = _medal(branch,state)
+	_style_cache[key] = decoration
+	return decoration
+
+func _label(parent:Node,node_name:String,rect:Rect2,text:String,font_size:int,color:Color) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.position = rect.position
+	label.size = rect.size
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size",font_size)
+	label.add_theme_color_override("font_color",color)
+	label.add_theme_color_override("font_outline_color",Color("#172a33"))
+	label.add_theme_constant_override("outline_size",0)
+	parent.add_child(label)
+	return label
+
+func _build_branches() -> void:
+	# The first spread is a real accessible category menu. The opposite
+	# page displays the actual XP and skill point cards.
+	for i in range(DEFENSE_INDEX):_build_category(i)
+
+	# The single-discipline view keeps an explicit Back action and a wide,
+	# branch-specific ribbon without moving the common header/inspector.
+	back_button=Button.new()
+	back_button.name="BackToCategories"
+	back_button.position=Vector2(54,67)
+	back_button.size=Vector2(65,24)
+	back_button.text="< Back"
+	back_button.accessibility_name="Back to talent disciplines"
+	back_button.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	back_button.tooltip_text=""
+	headers.add_child(back_button)
+	back_button.pressed.connect(_request_categories.bind(back_button))
+	branch_ribbon=Panel.new()
+	branch_ribbon.name="SelectedBranchRibbon"
+	branch_ribbon.position=Vector2(124,67)
+	branch_ribbon.size=Vector2(212,24)
+	branch_ribbon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	branch_ribbon.add_theme_stylebox_override("panel",BOOK_TAB_STYLE)
+	headers.add_child(branch_ribbon)
+	branch_heading=_label(headers,"SelectedBranchHeading",Rect2(131,67,143,24),"Magnet",15,Color("#fbe6bd"))
+	branch_heading.theme_type_variation=&"LedgerHeading"
+	branch_heading.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	branch_heading_count=_label(headers,"SelectedBranchRanks",Rect2(276,67,52,24),"0 / 0",11,Color("#ebcfa6"))
+	branch_heading_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	branch_heading_count.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+
+func _build_category(i:int) -> void:
+	var branch:String=BRANCH_IDS[i]
+	var y:=74.0+59.0*i
+	var button:=Button.new()
+	button.name=BRANCH_NAMES[i]+"Category"
+	button.position=Vector2(54.0,y)
+	button.size=Vector2(282,47)
+	button.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	button.focus_mode=Control.FOCUS_ALL
+	button.tooltip_text=""
+	button.accessibility_name="Open "+BRANCH_NAMES[i]+" talents"
+	button.set_meta("branch",branch)
+	category_spread.add_child(button)
+	category_buttons[branch]=button
+	button.pressed.connect(_request_branch.bind(branch,button))
+	var medallion:=TextureRect.new()
+	medallion.name="BranchMedallion"
+	medallion.position=Vector2(9,7)
+	medallion.size=Vector2(34,34)
+	medallion.texture=_medal(i,1)
+	medallion.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	medallion.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	medallion.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	medallion.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	button.add_child(medallion)
+	var icon:=TextureRect.new()
+	icon.name="BranchEmblem"
+	icon.position=Vector2(14,12)
+	icon.size=Vector2(24,24)
+	icon.texture=_glyph("defense_emblem" if i==DEFENSE_INDEX else ROOT_IDS[i])
+	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	button.add_child(icon)
+	var name_label:=_label(button,"BranchName",Rect2(49,3,173,20),BRANCH_NAMES[i],16,BRANCH_COLORS[i].lightened(.22))
+	name_label.theme_type_variation=&"LedgerHeading"
+	name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var text_label:=_label(button,"BranchSummary",Rect2(50,25,221,15),CATEGORY_SUMMARIES[i],10,Color("#dbcbaa"))
+	text_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var count:=_label(button,"BranchRanks",Rect2(216,4,55,20),"0 / 0",12,Color("#ebcfa6"))
+	count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	count.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	branch_totals[branch]=count
+
+func _position_for(item: Dictionary) -> Vector2:
+	var cell:Vector2=item.position
+	var column:=int(cell.x)
+	var row:=int(cell.y)
+	var center:=198.0
+	if row in [1,2]:center+=-58.0 if column==0 else 58.0
+	return Vector2(center,117.0+48.0*row)
+
+## The Defense card exists only after Pasha's briefing; the first three cards
+## keep their authored places until then and close up to make room afterwards.
+func _layout_categories() -> void:
+	var revealed:bool=game.progression.branch_available("defense")
+	if revealed and not category_buttons.has("defense"):_build_category(DEFENSE_INDEX)
+	var pitch:=44.0 if revealed else 59.0
+	var height:=40.0 if revealed else 47.0
+	var shift:=3.5 if revealed else 0.0
+	var summary:=17.5 if revealed else 25.0
+	for branch in category_buttons:
+		var card:Button=category_buttons[branch]
+		card.visible=branch!="defense" or revealed
+		card.position.y=(72.0 if revealed else 74.0)+pitch*BRANCH_IDS.find(branch)
+		card.size.y=height
+		for part in [["BranchMedallion",7.0],["BranchEmblem",12.0],["BranchName",3.0],["BranchSummary",summary+shift],["BranchRanks",4.0]]:
+			card.get_node(part[0]).position.y=float(part[1])-shift
+
+func _build_mystery_nodes() -> void:
+	for item in MYSTERY_TALENTS:
+		centers[item.id]=_position_for(item)
+		var frame:=Panel.new()
+		frame.name=str(item.id).to_pascal_case()
+		frame.position=centers[item.id]-NODE_SIZE*.5
+		frame.size=NODE_SIZE
+		frame.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		frame.add_theme_stylebox_override("panel",_style(DEFENSE_INDEX,0))
+		var mark:=TextureRect.new()
+		mark.position=Vector2(5,5)
+		mark.size=Vector2(24,24)
+		mark.texture=_glyph("defense_unknown")
+		mark.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		frame.add_child(mark)
+		nodes.add_child(frame)
+		mystery_nodes.append(frame)
+
+func _apply_page() -> void:
+	var category:=current_branch.is_empty()
+	_layout_categories()
+	for frame in mystery_nodes:frame.visible=current_branch=="defense"
+	category_spread.visible=category
+	_layout_progression_cards(category)
+	headers.visible=not category
+	nodes.visible=not category
+	routes.visible=not category
+	inspector.visible=not category
+	for branch in category_buttons:
+		var card:Button=category_buttons[branch]
+		card.disabled=not category
+		card.focus_mode=Control.FOCUS_ALL if category else Control.FOCUS_NONE
+	for id in node_buttons:
+		var button:Button=node_buttons[id]
+		var allowed:bool=not category and str(talent_by_id[id].branch)==current_branch
+		button.visible=allowed
+		button.disabled=not allowed
+		button.focus_mode=Control.FOCUS_ALL if allowed else Control.FOCUS_NONE
+	back_button.disabled=category
+	back_button.focus_mode=Control.FOCUS_NONE if category else Control.FOCUS_ALL
+
+func _focus_current_page() -> void:
+	if current_branch.is_empty():
+		var category:Button=category_buttons["magnet"]
+		category.grab_focus()
+	elif is_instance_valid(node_buttons.get(selected_id)):
+		node_buttons[selected_id].grab_focus()
+
+# Inspecting or buying a talent changes visible content in place. No global
+# navigation lock is necessary, so its tactile recoil never delays the real
+# operation or the next legal click. Persistence remains synchronous.
+func _in_place_feedback(origin:Button=null) -> bool:
+	if ButtonFeedback.has_pending_activation():return false
+	if origin==null:return true
+	if not is_instance_valid(origin) or not origin.is_visible_in_tree() or origin.disabled:return false
+	var motion=ButtonFeedback.attach_button(origin)
+	if is_instance_valid(motion):motion.ensure_activation_release()
+	return true
+
+func _request_branch(branch:String,origin:Button=null) -> void:
+	if not is_open or opening or closing or not current_branch.is_empty() or branch not in BRANCH_IDS or not game.progression.branch_available(branch):return
+	if not _in_place_feedback(origin):return
+	game.sfx.cue("shop_click")
+	current_branch=branch
+	var index:=BRANCH_IDS.find(branch)
+	selected_id=str(_last_branch_selection.get(branch,ROOT_IDS[index]))
+	_reset_meter_presentation()
+	_apply_page()
+	refresh()
+	_focus_current_page()
+
+func _request_categories(origin:Button=null) -> void:
+	if not is_open or opening or closing or current_branch.is_empty():return
+	if not _in_place_feedback(origin):return
+	game.sfx.cue("panel_close")
+	_last_branch_selection[current_branch]=selected_id
+	current_branch=""
+	_reset_meter_presentation()
+	_apply_page()
+	refresh()
+	_focus_current_page()
+
+func _build_nodes() -> void:
+	for item:Dictionary in catalog:
+		var id:String = item.id
+		talent_by_id[id] = item
+		var center := _position_for(item)
+		centers[id] = center
+		var button := Button.new()
+		button.name = id.capitalize().replace(" ","")+"Talent"
+		button.position = center-NODE_SIZE*.5
+		button.size = NODE_SIZE
+		button.icon = _glyph(id)
+		button.expand_icon = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		button.add_theme_constant_override("icon_max_width",24)
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.focus_mode = Control.FOCUS_ALL
+		button.tooltip_text = ""
+		button.set_meta("talent_id",id)
+		button.pressed.connect(_request_selection.bind(id,button))
+		nodes.add_child(button)
+		node_buttons[id] = button
+		var pips:Array[ColorRect]=[]
+		var cap:int = item.max_rank
+		for rank_index in range(cap):
+			var pip := ColorRect.new()
+			pip.name = "RankPip%d" % (rank_index+1)
+			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pip.position = Vector2(NODE_SIZE.x*.5-(cap*5.0-1.0)*.5+rank_index*5.0,29.0)
+			pip.size = Vector2(4,2)
+			pip.color = Color("#314456")
+			button.add_child(pip)
+			pips.append(pip)
+		rank_pips[id]=pips
+	# Native focus navigation follows authored chart geometry instead of insertion order.
+	for id in node_buttons:
+		var button:Button=node_buttons[id]
+		for pair in [["focus_neighbor_left",Vector2.LEFT],["focus_neighbor_right",Vector2.RIGHT],["focus_neighbor_top",Vector2.UP],["focus_neighbor_bottom",Vector2.DOWN]]:
+			var neighbor := _nearest_direction(id,pair[1])
+			if neighbor!="":button.set(pair[0],button.get_path_to(node_buttons[neighbor]))
+
+func _nearest_direction(id:String, axis:Vector2) -> String:
+	var origin:Vector2=centers[id]
+	var best:=INF
+	var target:=""
+	for other in centers:
+		if other==id or str(talent_by_id[other].branch)!=str(talent_by_id[id].branch):continue
+		var delta:Vector2=centers[other]-origin
+		var forward:=delta.dot(axis)
+		if forward<5.0:continue
+		var sideways:=absf(delta.cross(axis))
+		var metric:=forward+sideways*2.8
+		if metric<best:best=metric;target=other
+	return target
+
+func _prereq_met(item:Dictionary) -> bool:
+	var req:Dictionary=item.get("prerequisites",{})
+	for previous in req.keys():
+		if game.progression.rank(str(previous))<int(req[previous]):return false
+	return true
+
+func _on_progression_changed() -> void:
+	if game==null:return
+	if _last_progression!=game.progression:
+		_last_progression=game.progression
+		selected_id="magnet_pull"
+		current_branch=""
+		_last_branch_selection.clear()
+		_reset_meter_presentation()
+		_apply_page()
+	if is_open:refresh()
+
+func refresh() -> void:
+	if game==null or catalog.is_empty():return
+	var model = game.progression
+	var xp_cap:int=model.next_level_xp()
+	level_label.text="Level %d" % model.level
+	experience_label.text="%d / %d XP" % [model.xp,xp_cap] if xp_cap>0 else "MAX LEVEL"
+	_present_header_xp(model,xp_cap)
+	points_label.text="%d skill point%s" % [model.points,"" if model.points==1 else "s"]
+	points_label.add_theme_color_override("font_color",POINT_COLOR if model.points>0 else (Color("#c2ad85") if current_branch.is_empty() else MUTED_COLOR))
+	var reached:Dictionary={}
+	var capacity:Dictionary={}
+	for item:Dictionary in catalog:
+		var id:String=item.id
+		var branch:String=item.branch
+		var index:=maxi(0,BRANCH_IDS.find(branch))
+		var accent:Color=BRANCH_COLORS[index]
+		var rank:int=model.rank(id)
+		var cap:int=item.max_rank
+		var unlocked:=_prereq_met(item)
+		states[id]={"rank":rank,"available":unlocked,"can_buy":model.can_unlock(id)}
+		reached[branch]=int(reached.get(branch,0))+rank
+		capacity[branch]=int(capacity.get(branch,0))+cap
+		var button:Button=node_buttons[id]
+		var normal_state:=4 if rank>=cap else (2 if rank>0 else (1 if unlocked else 0))
+		var displayed:=3 if selected_id==id else normal_state
+		# The authoritative states above stay current for all 18 talents.
+		# But hidden pages and unchanged visible medallions must not rebuild
+		# expensive theme/tactile Controls on every rank or selection update.
+		if not button.is_visible_in_tree():
+			_visual_keys.erase(id)
+			continue
+		var visual_key:=Vector4i(displayed,normal_state,rank,cap)
+		if _visual_keys.get(id,Vector4i(-1,-1,-1,-1))==visual_key:continue
+		_visual_keys[id]=visual_key
+		button.add_theme_stylebox_override("normal",_style(index,displayed))
+		button.add_theme_stylebox_override("hover",_style(index,displayed if selected_id==id else maxi(1,normal_state)))
+		button.add_theme_stylebox_override("pressed",_style(index,displayed))
+		button.add_theme_stylebox_override("hover_pressed",_style(index,displayed))
+		button.add_theme_color_override("icon_normal_color",Color.WHITE if unlocked or rank>0 else Color(.82,.83,.84,.99))
+		button.add_theme_color_override("icon_hover_color",Color.WHITE if unlocked or rank>0 else Color(.90,.91,.92,1))
+		button.add_theme_color_override("icon_pressed_color",Color.WHITE if unlocked or rank>0 else Color(.80,.81,.83,1))
+		var pips:Array=rank_pips[id]
+		for i in range(pips.size()):
+			var pip:ColorRect=pips[i]
+			pip.color=Color("#86c7b3") if i<rank else Color("#435263")
+		var state_name:="mastered" if rank>=cap else ("learned" if rank>0 else ("available" if unlocked else "locked"))
+		button.accessibility_name="%s, %s, rank %d of %d" % [str(item.name),state_name,rank,cap]
+		var motion=ButtonFeedback.component(button)
+		if is_instance_valid(motion):motion.sync_visual(true)
+	for branch in branch_totals:
+		var count:Label=branch_totals[branch]
+		count.text="%d / %d" % [int(reached.get(branch,0)),int(capacity.get(branch,0))]
+	var active_catalog:Array[Dictionary]=[]
+	if not current_branch.is_empty():
+		var index:=BRANCH_IDS.find(current_branch)
+		branch_heading.text=BRANCH_NAMES[index]
+		branch_heading.add_theme_color_override("font_color",BRANCH_COLORS[index].lightened(.2))
+		branch_heading_count.text="%d / %d" % [int(reached.get(current_branch,0)),int(capacity.get(current_branch,0))]
+		for item in catalog:
+			if str(item.branch)==current_branch:active_catalog.append(item)
+		if current_branch=="defense":active_catalog.append_array(MYSTERY_TALENTS)
+	routes.present(active_catalog,centers,states,selected_id)
+	if not current_branch.is_empty():_refresh_inspector()
+
+func _present_header_xp(model, xp_cap:int) -> void:
+	var target:=clampf(float(model.xp)/float(xp_cap),0.0,1.0) if xp_cap>0 else 1.0
+	var fresh:bool=_header_xp_model!=model or _header_xp_level<0
+	var new_level:bool=_header_xp_level!=model.level
+	if not fresh and not new_level and is_equal_approx(_header_xp_target,target):return
+	if _header_xp_motion!=null and _header_xp_motion.is_valid():_header_xp_motion.kill()
+	if fresh or ButtonFeedback.reduced_motion:
+		if fresh:header_xp_meter.call("reset_compass")
+		header_xp_meter.value=target
+	else:
+		if new_level:
+			header_xp_meter.value=0.0
+			if model.level>_header_xp_level:header_xp_meter.call("celebrate_level")
+		_header_xp_motion=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_header_xp_motion.tween_property(header_xp_meter,"value",target,.62).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_header_xp_model=model
+	_header_xp_level=model.level
+	_header_xp_target=target
+
+func _present_rank_meter(model,id:String,rank:int,cap:int,accent:Color) -> void:
+	var fresh:bool=_rank_model!=model or _rank_key!=id or _rank_target<0.0
+	if fresh:
+		rank_meter.max_value=float(cap)
+		rank_meter.set("segments",cap)
+		rank_meter.set("accent",accent)
+	if not fresh and is_equal_approx(_rank_target,float(rank)):return
+	if _rank_motion!=null and _rank_motion.is_valid():_rank_motion.kill()
+	if fresh or ButtonFeedback.reduced_motion or rank<_rank_target:
+		rank_meter.value=float(rank)
+	else:
+		_rank_motion=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_rank_motion.tween_property(rank_meter,"value",float(rank),.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_rank_model=model
+	_rank_key=id
+	_rank_target=float(rank)
+
+func _reset_meter_presentation() -> void:
+	if _rank_motion!=null and _rank_motion.is_valid():_rank_motion.kill()
+	if _header_xp_motion!=null and _header_xp_motion.is_valid():_header_xp_motion.kill()
+	_rank_key=""
+	_rank_target=-1.0
+	_rank_model=null
+	_header_xp_model=null
+	_header_xp_level=-1
+	_header_xp_target=-1.0
+
+func _refresh_inspector() -> void:
+	if not talent_by_id.has(selected_id):return
+	var item:Dictionary=talent_by_id[selected_id]
+	var model=game.progression
+	var branch:=maxi(0,BRANCH_IDS.find(str(item.branch)))
+	var accent:Color=BRANCH_COLORS[branch]
+	var rank:int=model.rank(selected_id)
+	var cap:int=item.max_rank
+	var prereq_ok:=_prereq_met(item)
+	detail_branch.text=BRANCH_NAMES[branch].to_upper()+" PATH"
+	detail_branch.add_theme_color_override("font_color",accent.darkened(.52))
+	detail_name.text=str(item.name)
+	detail_illustration.texture=_illustration(selected_id)
+	# The full-color original artwork belongs only to a truly learned rank.
+	# Re-evaluate the selected talent on every inspector refresh/slot change.
+	detail_illustration.material=null if rank>0 else _unlearned_illustration_material
+	detail_icon.texture=_glyph(selected_id)
+	detail_icon.modulate=Color.WHITE if prereq_ok or rank>0 else Color(.88,.89,.90,1)
+	detail_medal.texture=_medal(branch,3)
+	detail_rank.text="Rank %d / %d" % [rank,cap]
+	_present_rank_meter(model,selected_id,rank,cap,accent)
+	# Use the current world-to-meters scale, including edited tuning.
+	description.text=str(model.talent(selected_id,game.rules).description)
+	# The book has finite writing space; the same authoritative description
+	# uses a slightly smaller serif only for longer multi-line entries.
+	description.add_theme_font_size_override("font_size",11 if description.text.length()>48 else 12)
+	# Fit the illustration beneath the actual wrapped text. Short text earns
+	# a larger print; long text retains full line spacing and a safe gutter.
+	var printed_height:=float(description.get_line_count()*description.get_line_height())
+	var art_top:=clampf(description.position.y+printed_height+5.0,76.0,102.0)
+	detail_illustration.position.y=art_top
+	detail_illustration.size.y=134.0-art_top
+	var req:Dictionary=item.get("prerequisites",{})
+	if req.is_empty():
+		requirements.text="[color=#466b4b]No required talents[/color]"
+	else:
+		var rows:=PackedStringArray()
+		for previous in req.keys():
+			var needed:int=req[previous]
+			var met:bool=model.rank(str(previous))>=needed
+			var req_title:String=str(talent_by_id.get(previous,{}).get("name",previous))
+			rows.append("[color=%s]%s %s  R%d[/color]" % ["#37634b" if met else "#91492e","+" if met else "-",req_title,needed])
+		requirements.text="
+".join(rows)
+	unlock_button.disabled=not model.can_unlock(selected_id) or game.ledger.persistence_blocked
+	status_label.add_theme_color_override("font_color",MUTED_COLOR if unlock_button.disabled else INK_ACCENT)
+	if rank>=cap:
+		unlock_button.text="Mastered"
+		status_label.text="Fully learned"
+	elif not prereq_ok:
+		unlock_button.text="Locked  |  1 point"
+		status_label.text=""
+	elif model.points<1:
+		unlock_button.text="Unlock  |  1 point" if rank==0 else "Upgrade  |  1 point"
+		status_label.text=""
+	elif game.ledger.persistence_blocked:
+		unlock_button.text="Save unavailable"
+		status_label.text="Load a writable save to continue"
+	else:
+		unlock_button.text="Unlock  |  1 point" if rank==0 else "Upgrade  |  1 point"
+		status_label.text=""
+	unlock_button.accessibility_name="%s, %s" % [unlock_button.text,str(item.name)]
+
+func _request_selection(id:String,origin:Button) -> void:
+	if not is_open or opening or closing or current_branch.is_empty() or not talent_by_id.has(id) or str(talent_by_id[id].branch)!=current_branch:return
+	if not _in_place_feedback(origin):return
+	game.sfx.cue("shop_click")
+	selected_id=id
+	_last_branch_selection[current_branch]=id
+	refresh()
+	if not ButtonFeedback.reduced_motion:
+		if _flash!=null and _flash.is_valid():_flash.kill()
+		_flash=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_flash.tween_property(detail_icon,"modulate:a",1.0,.16).from(.56)
+		_flash.parallel().tween_property(detail_illustration,"modulate:a",1.0,.18).from(.25)
+
+func _request_unlock(origin:Button) -> void:
+	if not is_open or opening or closing or current_branch.is_empty() or str(talent_by_id.get(selected_id,{}).get("branch",""))!=current_branch or not game.progression.can_unlock(selected_id) or game.ledger.persistence_blocked:return
+	var id:=selected_id
+	if not _in_place_feedback(origin):return
+	# Spend the actual saved point now, in the native pressed callback.
+	# Recoil and the already-present rank tween are independent visuals.
+	game.sfx.cue("shop_click")
+	if game.purchase_talent(id):
+		# purchase_talent emits progression_changed synchronously; the bound
+		# listener already refreshed the true rank, points and animated meter.
+		status_label.text="Talent learned!" if game.progression.rank(id)==1 else "Talent improved!"
+		status_label.add_theme_color_override("font_color",Color("#326241"))
+		if not ButtonFeedback.reduced_motion:
+			if _flash!=null and _flash.is_valid():_flash.kill()
+			var base_color:Color=detail_icon.modulate
+			_flash=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			_flash.tween_property(detail_icon,"modulate",base_color,.34).from(Color(1.0,.88,.55,1.0))
+			_flash.parallel().tween_property(points_label,"modulate",Color.WHITE,.34).from(Color(1,.83,.45,1))
+	else:
+		status_label.text="Could not save this talent"
+		status_label.add_theme_color_override("font_color",Color("#a0402d"))
+
+func request_open(origin:Button=null) -> void:
+	if is_open or game==null or not game.can_open_talents():return
+	if not _in_place_feedback(origin):return
+	if origin!=null:game.sfx.cue("shop_click")
+	set_open(true,origin==null)
+
+func request_toggle() -> void:
+	# K is a true toggle. ESC only dismisses, so two ESC presses during
+	# closing cannot accidentally reopen the chart or open ordinary Pause.
+	if closing:
+		game.sfx.cue("shop_click")
+		_animate_book(true)
+	elif is_open:
+		request_close()
+	else:
+		request_open()
+
+func request_close(origin:Button=null) -> void:
+	if not is_open or closing:return
+	if not _in_place_feedback(origin):return
+	game.sfx.cue("panel_close")
+	_animate_book(false)
+
+func _stop_book_motion() -> void:
+	_book_epoch+=1
+	if _reveal!=null and _reveal.is_valid():_reveal.kill()
+	_reveal=null
+
+func _present_book_progress(value:float) -> void:
+	_book_progress=clampf(value,0.0,1.0)
+	opening_pages.set("progress",_book_progress)
+	opening_pages.modulate.a=smoothstep(0.0,.12,_book_progress)
+	backing.color.a=_backing_alpha*smoothstep(0.0,.26,_book_progress)
+	# Once the physical pages have settled, let their actual interactive
+	# ink emerge over the exact same image. Hit handlers remain guarded.
+	var ink:=smoothstep(.86,1.0,_book_progress)
+	chart.visible=ink>0.0
+	chart.modulate.a=ink
+
+func _finish_opening(epoch:int) -> void:
+	if epoch!=_book_epoch or not is_open:return
+	opening=false
+	closing=false
+	_present_book_progress(1.0)
+	opening_pages.hide()
+	chart.show()
+	_apply_page()
+	refresh()
+	_focus_current_page()
+
+func _finish_closing(epoch:int) -> void:
+	if epoch!=_book_epoch:return
+	is_open=false
+	opening=false
+	closing=false
+	_book_progress=0.0
+	opening_pages.set("progress",0.0)
+	opening_pages.hide()
+	chart.hide()
+	chart.modulate.a=1.0
+	backing.hide()
+	backing.color.a=_backing_alpha
+	_reset_meter_presentation()
+	game.hud.refresh()
+
+func _animate_book(open_book:bool) -> void:
+	_stop_book_motion()
+	var epoch:=_book_epoch
+	opening=open_book
+	closing=not open_book
+	game._clear_steering()
+	# Do not leave a focused skill or Close button underneath the cover.
+	var focus:=get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focus) and chart.is_ancestor_of(focus):focus.release_focus()
+	if ButtonFeedback.reduced_motion:
+		if open_book:_finish_opening(epoch)
+		else:_finish_closing(epoch)
+		return
+	opening_pages.show()
+	_present_book_progress(_book_progress)
+	var target:=1.0 if open_book else 0.0
+	var duration:float=(BOOK_OPEN_SECONDS if open_book else BOOK_CLOSE_SECONDS)*absf(target-_book_progress)
+	if duration<=.001:
+		if open_book:_finish_opening(epoch)
+		else:_finish_closing(epoch)
+		return
+	_reveal=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_reveal.tween_method(_present_book_progress,_book_progress,target,duration).set_trans(Tween.TRANS_LINEAR)
+	if open_book:
+		_reveal.tween_callback(_finish_opening.bind(epoch))
+	else:
+		_reveal.tween_callback(_finish_closing.bind(epoch))
+
+func set_open(value:bool,audible:bool=true) -> void:
+	if game==null:return
+	if value:
+		if is_open or not game.can_open_talents():return
+		is_open=true
+		_reset_meter_presentation()
+		current_branch=""
+		selected_id="magnet_pull"
+		_last_branch_selection.clear()
+		_apply_page()
+		refresh()
+		_book_progress=0.0
+		backing.show()
+		if audible:game.sfx.cue("shop_click")
+		_animate_book(true)
+		game.hud.refresh()
+	else:
+		# Slot/travel/title lifecycle uses silent immediate cleanup; an ordinary
+		# user dismissal always uses request_close and the real hinge animation.
+		if not is_open:return
+		if audible:
+			request_close()
+			return
+		_stop_book_motion()
+		if _flash!=null and _flash.is_valid():_flash.kill()
+		detail_icon.modulate=Color.WHITE
+		detail_illustration.modulate.a=1.0
+		points_label.modulate=Color.WHITE
+		_finish_closing(_book_epoch)

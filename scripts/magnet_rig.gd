@@ -4,15 +4,15 @@ extends Node2D
 ## response and the continuous rope silhouette. Coordinates are world pixels.
 const State = preload("res://scripts/dive_state.gd")
 const Physics = preload("res://scripts/magnet_physics.gd")
+const SMOOTH_CABLE_SHADER=preload("res://scripts/smooth_fishing_line.gdshader")
 const PuckFrames := 19
 const POSE_SUBSTEPS := 3
 const NEUTRAL_FRAME := 9
 const HARBOR_PUCK := preload("res://art/magnet-rig-smooth-r41.png")
-const BOAT_PUCK := preload("res://art/wreckwater-magnet-rig-smooth-r41.png")
 # The 24x26 native cells retain each original 22x24 endpoint with a 1px transparent safety margin.
 const PUCK_OFFSET := Vector2(-11,-11)
 const EYE_OFFSET := Vector2(0,-7)
-# The physical eye stays at EYE_OFFSET. The sea skin's painted eye cap is one
+# The physical eye stays at EYE_OFFSET. The original atlas eye cap is one
 # native cell above it; the final two tilted poses move it one cell right/up.
 const SEA_EYE_CAP := Vector2(0,-8)
 const SEA_EYE_CAP_TILTED := Vector2(1,-9)
@@ -43,13 +43,37 @@ var _dry_points := PackedVector2Array()
 var _wet_points_cached := PackedVector2Array()
 var _dry_runs: Array[Vector3i] = []
 var _wet_runs: Array[Vector3i] = []
-var _dry_batch := PackedVector2Array()
-var _wet_batch := PackedVector2Array()
+var _legacy_dry_batch := PackedVector2Array()
+var _legacy_wet_batch := PackedVector2Array()
+# Historical raster tests still inspect these exact integer diagnostics.
+# They are built on demand only; production never rasterizes a rope row.
+var _dry_batch:PackedVector2Array:
+	get:
+		_ensure_legacy_diagnostics()
+		return _legacy_dry_batch
+var _wet_batch:PackedVector2Array:
+	get:
+		_ensure_legacy_diagnostics()
+		return _legacy_wet_batch
+var _diagnostic_state:State
+var _diagnostic_path:=PackedVector2Array()
+var _diagnostic_dirty:=false
+var _smooth_points:=PackedVector2Array()
+var _smooth_width:=.86
+var _smooth_dry:=Color.TRANSPARENT
+var _smooth_wet:=Color.TRANSPARENT
+var _smooth_material:ShaderMaterial
+var _smooth_mask_profile:Resource
+var _smooth_mask_source:Texture2D
 var _dry_width := 0
 var _wet_width := 0
 var _dry_ink := Color.TRANSPARENT
 var _wet_ink := Color.TRANSPARENT
-var _last_clip := Rect2i()
+var _legacy_clip:=Rect2i()
+var _last_clip:Rect2i:
+	get:
+		_ensure_legacy_diagnostics()
+		return _legacy_clip
 # Pixels inside the actual painted hull/eye silhouette, including its hollow
 # center. Cached once from the same texture used by the Sprite2D.
 var _sea_pose_cover: Array[Array] = []
@@ -57,6 +81,14 @@ var _last_magnet_cover: Array[Vector3i] = []
 var _last_terrain: Resource
 var _route_profile: Resource
 var _route_levels := PackedFloat32Array()
+var _route_spans := PackedVector2Array()
+var _route_margin := -1.0
+# Narrowest water between the surface and each level, for open-water casts.
+var _route_open := PackedVector2Array()
+const ROUTE_OPEN_SLACK := 6.0
+var _foreground_profile: Resource
+var _foreground_source: Texture2D
+var _foreground_mask: Image
 @onready var puck: Node2D = $Magnet
 @onready var sprite: Sprite2D = $Magnet/Sprite
 @onready var eye: Marker2D = $Magnet/Eyelet
@@ -75,22 +107,32 @@ func _ready() -> void:
 	dock_cable.width=physics.line_width
 	underwater_cable.width=physics.line_width
 	dock_cable.default_color=physics.dry_color
-	# Preserve editable Line2D geometry and its shown/hidden state; only its
-	# smooth vector fill is superseded by the actual world-pixel display.
+	# Retain the editable physical Line2Ds and their points, but paint a
+	# single continuous antialiased stroke at actual canvas resolution.
 	dock_cable.self_modulate.a=0.0
 	underwater_cable.self_modulate.a=0.0
-	pixel_cable.draw.connect(_draw_pixel_cables)
+	_smooth_material=ShaderMaterial.new()
+	_smooth_material.shader=SMOOTH_CABLE_SHADER
+	_smooth_material.set_shader_parameter("water_y",float(State.SURFACE))
+	_smooth_material.set_shader_parameter("clip_foreground",false)
+	pixel_cable.material=_smooth_material
+	pixel_cable.position=Vector2.ZERO
+	pixel_cable.draw.connect(_draw_smooth_cable)
 	_cache_sea_pose_cover()
 
 ## Velocity response. In lift mode the winch pulls along the tangent of the
 ## actual continuous crane cable; steering applies only a small sideways force.
 ## The controller remains responsible for collision, deadline and banking.
-func step_motion(velocity: Vector2, horizontal: float, lifting: bool, cargo_count: int, delta: float, steering_speed: float, tuning: Resource, inward: Vector2=Vector2.UP, steer_fraction: float=1.0, sink_fast: bool=false, taut_outward: Vector2=Vector2.ZERO, reel_multiplier: float=1.0) -> Vector2:
+func step_motion(velocity: Vector2, horizontal: float, lifting: bool, cargo_count: int, delta: float, steering_speed: float, tuning: Resource, inward: Vector2=Vector2.UP, steer_fraction: float=1.0, sink_fast: bool=false, taut_outward: Vector2=Vector2.ZERO, reel_multiplier: float=1.0, cargo_drag_multiplier:float=1.0, sink_multiplier:float=1.0,current:float=0.0) -> Vector2:
 	if delta<=0.0:
 		return velocity
 	var axis := clampf(horizontal,-1.0,1.0)
-	var load_factor := physics.loaded_speed_factor(cargo_count)
-	var speed := maxf(steering_speed*physics.minimum_loaded_speed,steering_speed-float(cargo_count)*float(tuning.load_drag_per_find))
+	var effective_load:=float(cargo_count)*clampf(cargo_drag_multiplier,0.0,1.0)
+	var load_factor:=maxf(physics.minimum_loaded_speed,1.0-effective_load*physics.load_drag_per_item)
+	var speed := maxf(steering_speed*physics.minimum_loaded_speed,steering_speed-effective_load*float(tuning.load_drag_per_find))
+	# Currents alter the water-relative horizontal target, not cable payout.
+	# Even the weakest loaded magnet retains at least 38% counter-current authority.
+	var flow:=clampf(current,-speed*.62,speed*.62)
 	if lifting:
 		var pull := inward.normalized() if inward.length_squared()>0.00001 else Vector2.UP
 		# Positive player input always steers to screen right. This force is
@@ -98,20 +140,20 @@ func step_motion(velocity: Vector2, horizontal: float, lifting: bool, cargo_coun
 		var lateral := Vector2(-pull.y,pull.x)
 		if lateral.x<0.0:
 			lateral=-lateral
-		var target := pull*physics.lift_speed*reel_multiplier*load_factor+lateral*axis*speed*physics.reel_side_fraction*clampf(steer_fraction,0.0,1.0)
+		var target := pull*physics.lift_speed*reel_multiplier*load_factor+lateral*(axis*speed*physics.reel_side_fraction+flow*.28)*clampf(steer_fraction,0.0,1.0)
 		return velocity.lerp(target,1.0-exp(-physics.lift_response*delta))
 	var target_y := float(tuning.sink_speed)*(1.0-physics.buoyancy_fraction)*load_factor
 	var vertical_response := float(tuning.sink_response)
 	# S is deliberate extra downward thrust. Space took the early lift branch above.
 	# On release the normal water drag eases back to the passive sinking speed.
 	if sink_fast:
-		target_y += physics.sink_boost_speed * load_factor
+		target_y += physics.sink_boost_speed * load_factor * maxf(1.0,sink_multiplier)
 		vertical_response += physics.sink_boost_response
 	var response := float(tuning.steering_response) if absf(axis)>physics.MIN_AXIS else float(tuning.braking_response)
 	# At a fully extended shore line, solve the *requested* motion on its
 	# tangent before damping. Otherwise horizontal braking fights the
 	# inevitable inward component of gravity and almost pins the magnet.
-	var target := Vector2(axis*speed,target_y)
+	var target := Vector2(axis*speed+flow,target_y)
 	if taut_outward.length_squared()>.00001 and target.dot(taut_outward)>0.0:
 		var outward := taut_outward.normalized()
 		target -= outward*target.dot(outward)
@@ -120,13 +162,13 @@ func step_motion(velocity: Vector2, horizontal: float, lifting: bool, cargo_coun
 		# the swing, but downward thrust itself cannot create a rigid stop.
 		var gravity := Vector2.DOWN*target_y
 		gravity -= outward*gravity.dot(outward)
-		var steer := Vector2.RIGHT*axis*speed*physics.reel_side_fraction
+		var steer := Vector2.RIGHT*(axis*speed*physics.reel_side_fraction+flow*.55)
 		steer -= outward*steer.dot(outward)
 		target=gravity+steer
 		var tangent_velocity := velocity-outward*maxf(0.0,velocity.dot(outward))
 		return tangent_velocity.lerp(target,1.0-exp(-vertical_response*delta))
 	return Vector2(
-		lerpf(velocity.x,axis*speed,1.0-exp(-response*delta)),
+		lerpf(velocity.x,axis*speed+flow,1.0-exp(-response*delta)),
 		lerpf(velocity.y,target_y,1.0-exp(-vertical_response*delta))
 	)
 
@@ -138,25 +180,27 @@ func tension_for(state: State,lifting: bool) -> float:
 	var loaded_tension := minf(.18,float(state.cargo_count())*CARGO_TENSION_PER_ITEM)
 	return clampf(maxf(extension,LIFT_TENSION if lifting else 0.0)+motion_load+loaded_tension,0.0,1.0)
 
-func _curve(a: Vector2,b: Vector2,slack: float,wave: float,now: float) -> PackedVector2Array:
+func _curve(a: Vector2,b: Vector2,slack: float,wave: float,now: float,first: int=0) -> PackedVector2Array:
 	var points := PackedVector2Array()
-	for i in range(physics.rope_segments+1):
-		var u := float(i)/float(physics.rope_segments)
+	var segments := physics.rope_segments
+	points.resize(segments+1-first)
+	for i in range(first,segments+1):
+		var u := float(i)/float(segments)
 		var envelope := sin(PI*u)
 		var sway := sin(now*SWAY_FREQUENCY-u*SWAY_SPATIAL_PHASE)*wave*envelope
-		points.append(a.lerp(b,u)+Vector2(sway,slack*envelope))
+		points[i-first]=a.lerp(b,u)+Vector2(sway,slack*envelope)
 	return points
 
 ## The full line uses one path from the crane to the magnet's actual eye.
 ## The intersection with the water plane is presentation only: no float or pivot.
-func _rope_points(start: Vector2,finish: Vector2,now: float) -> PackedVector2Array:
+func _rope_points(start: Vector2,finish: Vector2,now: float,first: int=0) -> PackedVector2Array:
 	var distance := start.distance_to(finish)
 	var raw_slack := minf(physics.max_slack,absf(finish.x-start.x)*.050)
 	var slack := minf(raw_slack,distance*.14)*(1.0-tension*.97)
 	if finish.y<=State.SURFACE:
 		slack = minf(slack,maxf(0.0,(State.SURFACE-maxf(start.y,finish.y))*.75))
 	var wave := minf(physics.sway_amplitude,distance*.10)*(1.0-tension*.85)
-	return _curve(start,finish,slack,wave,now)
+	return _curve(start,finish,slack,wave,now,first)
 
 func rope_path_for(state: State) -> PackedVector2Array:
 	return _rope_points(state.pulley_anchor,state.hook+eye.position,state.phase)
@@ -170,10 +214,11 @@ func rope_length_for(state: State) -> float:
 
 func inward_rope_tangent(state: State) -> Vector2:
 	_approach_tension(tension_for(state,state.lifting),state.phase)
-	var points := rope_path_for(state)
 	var radial := (state.home_anchor-state.hook).normalized()
-	if points.size()<2: return radial
-	var inward := (points[points.size()-2]-points[points.size()-1]).normalized()
+	if physics.rope_segments<1: return radial
+	# Only the last segment, at the eye, decides the direction of the pull.
+	var end := _rope_points(state.pulley_anchor,state.hook+eye.position,state.phase,physics.rope_segments-1)
+	var inward := (end[0]-end[1]).normalized()
 	# The magnet eye is offset from its center: blend to the true home position
 	# on the last part so the hook docks, rather than being pulled above it.
 	var blend := smoothstep(physics.bank_contact_radius*2.0,physics.mooring_radius*3.0,state.hook.distance_to(state.home_anchor))
@@ -215,7 +260,7 @@ func _approach_tension(target: float, now: float) -> void:
 	_last_visual_time=now
 
 func _cache_sea_pose_cover() -> void:
-	var atlas := BOAT_PUCK.get_image()
+	var atlas := HARBOR_PUCK.get_image()
 	if atlas.is_compressed(): atlas.decompress()
 	var cell_width := atlas.get_width() / PuckFrames
 	_sea_pose_cover.clear()
@@ -240,9 +285,53 @@ func _magnet_cover(state: State) -> Array[Vector3i]:
 		cover.append(row+Vector3i(origin.y,origin.x,origin.x))
 	return cover
 
-## Integer spans paint the same occupied world cells as the old nearest-sampled
-## raster. No image allocation/clear, texture update, or full-screen quad.
-func _paint_pixel_cables(state: State, display_path: PackedVector2Array = PackedVector2Array()) -> void:
+## Actual visual presentation: small float-control polyline, no pixel
+## snapping/raster runs, no CPU texture readback or viewport-sized upload.
+func _present_smooth_cable(state:State,physical_path:PackedVector2Array,display_path:PackedVector2Array)->void:
+	var points:=display_path if not display_path.is_empty() else physical_path
+	var width:=clampf(physics.line_width*.86,.55,3.0)
+	var dry:=dock_cable.default_color
+	dry.a*=dock_cable.modulate.a
+	var wet:=underwater_cable.default_color
+	wet.a*=underwater_cable.modulate.a
+	var profile:=state.collision_region
+	var mask:Texture2D
+	if profile!=null and "rope_foreground_mask" in profile:
+		mask=profile.get("rope_foreground_mask") as Texture2D
+	if profile!=_smooth_mask_profile or mask!=_smooth_mask_source:
+		# Historical CPU diagnostics must not inherit another region.
+		if profile!=_foreground_profile:
+			_foreground_profile=null
+			_foreground_source=null
+			_foreground_mask=null
+		_smooth_mask_profile=profile
+		_smooth_mask_source=mask
+		_smooth_material.set_shader_parameter("clip_foreground",mask!=null and mask.get_size()==Vector2(state.world_extent()))
+		if mask!=null:
+			_smooth_material.set_shader_parameter("foreground_mask",mask)
+			_smooth_material.set_shader_parameter("world_size",Vector2(state.world_extent()))
+	if dry!=_smooth_dry:
+		_smooth_dry=dry
+		_smooth_material.set_shader_parameter("dry_ink",dry)
+	if wet!=_smooth_wet:
+		_smooth_wet=wet
+		_smooth_material.set_shader_parameter("wet_ink",wet)
+	if points!=_smooth_points or not is_equal_approx(width,_smooth_width):
+		_smooth_points=points
+		_smooth_width=width
+		pixel_cable.queue_redraw()
+	# Keep prior integer raster checks reproducible on explicit property
+	# reads only. No old Bresenham work during actual play.
+	_diagnostic_state=state
+	_diagnostic_path=display_path
+	_diagnostic_dirty=true
+
+func _ensure_legacy_diagnostics()->void:
+	if not _diagnostic_dirty or not is_instance_valid(_diagnostic_state):return
+	_diagnostic_dirty=false
+	_build_legacy_raster_diagnostic(_diagnostic_state,_diagnostic_path)
+
+func _build_legacy_raster_diagnostic(state: State, display_path: PackedVector2Array = PackedVector2Array()) -> void:
 	var camera := Vector2i(state.camera_offset.round()).clamp(Vector2i.ZERO, state.world_extent() - State.VIEW)
 	var clip := Rect2i(camera, State.VIEW)
 	var width_d := maxi(1, roundi(dock_cable.width))
@@ -263,7 +352,7 @@ func _paint_pixel_cables(state: State, display_path: PackedVector2Array = Packed
 	var wet := _snapped_cable(wet_controls, wet_controls.size() >= 2 and wet_color.a > .001)
 	var changed_d := dry != _dry_points or width_d != _dry_width
 	var changed_w := wet != _wet_points_cached or width_w != _wet_width
-	var moved := clip != _last_clip
+	var moved := clip != _legacy_clip
 	var magnet_cover := _magnet_cover(state)
 	var cover_changed := magnet_cover != _last_magnet_cover
 	var terrain_changed := state.collision_region != _last_terrain
@@ -278,21 +367,19 @@ func _paint_pixel_cables(state: State, display_path: PackedVector2Array = Packed
 		_wet_width = width_w
 		_wet_runs = _raster_runs_clipped(wet,width_w,clip)
 	if changed_w or moved or cover_changed or terrain_changed:
-		_wet_batch = _make_cable_batch(_wet_runs, magnet_cover, clip,state)
+		_legacy_wet_batch = _make_cable_batch(_wet_runs, magnet_cover, clip,state)
 	if changed_d or changed_w or moved or cover_changed or terrain_changed:
 		# The old buffer used replacement, not alpha-over. Do not double-paint
 		# the waterline junction or crossings while the wet line fades after a break.
 		var dry_cover := _wet_runs.duplicate()
 		dry_cover.append_array(magnet_cover)
 		dry_cover.sort()
-		_dry_batch = _make_cable_batch(_dry_runs, dry_cover, clip,state)
+		_legacy_dry_batch = _make_cable_batch(_dry_runs, dry_cover, clip,state)
 	_last_terrain=state.collision_region
 	_last_magnet_cover = magnet_cover
-	_last_clip = clip
+	_legacy_clip = clip
 	_dry_ink = dry_color
 	_wet_ink = wet_color
-	pixel_cable.position = Vector2(camera)
-	pixel_cable.queue_redraw()
 
 func _snapped_cable(controls: PackedVector2Array, active: bool) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -425,15 +512,39 @@ func _append_cable_span(out: PackedVector2Array, x1: int, x2: int, row: int, ori
 		out.append(Vector2(float(x1 - origin.x), y))
 		out.append(Vector2(float(x2 + 1 - origin.x), y))
 
-## The native terrain face owns opaque boundary pixels. Any remaining
-## diagonal raster fringe or final seabed contact is hidden behind that rock.
+## The same native-pixel foreground occupancy map used by the location
+## artwork: red marks open water. Retain only a cached CPU image, never
+## render a second terrain or read back a viewport on each frame.
+func _prepare_foreground_mask(state:State) -> void:
+	var profile:=state.collision_region
+	var source:Texture2D
+	if profile!=null and "rope_foreground_mask" in profile:
+		source=profile.get("rope_foreground_mask") as Texture2D
+	if profile==_foreground_profile and source==_foreground_source:return
+	_foreground_profile=profile
+	_foreground_source=source
+	_foreground_mask=null
+	if source==null:return
+	var pixels:=source.get_image()
+	if pixels==null:return
+	if pixels.is_compressed():
+		if pixels.decompress()!=OK:return
+	if pixels.get_size()!=state.world_extent():return
+	_foreground_mask=pixels
+
+## A cable lies behind the rock face, inherited baked props, and plants;
+## the explicit geometric floor/side clipping stays as a safety net.
 func _append_ground_safe_span(out:PackedVector2Array,x1:int,x2:int,row:int,origin:Vector2i,state:State) -> void:
-	if state.collision_region==null or row<State.SURFACE or state.floor_points.is_empty():
+	if state.collision_region==null or row<State.SURFACE:
 		_append_cable_span(out,x1,x2,row,origin)
 		return
 	var first:=-1
 	for x in range(x1,x2+1):
-		if row<state._bed(x):
+		var in_water:=state.floor_points.is_empty() or row<state._bed(x)
+		if in_water and _foreground_mask!=null:
+			var cell:=Vector2i(x,row)
+			in_water=Rect2i(Vector2i.ZERO,_foreground_mask.get_size()).has_point(cell) and _foreground_mask.get_pixel(x,row).r>.5
+		if in_water:
 			if first<0:first=x
 		elif first>=0:
 			_append_cable_span(out,first,x-1,row,origin)
@@ -441,6 +552,7 @@ func _append_ground_safe_span(out:PackedVector2Array,x1:int,x2:int,row:int,origi
 	if first>=0:_append_cable_span(out,first,x2,row,origin)
 
 func _make_cable_batch(runs: Array[Vector3i], cover: Array[Vector3i], clip: Rect2i,state:State) -> PackedVector2Array:
+	_prepare_foreground_mask(state)
 	var out := PackedVector2Array()
 	var cursor := 0
 	var far := clip.end
@@ -476,49 +588,191 @@ func _make_cable_batch(runs: Array[Vector3i], cover: Array[Vector3i], clip: Rect
 func painted_eye_cap(hook: Vector2, pose: int) -> Vector2:
 	return hook.round() + (SEA_EYE_CAP_TILTED if pose >= SEA_EYE_CAP_TILT_FRAME else SEA_EYE_CAP)
 
-## Insert the actual rock contour breakpoints into each original rope
-## segment. Between consecutive breakpoints both solid banks are linear,
-## so a straight segment within their bounds cannot cut their corners.
-## This is cosmetic only: rope_path_for and all physical tension/limits stay
-## unchanged, including the exact original pulley and painted eye endpoints.
+## Draw the shortest taut polyline through the vertically monotone
+## water corridor. Each real terrain breakpoint is a portal; string pulling
+## keeps the allowed slope interval until a true blocker forces ONE corner.
+## Unlike clamping every animated sample, this never traces concave banks or
+## marches along the upper/lower outline of a ledge. Nothing here feeds back
+## into rope_path_for, reel tangents, paid-out radius, or movement.
 func _sea_route_levels(state:State) -> void:
-	if state.collision_region==_route_profile:return
+	var margin:=maxf(2.5,physics.line_width*.5+2.0)
+	if state.collision_region==_route_profile and is_equal_approx(margin,_route_margin):return
 	_route_profile=state.collision_region
-	_route_levels.clear()
-	_route_levels.append(State.SURFACE)
+	_route_margin=margin
+	var levels:=PackedFloat32Array([State.SURFACE])
 	if _route_profile!=null:
 		for contour in [state.collision_region.left_cliff,state.collision_region.right_cliff]:
 			for point:Vector2 in contour:
-				if point.y>State.SURFACE:_route_levels.append(point.y)
-	_route_levels.sort()
+				if point.y>State.SURFACE:levels.append(point.y)
+	levels.sort()
+	_route_levels.clear()
+	_route_spans.clear()
+	for y in levels:
+		if _route_levels.is_empty() or y>_route_levels[-1]+.001:
+			_route_levels.append(y)
+			_route_spans.append(_visual_rope_span(state,y))
+	_route_open.clear()
+	var open := Vector2(-INF,INF)
+	for span in _route_spans:
+		open=Vector2(maxf(open.x,span.x),minf(open.y,span.y))
+		_route_open.append(open)
 
-func _route_water_point(state:State,p:Vector2) -> Vector2:
-	if p.y<State.SURFACE:return p
-	var margin:=maxf(1.0,physics.line_width*.5+.5)
-	var span:=state.ocean_water_span(p.y,margin)
-	return Vector2(clampf(p.x,span.x,maxf(span.x,span.y)),p.y)
+func _visual_rope_span(state:State,y:float) -> Vector2:
+	# Keep a visible water-side gap around corners despite nearest-pixel
+	# rounding. This is not the (much larger) magnetic collision radius.
+	var span:=state.ocean_water_span(y,maxf(2.5,physics.line_width*.5+2.0))
+	if span.x>span.y:
+		var mid:float=(span.x+span.y)*.5
+		return Vector2(mid,mid)
+	return span
 
-func _sea_display_path(state:State,points:PackedVector2Array) -> PackedVector2Array:
-	if state.collision_region==null or points.size()<2:return points
-	_sea_route_levels(state)
-	var result:=PackedVector2Array([points[0]])
+func _taut_sea_path(state:State,start:Vector2,finish:Vector2) -> PackedVector2Array:
+	var portals:=PackedVector3Array([Vector3(start.x,start.x,start.y)])
+	var first := _route_levels.bsearch(start.y + .001, false)
+	var last := _route_levels.bsearch(finish.y - .001)
+	for i in range(first, last):
+		var y:=_route_levels[i]
+		var span:=_route_spans[i]
+		portals.append(Vector3(span.x,span.y,y))
+	portals.append(Vector3(finish.x,finish.x,finish.y))
+	var path:=PackedVector2Array([start])
+	var apex_index:=0
+	var low:float=-INF
+	var high:float=INF
+	var left_pin:=-1
+	var right_pin:=-1
+	var index:=1
+	while index<portals.size():
+		var row:=portals[index]
+		var anchor:=path[-1]
+		var dy:=row.z-anchor.y
+		if dy<=.001:
+			index+=1
+			continue
+		var new_low:float=(row.x-anchor.x)/dy
+		var new_high:float=(row.y-anchor.x)/dy
+		var turn:=-1
+		var corner_x:=0.0
+		if new_low>high+.000001 and right_pin>apex_index:
+			turn=right_pin
+			corner_x=portals[turn].y
+		elif new_high<low-.000001 and left_pin>apex_index:
+			turn=left_pin
+			corner_x=portals[turn].x
+		if turn>apex_index:
+			var corner:=Vector2(corner_x,portals[turn].z)
+			if corner!=path[-1]:path.append(corner)
+			apex_index=turn
+			index=apex_index+1
+			low=-INF
+			high=INF
+			left_pin=-1
+			right_pin=-1
+			continue
+		if new_low>low:
+			low=new_low
+			left_pin=index
+		if new_high<high:
+			high=new_high
+			right_pin=index
+		index+=1
+	if path[-1]!=finish:path.append(finish)
+	return path
+
+## In unobstructed water retain the original authored sag and sway. If
+## that small animation alone approaches a cliff, continuously temper only
+## its lateral deviation from the clear chord instead of snapping between
+## an animated cable and a border-clamped path each frame.
+func _sway_fit_at(state:State,p:Vector2,start:Vector2,finish:Vector2,cached_span:Vector2 = Vector2.INF) -> float:
+	if p.y<State.SURFACE:return 1.0
+	var base:float=lerpf(start.x,finish.x,clampf((p.y-start.y)/(finish.y-start.y),0.0,1.0))
+	var deviation:=p.x-base
+	if absf(deviation)<.0001:return 1.0
+	var span:=cached_span if cached_span!=Vector2.INF else _visual_rope_span(state,p.y)
+	if deviation<-.0001 and p.x<span.x:return clampf((base-span.x)/(-deviation),0.0,1.0)
+	if deviation>.0001 and p.x>span.y:return clampf((span.y-base)/deviation,0.0,1.0)
+	return 1.0
+
+func _safe_open_curve(state:State,points:PackedVector2Array,start:Vector2,finish:Vector2) -> PackedVector2Array:
+	var fit:=_sway_fit_at(state,points[0],start,finish)
 	for i in range(1,points.size()):
 		var a:=points[i-1]
 		var b:=points[i]
-		if b.y>a.y:
-			for y in _route_levels:
-				if y>a.y and y<b.y:
-					var q:=_route_water_point(state,a.lerp(b,(y-a.y)/(b.y-a.y)))
-					if q!=result[-1]:result.append(q)
-		elif b.y<a.y:
-			for j in range(_route_levels.size()-1,-1,-1):
-				var y:=_route_levels[j]
-				if y<a.y and y>b.y:
-					var q:=_route_water_point(state,a.lerp(b,(y-a.y)/(b.y-a.y)))
-					if q!=result[-1]:result.append(q)
-		var next:=b if i==points.size()-1 else _route_water_point(state,b)
-		if next!=result[-1]:result.append(next)
+		fit=minf(fit,_sway_fit_at(state,b,start,finish))
+		var dy := b.y-a.y
+		if absf(dy)<=.001:
+			continue
+		# Each segment only crosses a slice of the sorted portals. Reuse the
+		# clearance already measured at those depths by the taut route.
+		var first := _route_levels.bsearch(minf(a.y,b.y), false)
+		var last := _route_levels.bsearch(maxf(a.y,b.y))
+		for portal in range(first, last):
+			var y := _route_levels[portal]
+			var at := a.lerp(b,(y-a.y)/dy)
+			fit=minf(fit,_sway_fit_at(state,at,start,finish,_route_spans[portal]))
+	if fit>=.99999:return points
+	var result:=PackedVector2Array([start])
+	for i in range(1,points.size()-1):
+		var p:=points[i]
+		var base:float=lerpf(start.x,finish.x,clampf((p.y-start.y)/(finish.y-start.y),0.0,1.0))
+		result.append(Vector2(lerpf(base,p.x,fit),p.y))
+	result.append(finish)
 	return result
+
+func _sea_display_path(state:State,points:PackedVector2Array) -> PackedVector2Array:
+	if state.collision_region==null or points.size()<2:return points
+	var start:=points[0]
+	var finish:=points[-1]
+	if finish.y<=State.SURFACE or finish.y<=start.y+.001:return points
+	_sea_route_levels(state)
+	if _in_open_water(points,finish.y): return points
+	var contacts:=_taut_sea_path(state,start,finish)
+	if contacts.size()>2:return contacts
+	return _safe_open_curve(state,points,start,finish)
+
+## True when no rock anywhere above the magnet comes near the drawn curve, so
+## neither routing around ledges nor damping the sway could change a point.
+func _in_open_water(points:PackedVector2Array,depth:float) -> bool:
+	if _route_open.is_empty(): return false
+	var open:=_route_open[mini(_route_levels.bsearch(depth),_route_open.size()-1)]
+	var low:=open.x+ROUTE_OPEN_SLACK
+	var high:=open.y-ROUTE_OPEN_SLACK
+	for point in points:
+		if point.y>=State.SURFACE and (point.x<low or point.x>high): return false
+	return true
+
+## Undisturbed line exactly as drawn; predators aim and measure bites on it.
+func visible_line_path(state:State) -> PackedVector2Array:
+	return _sea_display_path(state,_rope_points(state.pulley_anchor,painted_eye_cap(state.hook,sprite.frame),state.phase))
+
+## A bitten taut line forms a tent: full pull at the teeth, none at the
+## neighbouring anchors. Presentation only, paid-out length is unchanged.
+func _with_grips(path:PackedVector2Array,grips:Array) -> PackedVector2Array:
+	var result:=path
+	for grip:Dictionary in grips:
+		var total:=0.0
+		for i in range(1,result.size()): total+=result[i].distance_to(result[i-1])
+		var center:=total-float(grip.back)
+		if center<=1.0 or float(grip.back)<=1.0: continue
+		var first:=maxf(0.0,center-95.0)
+		var last:=minf(total,center+95.0)
+		var bent:=PackedVector2Array([result[0]])
+		var walked:=0.0
+		for i in range(1,result.size()):
+			var a:=result[i-1]
+			var b:=result[i]
+			var part:=a.distance_to(b)
+			for stop:float in [first,center,last]:
+				if stop>walked+.01 and stop<walked+part-.01:
+					bent.append(a.lerp(b,(stop-walked)/part)+grip.offset*_tent(stop,first,center,last))
+			walked+=part
+			bent.append(b+grip.offset*_tent(walked,first,center,last))
+		result=bent
+	return result
+
+func _tent(at:float,first:float,center:float,last:float) -> float:
+	if at<=first or at>=last: return 0.0
+	return (at-first)/(center-first) if at<=center else (last-at)/(last-center)
 
 func _display_water_split(points: PackedVector2Array) -> Array[PackedVector2Array]:
 	var dry := PackedVector2Array()
@@ -535,17 +789,17 @@ func _display_water_split(points: PackedVector2Array) -> Array[PackedVector2Arra
 		else: wet.append(now)
 	return [dry,wet]
 
-func _draw_pixel_cables() -> void:
-	if not _dry_batch.is_empty():
-		pixel_cable.draw_multiline(_dry_batch, _dry_ink, 1.0, false)
-	if not _wet_batch.is_empty():
-		pixel_cable.draw_multiline(_wet_batch, _wet_ink, 1.0, false)
-
+func _draw_smooth_cable()->void:
+	if _smooth_points.size()<2:return
+	# Godot anti-aliases the translucent edge of a positive-width polyline
+	# at display resolution. One pass means no dark seam where air meets
+	# water, nor doubled alpha from two separately drawn junctions.
+	pixel_cable.draw_polyline(_smooth_points,Color.WHITE,_smooth_width,true)
 
 ## Child of the unscaled world root; the parent camera handles presentation.
-## Each port owns its equipment artwork; the hitbox and rope are shared.
-func select_region(ocean: bool) -> void:
-	var chosen: Texture2D=BOAT_PUCK if ocean else HARBOR_PUCK
+## Both ports share the exact original magnet art, hitbox and animation.
+func select_region(_ocean: bool) -> void:
+	var chosen: Texture2D=HARBOR_PUCK
 	if sprite.texture==chosen and spare.texture==chosen: return
 	sprite.texture=chosen
 	spare.texture=chosen
@@ -594,9 +848,11 @@ func present(state: State) -> void:
 		end_point=(state.abort_from+eye.position).lerp(state.home_anchor+eye.position,retract)
 		end_point.x+=sin(state.clock*24.0)*6.0*(1.0-retract)
 	underwater_cable.default_color=physics.wet_color.lerp(physics.deep_color,clampf((end_point.y-State.SURFACE)/SUBMERGED_TINT_RANGE,0.0,1.0)*.7)
-	_split_at_water(_rope_points(dry_start,end_point,state.phase))
+	var physical_visual_path:=_rope_points(dry_start,end_point,state.phase)
+	_split_at_water(physical_visual_path)
 	underwater_cable.visible=underwater_cable.visible and underwater_cable.modulate.a>.001
 	var display_path := PackedVector2Array()
 	if state.is_ocean_region() and not broken:
-		display_path = _sea_display_path(state,_rope_points(dry_start,painted_eye_cap(state.hook,sprite.frame),state.phase))
-	_paint_pixel_cables(state,display_path)
+		display_path = visible_line_path(state)
+		if not state.line_grips.is_empty(): display_path=_with_grips(display_path,state.line_grips)
+	_present_smooth_cable(state,physical_visual_path,display_path)

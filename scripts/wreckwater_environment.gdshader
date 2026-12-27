@@ -3,7 +3,7 @@ render_mode unshaded;
 
 uniform sampler2D contours : filter_nearest, repeat_disable;
 uniform sampler2D floor_map : filter_nearest, repeat_disable;
-uniform vec2 world_size = vec2(1408.0, 4450.0);
+uniform vec2 world_size = vec2(1408.0, 2225.0);
 uniform vec2 camera_position = vec2(0.0);
 uniform float elapsed = 0.0;
 // R56: opaque data maps, exact square-pixel foreground mask and independent
@@ -18,8 +18,14 @@ vec2 fish_uv(vec2 pixel) {
     vec2 cell = mod(floor(pixel), 2048.0) + vec2(0.5);
     return cell / 2048.0;
 }
-float fish_motion_y(vec2 q, float t, float rate, float phase) {
-    return sin(t*rate+phase+q.x*.013+q.y*.007)*2.0;
+// Two coherent slow current fields; direction and depth band determine
+// cruising speed and gradual vertical meandering. Seamless integer tile
+// coordinates preserve silhouettes through time and camera movement.
+vec2 shoal_flow(vec2 q,float t,float rate,float phase) {
+    float band=sin(q.y*.003+phase);
+    float drift=rate*t+sin(t*.037+band*2.0+phase)*9.0;
+    float rise=sin(t*.17+phase+q.x*.004+q.y*.002)*3.0;
+    return q+vec2(drift,rise);
 }
 
 // The approved raster is the authoritative palette. Only low-amplitude
@@ -30,6 +36,22 @@ varying vec4 tint;
 void vertex() {
     tint = COLOR;
 }
+// R62: one continuous ambient water field behind the exact original foreground.
+// Removes old baked ridge silhouettes crossing the independent distant panorama.
+vec3 water_ambient(float y) {
+    vec3 a=vec3(63.0,134.0,139.0);
+    vec3 b=vec3(36.0,100.0,118.0);
+    vec3 c=vec3(29.0,82.0,105.0);
+    vec3 d=vec3(22.0,63.0,84.0);
+    vec3 e=vec3(24.0,59.0,78.0);
+    if (y<350.0) {
+        float u=clamp((y-100.0)/250.0,0.0,1.0);
+        return mix(a,b,u*u*(3.0-2.0*u))/255.0;
+    }
+    if (y<1140.0) return mix(b,c,(y-350.0)/790.0)/255.0;
+    if (y<1640.0) return mix(c,d,(y-1140.0)/500.0)/255.0;
+    return mix(d,e,smoothstep(1640.0,2000.0,y))/255.0;
+}
 void fragment() {
     vec4 source = texture(TEXTURE, UV);
     vec2 p = floor(UV * world_size);
@@ -38,7 +60,7 @@ void fragment() {
     float bottom = texture(floor_map,vec2(UV.x,0.5)).r;
     float clearance = min(min(p.x-edge.x,edge.y-p.x),bottom-p.y);
     float water = smoothstep(0.0,10.0,clearance);
-    float fade = 1.0-smoothstep(150.0,1800.0,depth);
+    float fade = 1.0-smoothstep(150.0,max(350.0,world_size.y*.405),depth);
     float drift = sin(p.x*.009+depth*.004+sin(elapsed*motion_speed*.27)*.35);
     float spark = max(0.0,drift);
     spark *= spark;
@@ -48,26 +70,28 @@ void fragment() {
     vec3 color = source.rgb + subtle;
     if (masks.r > 0.5 && depth > 20.0) {
         float submerged = smoothstep(20.0, 155.0, depth);
-        float depth_haze = mix(1.0, 0.64, smoothstep(400.0, 3900.0, depth));
+        float depth_haze = mix(1.0, 0.64, smoothstep(world_size.y*.09, world_size.y*.88, depth));
+        float open_mix=smoothstep(12.0,130.0,depth);
+        float lip=smoothstep(0.0,24.0,clearance);
+        color=mix(color,water_ambient(p.y)+subtle,open_mix*mix(0.86,1.0,lip));
         // q retains square source pixels; the distant ridges scroll more slowly
         // than the foreground in BOTH axes. One broad panorama, no seam/wrap.
-        vec2 q = (p - camera_position * 0.66 + vec2(330.0, 30.0)) / 1.20;
+        vec2 q = (p - camera_position * vec2(0.66, 0.42) + vec2(330.0, 30.0)) / 1.20;
         vec2 uv = (floor(q)+vec2(0.5)) / vec2(1024.0,1536.0);
-        float edge_fade = smoothstep(0.0, .065, uv.x) * (1.0-smoothstep(.94, 1.0, uv.x))
-                        * smoothstep(0.0, .035, uv.y) * (1.0-smoothstep(.95, 1.0, uv.y));
+        float edge_fade = smoothstep(0.0, .15, uv.x) * (1.0-smoothstep(.85, 1.0, uv.x))
+                        * smoothstep(0.0, .09, uv.y) * (1.0-smoothstep(.88, 1.0, uv.y));
         float scenery = texture(far_landscape, clamp(uv,vec2(0.0),vec2(1.0))).r - 0.502;
         color += vec3(0.63,0.91,1.0) * scenery * far_landscape_strength * edge_fade * submerged * depth_haze;
-        // Two shoal directions and two larger, rarer silhouettes. Each channel
-        // wraps seamlessly at the tile border, with very slow independent drift.
-        // Parallax and motion are analytically continuous (no spawn/pop).
-        vec2 shoal = p-camera_position*.45;
-        float t = elapsed;
-        float left = texture(far_life, fish_uv(shoal + vec2(t*2.2,fish_motion_y(shoal,t,.17,1.4)))).g;
-        float right = texture(far_life, fish_uv(shoal + vec2(-t*3.1,fish_motion_y(shoal,t,.23,0.2)))).r;
-        vec2 giant = p-camera_position*.71+vec2(260.0,355.0);
-        float great_right = floor(round(texture(far_life, fish_uv(giant+vec2(-t*1.15,fish_motion_y(giant,t,.11,2.0)))).b*255.0)/16.0)/15.0;
-        float great_left = mod(round(texture(far_life, fish_uv(giant+vec2(t*.85,fish_motion_y(giant,t,.09,4.1)))).b*255.0),16.0)/15.0;
-        float life = max(max(left*.48,right*.55),max(great_right*.52,great_left*.46));
+        // Two packed lookups replace four independent texture fetches.
+        // Large silhouettes share the local current, remaining rare and
+        // naturally moving at the same depth as their distant shoal.
+        vec2 shoal=p-camera_position*.45;
+        float t=elapsed;
+        vec3 sample_left=texture(far_life,fish_uv(shoal_flow(shoal,t,1.85,1.4))).rgb;
+        vec3 sample_right=texture(far_life,fish_uv(shoal_flow(shoal,t,-2.35,0.2))).rgb;
+        float great_right=floor(round(sample_right.b*255.0)/16.0)/15.0;
+        float great_left=mod(round(sample_left.b*255.0),16.0)/15.0;
+        float life=max(max(sample_left.g*.48,sample_right.r*.55),max(great_right*.52,great_left*.46));
         color -= vec3(0.59,0.88,1.0) * life * far_life_strength * submerged * depth_haze;
     } else if (masks.g > 0.5) {
         // Existing material grain only: subtle directional relief from real
