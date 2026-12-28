@@ -107,7 +107,14 @@ Line, Dive Time і Speed мають стандартний максимум 6 р
 
 ### Developer-only debug menu
 
-In a Godot debug build (including the editor run), tap Alt alone during an active voyage to open or close the copper debug overlay. Alt+Tab/Alt+F4 and held-key repeats do not activate it. It pauses the simulation and tutorial speech. Max all upgrades grants the current Inspector-configured levels for free; Add 100,000 coins credits the active wallet; Skip entire tutorial completes the current slot and immediately enters free play. Each action uses the normal fingerprinted ledger transaction; no other slot is changed. The tutorial cannot be skipped outside this explicit debug menu. Normal release exports do not accept any debug input or transaction (OS.is_debug_build guards both UI and ledger).
+In a Godot debug build (including the editor run), tap Alt alone in any loaded voyage: at the dock, during a dive, a story or an open map. Alt+Tab, Alt+Shift and Alt+F4 do not open it; holding a steering key does not block it. The game is paused while the panel is open.
+
+- Dive: switches for this session only (charge, line, magnet speed, predators, game speed), time of day, and sailing between locations.
+- Voyage: coins, finds, upgrades, talents, levels, tutorial and unlocks. They are saved in the current slot only. Actions that need the dock land the magnet with its catch first.
+- Take back: each saved cheat has its own Undo; OFF on upgrades and talents returns the earlier values, not zero. Undo all removes every cheat and keeps what was earned besides them.
+- Save point: a full copy of the voyage from before the first cheat, stored inside the slot file (field "cheats"). Load save point returns to it exactly; New save point replaces it. Both ask for a second press.
+
+Release exports accept neither the input nor the transactions (OS.is_debug_build guards both). Logic: scripts/debug_menu.gd, the cheat sections of scripts/harbor.gd and scripts/catch_ledger.gd.
 
 ### R23: фізичний натяг і попередження
 

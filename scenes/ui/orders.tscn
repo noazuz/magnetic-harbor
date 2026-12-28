@@ -27,13 +27,26 @@ theme = ExtResource("Theme")
 script = ExtResource("Script")
 
 [node name="Open" type="Button" parent="."]
-offset_left = 526.0
-offset_top = 36.0
-offset_right = 628.0
-offset_bottom = 58.0
+offset_left = 499.0
+offset_top = 10.0
+offset_right = 563.0
+offset_bottom = 29.0
 mouse_default_cursor_shape = 2
-text = "Orders [O]"
+text = "Orders"
 icon = ExtResource("Opener")
+theme_type_variation = &"RailButton"
+alignment = 0
+
+[node name="Key" type="Label" parent="Open"]
+offset_left = 25.5
+offset_top = 18.0
+offset_right = 38.5
+offset_bottom = 31.0
+mouse_filter = 2
+theme_type_variation = &"KeyTag"
+text = "O"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Backing" type="ColorRect" parent="."]
 offset_left = 0.0

@@ -7,11 +7,12 @@ uniform bool ocean_surface = false;
 uniform vec4 ocean_motion = vec4(0.0,1.55,0.0,0.0);
 uniform float travel_speed = 4.0;
 uniform float crest_amplitude = 1.2;
+uniform float sea_lift = 0.0;
 uniform float crest_density = 94.0;
 uniform vec2 strip_size = vec2(960.0, 26.0);
 uniform vec2 pier_world_offset = vec2(0.0);
 uniform float pier_roll = 0.0;
-uniform sampler2D pier_mask : filter_nearest, repeat_disable;
+uniform sampler2D pier_mask : hint_default_transparent, filter_nearest, repeat_disable;
 
 float post_at(float x, float y) {
     vec2 size = vec2(textureSize(pier_mask, 0));
@@ -41,6 +42,7 @@ void fragment() {
     float activity = smoothstep(0.0,38.0,crest_density);
     float density = mix(1.55,0.79,clamp(crest_density/140.0,0.0,1.0));
     float edge = ocean_surface ? ocean_tidal_edge(p.x,phase_seconds,travel_speed,crest_amplitude,ocean_motion) : tidal_edge(p.x,phase_seconds,travel_speed,crest_amplitude);
+    if (ocean_surface && sea_lift>0.0) { edge = sea_line(edge,sea_lift)-92.0; }
     float z = p.y - edge;
     float shallow = 1.0 - smoothstep(1.0,7.0,z);
     float top = 1.0 - smoothstep(0.0,2.0,abs(z-0.6));

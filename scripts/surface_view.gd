@@ -2,9 +2,8 @@ extends Node2D
 ## Paint the entire bay onto the same grid as the sea. Native HUD is separate.
 const Region = preload("res://scripts/voyage_region.gd")
 const BoatSeaMotion = preload("res://scripts/boat_sea_motion.gd")
-const BoatDetail = preload("res://scripts/boat_detail.gd")
+const Boat3DView = preload("res://scripts/boat_3d_view.gd")
 const PixelCanvas = preload("res://scripts/pixel_canvas.gd")
-const BoatPixelPose=preload("res://scripts/boat_pixel_pose.gd")
 const SKY := preload("res://art/daybreak-sky.png")
 const CLOUD := preload("res://art/daybreak-clouds.png")
 const SHORE := preload("res://art/daybreak-estuary.png")
@@ -36,7 +35,10 @@ var shore: Image
 @onready var pier_sprite: Sprite2D = $Pier
 @onready var cloud_sprite: Sprite2D = $Weather
 @onready var air_sprite: Sprite2D = $ShoreWeather
-@onready var boat_detail: BoatDetail = pier_sprite.get_node("BoatEquipment")
+## The 3D Wreckwater vessel; absent in the harbor.
+@onready var boat_3d: Boat3DView = pier_sprite.get_node_or_null("Boat3D")
+## Swelling sea edge over the horizon; absent in the harbor.
+@onready var sea_surface: ColorRect = get_node_or_null("SeaSurface")
 ## Cloud families in rows, then the three gull poses.
 var air_sheet: ImageTexture
 var _cloud_layer := PixelCanvas.new()
@@ -81,7 +83,8 @@ func set_voyage_region(profile: Region) -> void:
 		_harbor_sky_image=sky
 		_harbor_shore_image=shore
 	_region=profile
-	boat_detail.set_active(profile!=null)
+	if boat_3d!=null: boat_3d.set_active(profile!=null)
+	if sea_surface!=null: sea_surface.visible=profile!=null
 	shore_sprite.show()
 	sky_sprite.texture=_harbor_sky_texture if profile==null else profile.небо
 	shore_sprite.texture=_harbor_shore_texture if profile==null else profile.горизонт
@@ -90,13 +93,20 @@ func set_voyage_region(profile: Region) -> void:
 	pier_sprite.position.x=0.0 if profile==null else profile.boat_x_offset()
 	_cloud_layer.bind(cloud_sprite,sky.get_size())
 	_air_layer.bind(air_sprite,sky.get_size())
-	pier_sprite.texture=_harbor_pier_texture if profile==null else profile.човен
-	pier=_harbor_pier_image if profile==null else profile.човен.get_image()
+	pier_sprite.texture=_harbor_pier_texture if profile==null else boat_3d.blank
+	pier=_harbor_pier_image if profile==null else boat_3d.blank.get_image()
 	pier_sprite.rotation=0.0
 	pier_sprite.position.y=0.0
 	_weather_frame=-1
 	var sky_clock=get_node("DayNightCycle")
 	sky_clock.set_region(profile!=null)
+
+## How far the visible sea stands above the painted waterline.
+func sea_lift() -> float:
+	return boat_3d.рівень_води if uses_boat_3d() and sea_surface!=null else 0.0
+
+func uses_boat_3d() -> bool:
+	return boat_3d!=null and boat_3d.active
 
 func region_ready(profile:Region) -> bool:
 	var sky_clock=get_node("DayNightCycle")
@@ -113,9 +123,6 @@ func present(time: float, origin: Vector2i) -> void:
 	sky_clock.sync_current_clock()
 	var state=get_parent().get("world_state")
 	pier_sprite.transform=Transform2D.IDENTITY if _region==null else state.boat_pose
-	if _region!=null:
-		var selected:Texture2D=BoatPixelPose.texture_for(state.boat_roll_frame,state.boat_buoy_frame)
-		if pier_sprite.texture!=selected:pier_sprite.texture=selected
 	# All visible sea surfaces consume the same smooth field as boat physics.
 	var ocean_motion:=BoatSeaMotion.field(time) if _region!=null else Vector4.ZERO
 	var wave_strip:ColorRect=get_parent().get("wave_strip")
@@ -124,19 +131,27 @@ func present(time: float, origin: Vector2i) -> void:
 		if wave_material!=null:
 			wave_material.set_shader_parameter("ocean_surface",_region!=null)
 			wave_material.set_shader_parameter("ocean_motion",ocean_motion)
+			wave_material.set_shader_parameter("sea_lift",sea_lift())
+	if sea_surface!=null and sea_surface.visible:
+		var sea:=sea_surface.material as ShaderMaterial
+		var swell:Vector2=get_parent().boat_wave_parameters()
+		sea.set_shader_parameter("phase_seconds",time)
+		sea.set_shader_parameter("ocean_motion",ocean_motion)
+		sea.set_shader_parameter("travel_speed",swell.x)
+		sea.set_shader_parameter("crest_amplitude",swell.y)
+		sea.set_shader_parameter("sea_lift",sea_lift())
+		sea.set_shader_parameter("strip_origin",sea_surface.position)
+		sea.set_shader_parameter("strip_size",sea_surface.size)
 	var contact_material := pier_sprite.material as ShaderMaterial
 	if contact_material != null:
 		contact_material.set_shader_parameter("phase_seconds", time)
-		contact_material.set_shader_parameter("ocean_hull", _region!=null)
-		contact_material.set_shader_parameter("ocean_motion",ocean_motion)
-		contact_material.set_shader_parameter("world_origin", pier_sprite.position)
-		contact_material.set_shader_parameter("boat_roll", pier_sprite.rotation)
 		var wave_parameters:Vector2=get_parent().boat_wave_parameters()
 		contact_material.set_shader_parameter("travel_speed",wave_parameters.x)
 		contact_material.set_shader_parameter("crest_amplitude",wave_parameters.y)
 	if _region!=null:
 		var day_night = get_node_or_null("DayNightCycle")
-		boat_detail.present(get_parent().get("world_state"), day_night.phase if day_night!=null else 0.25)
+		boat_3d.set_sea_lift(sea_lift())
+		boat_3d.present(state,day_night.phase if day_night!=null else 0.25,time,get_parent().boat_wave_parameters(),ocean_motion)
 	_sky_on_screen = origin.y < sky.get_height()
 	visible = origin.y<maxi(VISIBLE_SHORE_DEPTH, pier.get_height())
 ## Sky, shoreline and pier are different editable sprites. The two sparse moving

@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/timer.svg" id="Timer"]
 [ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
 
-[ext_resource type="Texture2D" path="res://art/ui/copper/hud_dock.svg" id="DockPlate"]
+[ext_resource type="Script" path="res://scripts/menu_rail.gd" id="MenuRail"]
 [ext_resource type="Texture2D" path="res://art/ui/copper/hud_bag.svg" id="CargoPlate"]
 [ext_resource type="Texture2D" path="res://art/ui/copper/hud_watch.svg" id="WatchPlate"]
 
@@ -54,21 +54,27 @@ offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
 
-[node name="Background" type="TextureRect" parent="Pier"]
-offset_left = 5.0
+[node name="Background" type="Panel" parent="Pier"]
+offset_left = 7.0
 offset_top = 7.0
-offset_right = 139.0
-offset_bottom = 34.0
+offset_right = 115.0
+offset_bottom = 32.0
 mouse_filter = 2
-texture = ExtResource("DockPlate")
-expand_mode = 1
-stretch_mode = 0
+theme_override_styles/panel = ExtResource("ObjectivePlate")
+
+[node name="Divider" type="ColorRect" parent="Pier"]
+offset_left = 61.0
+offset_top = 12.0
+offset_right = 62.0
+offset_bottom = 27.0
+mouse_filter = 2
+color = Color(0.663, 0.388, 0.243, 1)
 
 [node name="Coin" type="TextureRect" parent="Pier"]
-offset_left = 10.0
-offset_top = 12.0
-offset_right = 27.0
-offset_bottom = 29.0
+offset_left = 14.0
+offset_top = 11.0
+offset_right = 31.0
+offset_bottom = 28.0
 mouse_filter = 2
 pivot_offset = Vector2(7.5, 7.5)
 texture = ExtResource("Coin")
@@ -76,10 +82,10 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Wallet" type="Label" parent="Pier"]
-offset_left = 29.0
-offset_top = 10.0
-offset_right = 69.0
-offset_bottom = 30.0
+offset_left = 35.0
+offset_top = 9.0
+offset_right = 59.0
+offset_bottom = 29.0
 mouse_filter = 2
 text = "0"
 vertical_alignment = 1
@@ -91,10 +97,10 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
 [node name="StockIcon" type="TextureRect" parent="Pier"]
-offset_left = 78.0
-offset_top = 12.0
-offset_right = 95.0
-offset_bottom = 29.0
+offset_left = 68.0
+offset_top = 11.0
+offset_right = 85.0
+offset_bottom = 28.0
 mouse_filter = 2
 pivot_offset = Vector2(7.5, 7.5)
 texture = ExtResource("Bag")
@@ -102,10 +108,10 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Stock" type="Label" parent="Pier"]
-offset_left = 97.0
-offset_top = 10.0
-offset_right = 132.0
-offset_bottom = 30.0
+offset_left = 89.0
+offset_top = 9.0
+offset_right = 111.0
+offset_bottom = 29.0
 mouse_filter = 2
 text = "0"
 vertical_alignment = 1
@@ -118,10 +124,10 @@ theme_override_constants/shadow_offset_y = 1
 
 [node name="CoinGain" type="Label" parent="Pier"]
 visible = false
-offset_left = 29.0
-offset_top = 34.0
-offset_right = 67.0
-offset_bottom = 50.0
+offset_left = 35.0
+offset_top = 33.0
+offset_right = 73.0
+offset_bottom = 49.0
 mouse_filter = 2
 text = "+1"
 vertical_alignment = 1
@@ -136,10 +142,10 @@ theme_override_constants/shadow_offset_y = 1
 
 [node name="StockGain" type="Label" parent="Pier"]
 visible = false
-offset_left = 97.0
-offset_top = 34.0
-offset_right = 137.0
-offset_bottom = 50.0
+offset_left = 89.0
+offset_top = 33.0
+offset_right = 129.0
+offset_bottom = 49.0
 mouse_filter = 2
 text = "+1"
 vertical_alignment = 1
@@ -151,6 +157,47 @@ theme_override_constants/outline_size = 2
 theme_override_colors/font_outline_color = Color(0.07,0.15,0.16,0.86)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
+
+[node name="MenuRail" type="Control" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+script = ExtResource("MenuRail")
+
+[node name="Plate" type="Panel" parent="MenuRail"]
+offset_left = 348.0
+offset_top = 7.0
+offset_right = 632.0
+offset_bottom = 32.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("ObjectivePlate")
+
+[node name="Dividers" type="Control" parent="MenuRail"]
+mouse_filter = 2
+
+[node name="Divider1" type="ColorRect" parent="MenuRail/Dividers"]
+offset_left = 409.5
+offset_top = 12.0
+offset_right = 410.5
+offset_bottom = 27.0
+mouse_filter = 2
+color = Color(0.663, 0.388, 0.243, 1)
+
+[node name="Divider2" type="ColorRect" parent="MenuRail/Dividers"]
+offset_left = 495.5
+offset_top = 12.0
+offset_right = 496.5
+offset_bottom = 27.0
+mouse_filter = 2
+color = Color(0.663, 0.388, 0.243, 1)
+
+[node name="Divider3" type="ColorRect" parent="MenuRail/Dividers"]
+offset_left = 565.5
+offset_top = 12.0
+offset_right = 566.5
+offset_bottom = 27.0
+mouse_filter = 2
+color = Color(0.663, 0.388, 0.243, 1)
 
 [node name="Cargo" type="Panel" parent="."]
 offset_left = 7.0
@@ -369,38 +416,49 @@ theme_override_constants/icon_max_width = 36
 script = ExtResource("EditorHud")
 
 [node name="Progression" type="Control" parent="."]
-offset_left = 7.0
-offset_top = 307.0
-offset_right = 112.0
-offset_bottom = 351.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
 mouse_filter = 2
 
 [node name="SkillsButton" type="Button" parent="Progression"]
 visible = false
-offset_left = 0.0
+offset_left = 569.0
 offset_top = 10.0
-offset_right = 99.0
-offset_bottom = 36.0
+offset_right = 629.0
+offset_bottom = 29.0
 mouse_default_cursor_shape = 2
 texture_filter = 1
 icon = ExtResource("SkillCompass")
-text = "Skills [K]"
-theme_override_constants/icon_max_width = 17
-theme_override_font_sizes/font_size = 13
+text = "Skills"
 accessibility_name = "Open Talent Chart"
+theme_type_variation = &"RailButton"
+alignment = 0
+
+[node name="Key" type="Label" parent="Progression/SkillsButton"]
+offset_left = 23.5
+offset_top = 18.0
+offset_right = 36.5
+offset_bottom = 31.0
+mouse_filter = 2
+theme_type_variation = &"KeyTag"
+text = "K"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="PointsBadge" type="Panel" parent="Progression/SkillsButton"]
 visible = false
-offset_left = 82.0
-offset_top = -4.0
-offset_right = 102.0
-offset_bottom = 10.0
+offset_left = 47.0
+offset_top = -7.0
+offset_right = 65.0
+offset_bottom = 6.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("SkillBadge")
 
 [node name="Number" type="Label" parent="Progression/SkillsButton/PointsBadge"]
-offset_right = 20.0
-offset_bottom = 14.0
+offset_right = 18.0
+offset_bottom = 13.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 10
 theme_override_colors/font_color = Color(1, 0.93, 0.71, 1)
@@ -411,9 +469,9 @@ vertical_alignment = 1
 [node name="ExperienceBar" type="ProgressBar" parent="."]
 visible = false
 modulate = Color(1, 1, 1, 0)
-offset_left = 244.0
+offset_left = 156.0
 offset_top = 8.0
-offset_right = 396.0
+offset_right = 308.0
 offset_bottom = 29.0
 mouse_filter = 2
 max_value = 1.0

@@ -7,10 +7,20 @@ float tidal_edge(float x, float seconds, float speed, float amplitude) {
 
 // Wreckwater's sea field is supplied by the CPU BoatSeaMotion.field(time).
 // Exact twin of BoatSeaMotion.height; the Brasswater function stays untouched.
+float ocean_swell(float x, float seconds) {
+    return 1.55*sin(x*.034-seconds*1.25)+.72*sin(x*.058-seconds*1.9+.8)+.24*sin(x*.115+seconds*2.3);
+}
+
+// Twin of BoatSeaMotion.sea_line, already in world coordinates.
+float sea_line(float height, float lift) {
+    return lift>0.0 ? 92.0-log(1.0+exp((lift-height)*1.4))/1.4 : 92.0+height;
+}
+
 float ocean_tidal_edge(float x, float seconds, float speed, float amplitude, vec4 wave) {
     return amplitude * (
         .80 * wave.y * sin((x-seconds*speed*1.95-wave.x)*.057)
         + .43 * sin((x+seconds*speed*.88)*.131+1.6+wave.z)
         + 1.45 * sin((x-seconds*speed*1.45)*.013+wave.w)
-        + .48 * sin((x-seconds*speed*1.7)*.031+3.1+wave.z*.4));
+        + .48 * sin((x-seconds*speed*1.7)*.031+3.1+wave.z*.4)
+        + ocean_swell(x,seconds) * wave.y * .72);
 }

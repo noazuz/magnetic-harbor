@@ -9,8 +9,12 @@ const CREAM := Color("#eee0ba")
 const GOLD := Color("#ffe1a0")
 const SALE_TRAIL_SECONDS := 1.10
 const PICKUP_PEAK_SCALE := 0.15
+const DOCK_NUMBER_WIDTH := 22.0
+const DOCK_END_MARGIN := 4.0
 var game
 @onready var dock: Control = $Pier
+@onready var dock_plate: Panel = $Pier/Background
+@onready var menu_rail: Control = $MenuRail
 @onready var coin_icon: TextureRect = $Pier/Coin
 @onready var wallet: Label = $Pier/Wallet
 @onready var coin_gain: Label = $Pier/CoinGain
@@ -56,6 +60,9 @@ func bind(owner_game) -> void:
 	coin_gain_origin = coin_gain.position
 	pickup_gain_origin = pickup_gain.position
 	skills_button.pressed.connect(_open_skills)
+	for part in [$Pier/Divider,dock_bag,stock]: _dock_rest[part]=part.position.x
+	var rail_buttons: Array[Button]=[game.shop_ui.get_node("Open"),game.inventory_ui.get_node("Open"),game.orders_ui.get_node("Open"),skills_button]
+	menu_rail.bind(rail_buttons)
 	game.progression_changed.connect(_refresh_progression)
 	game.catch_progressed.connect(_on_catch_progressed)
 	refresh()
@@ -66,6 +73,20 @@ func _ink(label: Label, tint: Color) -> void:
 	if _inks.get(label)==tint: return
 	_inks[label]=tint
 	label.add_theme_color_override("font_color",tint)
+
+## The plaque stays compact for small numbers and grows for long ones.
+var _dock_rest: Dictionary = {}
+var _dock_text := ""
+func _fit_dock() -> void:
+	var shown := wallet.text+"|"+stock.text
+	if shown==_dock_text: return
+	_dock_text=shown
+	wallet.size.x=maxf(DOCK_NUMBER_WIDTH,wallet.get_minimum_size().x)
+	stock.size.x=maxf(DOCK_NUMBER_WIDTH,stock.get_minimum_size().x)
+	var shift := wallet.size.x-DOCK_NUMBER_WIDTH
+	for part in _dock_rest: part.position.x=_dock_rest[part]+shift
+	stock_gain_origin.x=stock.position.x
+	dock_plate.size.x=stock.position.x+stock.size.x+DOCK_END_MARGIN-dock_plate.position.x
 
 func refresh() -> void:
 	if game == null or dock == null:
@@ -109,6 +130,7 @@ func refresh() -> void:
 		dock_bag.scale = Vector2(1.0+0.13*settle,1.0-0.07*settle)
 		dock_bag.rotation = 0.07*settle
 		stock.text = str(game.ledger.total_quantity())
+		_fit_dock()
 		stock_gain.visible = game.stock_pop_left > 0
 		stock_gain.text = "+%d" % game.landed_count
 		stock_gain.position = stock_gain_origin - Vector2(0, 3 * (1 - stock_pulse))

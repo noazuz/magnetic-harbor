@@ -8,6 +8,10 @@
 [ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="Normal"]
 [ext_resource type="StyleBox" path="res://scenes/ui/copper/panel.tres" id="Panel"]
 [ext_resource type="StyleBox" path="res://scenes/ui/copper/button_pressed.tres" id="Pressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/rail_normal.tres" id="RailNormal"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/rail_hover.tres" id="RailHover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/rail_pressed.tres" id="RailPressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/copper/key_tag.tres" id="KeyTag"]
 
 [sub_resource type="FontVariation" id="LedgerHeadingFont"]
 base_font = ExtResource("Alegreya")
@@ -33,6 +37,9 @@ Button/styles/hover = ExtResource("Hover")
 Button/styles/hover_pressed = ExtResource("Pressed")
 Button/styles/normal = ExtResource("Normal")
 Button/styles/pressed = ExtResource("Pressed")
+KeyTag/base_type = &"Label"
+KeyTag/font_sizes/font_size = 9
+KeyTag/styles/normal = ExtResource("KeyTag")
 Label/colors/font_color = Color(0.949, 0.886, 0.741, 1)
 Label/fonts/font = ExtResource("BodyFont")
 LedgerHeading/base_type = &"Label"
@@ -45,3 +52,12 @@ PriceButton/styles/hover = ExtResource("Hover")
 PriceButton/styles/hover_pressed = ExtResource("Pressed")
 PriceButton/styles/normal = ExtResource("Normal")
 PriceButton/styles/pressed = ExtResource("Pressed")
+RailButton/base_type = &"Button"
+RailButton/constants/h_separation = 3
+RailButton/constants/icon_max_width = 15
+RailButton/font_sizes/font_size = 12
+RailButton/styles/disabled = ExtResource("RailNormal")
+RailButton/styles/hover = ExtResource("RailHover")
+RailButton/styles/hover_pressed = ExtResource("RailPressed")
+RailButton/styles/normal = ExtResource("RailNormal")
+RailButton/styles/pressed = ExtResource("RailPressed")

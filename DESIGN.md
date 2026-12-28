@@ -255,3 +255,8 @@ A/D or arrow keys move the expedition boat left/right while on Wreckwater surfac
 - Rewards are quoted live from current sale prices and always beat selling the same items. No two open orders ask for the same material when drawn. Wreckwater cargo is requested only after a saved visit there.
 - Items, coins, experience and the replacement order are one ledger transaction with rollback. The `orders` field is optional: schema stays v11, older saves start before the introduction, and a damaged order is dropped without affecting the rest of the save.
 - Isolated actual main-scene run 3748/3748, including a real earlier v11 save, resume, repeated clicks, disk conflict rollback and native screenshots.
+
+### R96 - Top menu rail
+- Pavlo picked this layout from five mockups. Shop, Inventory, Orders and Skills share one copper plate at the top right; each hotkey sits on a small tag under its button. Nothing occupies the lower left.
+- Each button stays in its own scene with its own logic. `scripts/menu_rail.gd` draws the plate behind them and closes the gaps when Orders or Skills is still locked. Buttons use the RailButton theme variation, hotkeys use KeyTag.
+- The coin and bag plaque is compact and widens for long numbers. The experience meter sits between the plaque and the rail.

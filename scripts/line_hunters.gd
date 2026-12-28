@@ -90,6 +90,8 @@ func _hunting() -> bool:
 
 func tick(dt:float,axis:float) -> void:
 	if game==null or dt<=0.0 or not game.is_ocean_region(): return
+	visible=not game.debug_predators_off()
+	if not visible: return
 	_time+=dt
 	_line_stale=true
 	_pause=maxf(0.0,_pause-dt)
