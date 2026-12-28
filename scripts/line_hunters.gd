@@ -1,6 +1,8 @@
 extends Node2D
 ## Wreckwater predators. They are solid bodies in the same water as the magnet:
 ## rock stops them, they push each other and the magnet, and they hunt the line.
+## The rule of the hunt: any visible part of the line may be attacked, and only
+## by a fish the player can see. Beyond the screen fish swim, but never bite.
 ## harbor.gd advances the simulation; the renderer only asks for a redraw.
 const State = preload("res://scripts/dive_state.gd")
 const Hunter = preload("res://scripts/line_hunter.gd")
@@ -9,6 +11,14 @@ const ATLAS := preload("res://art/scene/wreckwater-line-hunters.png")
 const ACTIVE_MARGIN := 110.0
 const BITE_REACH := 7.5
 const GRIP_LIMIT := 26.0
+## How firmly a dragging fish imposes its own speed; stronger than the reel.
+const HAUL_RESPONSE := 9.0
+## Teeth slip down a reeled line this fast (px/s) instead of being pulled away.
+const SLIP_SPEED := 320.0
+const HOME_RANGE := 260.0
+## A strike starts and lands at least this far inside the picture.
+const SCREEN_INSET := 12.0
+const LINE_STEP := 21.0
 ## Fish are heavy: the magnet nudges them and slips past, it cannot carry them.
 const KNOCK_SPEED := 42.0
 const NUDGE_SPEED := 48.0
@@ -35,11 +45,18 @@ var _pause := 0.0
 var _time := 0.0
 var _rng := RandomNumberGenerator.new()
 var _bubbles: Array[Dictionary] = []
+var shock_cooldown:=0.0
+var shock_left:=0.0
+var shock_contacts:Array[float]=[]
+const SHOCK_SECONDS:=.62
 
 func bind(owner_game) -> void:
 	game=owner_game
 
 func populate() -> void:
+	shock_cooldown=0.0
+	shock_left=0.0
+	shock_contacts.clear()
 	fish.clear()
 	grips.clear()
 	_bubbles.clear()
@@ -66,24 +83,82 @@ func populate() -> void:
 
 ## A fresh cast carries a sound line and calms everybody down.
 func begin_dive() -> void:
+	shock_cooldown=0.0
+	shock_left=0.0
+	shock_contacts.clear()
 	integrity=1.0
 	alert=0.0
-	_pause=1.2
+	_pause=.8
 	grips.clear()
 	for one in fish:
 		one.grip={}
+		one.shock_flash=0.0
+		one.stun_duration=1.05
 		one.interest=0.0
+		one.feint=false
+		one.unseen=0.0
 		one.jaw_goal=0.0
 		one.cooldown=minf(one.cooldown,2.0)
 		if one.state!=Hunter.PATROL: one.enter(Hunter.PATROL)
+		# A chase may end far away; between dives everybody returns to its den.
+		var seen:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(ACTIVE_MARGIN)
+		if one.pos.distance_to(one.home)>HOME_RANGE and not seen.has_point(one.pos) and not seen.has_point(one.home):
+			one.pos=game.constrain_salvage(one.home+Vector2(_rng.randf_range(-90,90),_rng.randf_range(-30,30)),one.data.radius)
+			one.vel=Vector2.ZERO
+			one.waypoint=one.pos
+			one.room=0.0
+			one.rebuild()
 
 func holding() -> bool:
 	for one in fish:
 		if one.state==Hunter.HOLD: return true
 	return false
 
+## Only a live, held rope can conduct a pulse. No charge is consumed by
+## an invalid press, a released bend, a paused modal, or an unavailable talent.
+func can_shock() -> bool:
+	if game==null or not game.is_ocean_region() or not _line_exists() or not game.progression.shock_ready() or shock_cooldown>0.0 or game.debug_predators_off():return false
+	if game.voyage_in_progress or game.region_ready_pending or game.title_menu.visible or game.debug_menu.visible or game.dialogue.visible or game.talent_ui.is_open or game.dock_panel_open() or game._treasure_modal() or get_tree().paused:return false
+	for one in fish:
+		if one.state==Hunter.HOLD and not one.grip.is_empty() and bool(one.grip.get("held",false)):return true
+	return false
+
+func try_shock() -> bool:
+	if not can_shock():return false
+	shock_contacts.clear()
+	for one in fish:
+		if one.state!=Hunter.HOLD or one.grip.is_empty() or not bool(one.grip.get("held",false)):continue
+		var back:float=one.grip.back
+		var contact:=one.mouth()
+		shock_contacts.append(back)
+		# A single physical hit per attached fish. Injury has an actual effect:
+		# a wounded predator needs longer to recover before it can attack again.
+		one.vitality=maxf(0.0,one.vitality-game.progression.shock_damage())
+		one.shock_flash=.72
+		one.stun_duration=game.progression.shock_stun()+.45*(1.0-one.vitality)
+		one.wariness=minf(3.0,one.wariness+.75)
+		_let_go(one)
+		var away:Vector2=(one.pos-contact).normalized()
+		if away.length_squared()<.01:away=Vector2(one.side,-.20).normalized()
+		one.vel=game.vel.limit_length(20.0)+away*140.0
+		one.aim=contact
+		one.enter(Hunter.STUNNED)
+		one.glint=1.0
+		_puff(contact,10,52.0)
+	shock_cooldown=game.progression.shock_recharge()
+	shock_left=SHOCK_SECONDS
+	game.sfx.cue("line_shock")
+	queue_redraw()
+	return true
+
 func reel_factor() -> float:
 	return налаштування.котушка_під_час_укусу if holding() else 1.0
+
+func _strike_speed(one:Hunter) -> float:
+	return float(one.data.lunge)*налаштування.швидкість_погоні
+
+func _strike_range(one:Hunter) -> float:
+	return float(one.data.range)*налаштування.дальність_кидка
 
 func _hunting() -> bool:
 	return налаштування.нападають and _line_exists()
@@ -93,9 +168,14 @@ func tick(dt:float,axis:float) -> void:
 	visible=not game.debug_predators_off()
 	if not visible: return
 	_time+=dt
+	shock_cooldown=maxf(0.0,shock_cooldown-dt)
+	shock_left=maxf(0.0,shock_left-dt)
+	if shock_left<=0.0:shock_contacts.clear()
 	_line_stale=true
 	_pause=maxf(0.0,_pause-dt)
 	var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(ACTIVE_MARGIN)
+	# Fish ahead of a racing magnet wake up before the camera reaches them.
+	if _hunting(): view=view.merge(Rect2(view.position+_lead(),view.size))
 	var threat:=0.0
 	_active.clear()
 	for one in fish:
@@ -107,6 +187,7 @@ func tick(dt:float,axis:float) -> void:
 		one.clock+=dt
 		one.age+=dt
 		one.cooldown=maxf(0.0,one.cooldown-dt)
+		if one.state==Hunter.PATROL:one.vitality=minf(1.0,one.vitality+dt*.028)
 		_think(one,dt,axis)
 		if one.state!=Hunter.HOLD: _swim(one,dt)
 		one.animate(dt)
@@ -174,30 +255,82 @@ func _reachable(back:float) -> bool:
 	var span:Vector2=game.ocean_water_span(at.y,10.0)
 	return at.x>span.x and at.x<span.y
 
-## A weak spot above the magnet: beyond its reach, still inside the view.
-func _choose_spot(one:Hunter) -> float:
-	var chosen:=-1.0
-	var cost:=INF
-	for k in range(7):
-		var back:=34.0+float(k)*17.0
-		if not _reachable(back): continue
-		var score:=one.pos.distance_to(line_point(back))+absf(back-66.0)*.9
-		if score<cost:
-			cost=score
-			chosen=back
-	return chosen
+func _on_screen(at:Vector2,inset:float=SCREEN_INSET) -> bool:
+	return Rect2(game.camera_offset,Vector2(State.VIEW)).grow(-inset).has_point(at)
 
+## Real travel of the magnet, including the debug speed switch.
+func _course() -> Vector2:
+	return game.vel*float(game.debug_speed_multiplier())
+
+func _lead() -> Vector2:
+	return _course()*налаштування.випередження
+
+## Seconds until the moving picture leaves this place behind.
+func _time_in_view(at:Vector2) -> float:
+	var left:=99.0
+	var low:Vector2=at-game.camera_offset-Vector2.ONE*SCREEN_INSET
+	var high:Vector2=Vector2(State.VIEW)-Vector2.ONE*SCREEN_INSET*2.0-low
+	var course:=_course()
+	for axis in range(2):
+		if course[axis]>8.0: left=minf(left,low[axis]/course[axis])
+		elif course[axis]<-8.0: left=minf(left,high[axis]/-course[axis])
+	return maxf(0.0,left)
+
+## 0 for an empty magnet, 1 for a full one. A roomier magnet tempts less.
+func _bait() -> float:
+	return clampf(float(game.cargo_count())/maxf(1.0,float(game.capacity_limit)),0.0,1.0)
+
+## More catch, shorter rests.
+func _hunger() -> float:
+	return 1.0+_bait()*налаштування.принада_вантажу
+
+## Pick the place to cut: anywhere along the visible line, close to this fish,
+## away from the other attackers and never twice quite the same.
+func _choose_anchor(one:Hunter) -> bool:
+	var path:=_line_now()
+	var walked:=0.0
+	# A rising magnet swallows the nearest line before the jaws could arrive.
+	var next:=24.0+maxf(0.0,-_course().y)*(налаштування.попередження_перед_кидком*float(one.data.windup)+.45)
+	var best:=INF
+	var found:=Vector2.ZERO
+	for i in range(path.size()-1,0,-1):
+		var part:=path[i].distance_to(path[i-1])
+		while next<=walked+part:
+			var at:=path[i].lerp(path[i-1],(next-walked)/maxf(.001,part))
+			var back:=next
+			next+=LINE_STEP
+			if at.y<game.camera_offset.y: return _keep_anchor(one,found,best)
+			if not _on_screen(at) or not _reachable(back): continue
+			var cost:=one.pos.distance_to(at)+34.0*sin(one.seed_phase*7.0+float(one.tries)*2.1+at.y*.031)
+			for other in fish:
+				if other!=one and other.state in [Hunter.STALK,Hunter.WINDUP,Hunter.LUNGE,Hunter.HOLD]: cost+=maxf(0.0,70.0-other.anchor.distance_to(at))
+			if cost<best and _clear_path(one.pos,at):
+				best=cost
+				found=at
+		walked+=part
+	return _keep_anchor(one,found,best)
+
+func _keep_anchor(one:Hunter,at:Vector2,cost:float) -> bool:
+	if cost==INF: return false
+	one.anchor=at
+	return true
+
+## Slide the chosen place along the living line and keep it inside the picture.
+func _track_anchor(one:Hunter) -> bool:
+	var frame:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(-SCREEN_INSET-4.0)
+	var back:=clampf(_nearest_on_line(one.anchor.clamp(frame.position,frame.end)).x,24.0,maxf(24.0,_line_reach()-14.0))
+	var at:=line_point(back)
+	if not _on_screen(at,SCREEN_INSET*.5) or not _reachable(back): return false
+	one.anchor=at
+	one.spot=back
+	return true
+
+## A fish that is itself in the picture sees the line from any distance.
 func _sense(one:Hunter,dt:float,period:float) -> void:
 	one.sense_left-=dt
-	if one.sense_left>0.0: return
-	one.sense_left=period
-	one.spot=_choose_spot(one) if _hunting() else -1.0
-	one.sees=false
-	if one.spot<0.0: return
-	var at:=line_point(one.spot)
-	# A reeling, loaded or fast magnet is easier to notice than a still one.
-	var noise:float=1.0+.10*float(game.lifting)+.07*minf(6.0,game.cargo_count())+clampf(game.vel.length()/220.0,0.0,.4)
-	one.sees=one.pos.distance_to(at)<float(one.data.sight)*налаштування.дальність_помічання*noise and _clear_path(one.pos,at)
+	if one.sense_left<=0.0:
+		one.sense_left=period
+		one.sees=_hunting() and _on_screen(one.pos,0.0) and _choose_anchor(one)
 
 func _clear_path(from:Vector2,to:Vector2) -> bool:
 	for k in range(1,6):
@@ -224,8 +357,10 @@ func _think(one:Hunter,dt:float,axis:float) -> void:
 		Hunter.RECOVER:
 			one.jaw_goal=0.0
 			one.vel*=exp(-dt*2.6)
-			# One lunge per hunt: a dodged fish gives up and rests.
-			if one.clock>.65: _retire(one)
+			# A dodged fish turns for another pass while its nerve lasts.
+			if one.clock>.5:
+				if one.tries>0 and _hunting() and _on_screen(one.pos): _begin_hunt(one,.35)
+				else: _retire(one)
 		Hunter.RETREAT:
 			one.jaw_goal=0.0
 			var away:=(one.pos-one.aim).normalized()
@@ -239,7 +374,9 @@ func _think(one:Hunter,dt:float,axis:float) -> void:
 			one.jaw_goal=.28
 			one.vel*=exp(-dt*2.2)
 			one.vel.y-=9.0*dt
-			if one.clock>1.05: _retire(one)
+			if one.clock>one.stun_duration:
+				one.stun_duration=1.05
+				_retire(one)
 
 func _patrol(one:Hunter,dt:float) -> void:
 	one.jaw_goal=.07+.07*sin(one.age*2.3+one.seed_phase)
@@ -254,20 +391,46 @@ func _patrol(one:Hunter,dt:float) -> void:
 	if one.pack>=0: wish+=_school(one)
 	_steer(one,wish,1.6,dt)
 	one.look=one.vel
-	if not _hunting() or one.cooldown>0.0:
+	if not _hunting():
 		one.interest=maxf(0.0,one.interest-dt)
 		return
-	_sense(one,dt,.16)
-	if one.sees and one.interest>.45: one.look=line_point(one.spot)-one.pos
-	one.interest=clampf(one.interest+(dt*1.35 if one.sees else -dt*.6),0.0,1.0)
-	if one.interest>=1.0 and one.spot>=0.0:
-		one.side=1.0 if one.pos.x>line_point(one.spot).x else -1.0
-		one.enter(Hunter.STALK)
+	if one.cooldown>0.0: return
+	_sense(one,dt,.10)
+	if one.sees:
+		one.look=one.anchor-one.pos
+		one.interest+=dt/maxf(.02,налаштування.час_реакції)
+		if one.interest>=1.0:
+			one.tries=int(one.data.tries)
+			_begin_hunt(one,float(one.data.stalk)*_rng.randf_range(.45,1.0)/_hunger())
+	elif not _on_screen(one.pos,0.0) and game.vel.length()>25.0:
+		# Still unseen: swim to where the line is about to pass.
+		_intercept(one,dt)
+
+func _intercept(one:Hunter,dt:float) -> void:
+	var meet:Vector2=game.hook+_lead()
+	if absf(meet.y-one.pos.y)>420.0: return
+	var beside:=1.0 if one.pos.x>meet.x else -1.0
+	var gap:=Vector2(meet.x+beside*150.0,lerpf(one.pos.y,meet.y,.35))-one.pos
+	if gap.length()<30.0: return
+	_steer(one,gap.limit_length(float(one.data.chase)*налаштування.швидкість_погоні),2.4,dt)
+	one.look=one.vel
+
+func _begin_hunt(one:Hunter,wait:float) -> void:
+	one.interest=1.0
+	one.feint=false
+	one.unseen=0.0
+	one.sense_left=0.0
+	one.side=1.0 if one.pos.x>one.anchor.x else -1.0
+	one.wait=wait+.35*one.wariness
+	one.enter(Hunter.STALK)
 
 func _wander_point(one:Hunter) -> Vector2:
 	var reach:=Vector2(230,70) if one.kind!=Hunter.Kind.ANGLER else Vector2(95,45)
+	# During a dive the whole neighbourhood drifts toward the line.
+	var den:=one.home
+	if _hunting() and absf(game.hook.y-den.y)<700.0: den.x=lerpf(den.x,game.hook.x,.55)
 	for attempt in range(8):
-		var at:=one.home+Vector2(_rng.randf_range(-reach.x,reach.x),_rng.randf_range(-reach.y,reach.y))
+		var at:=den+Vector2(_rng.randf_range(-reach.x,reach.x),_rng.randf_range(-reach.y,reach.y))
 		at.y=maxf(at.y,_ceiling())
 		at=game.constrain_salvage(at,float(one.data.radius)+12.0)
 		if at.distance_to(one.pos)>55.0 and _clear_path(one.pos,at): return at
@@ -282,85 +445,122 @@ func _school(one:Hunter) -> Vector2:
 		pull+=(other.vel-one.vel)*.10
 	return pull
 
-## Always beyond the farthest distance _sense can notice from (noise up to 1.92),
-## or a fish that spots the line early would give up at once.
-func _chase_limit(one:Hunter) -> float:
-	return float(one.data.sight)*maxf(1.25,налаштування.дальність_помічання*2.0)
-
-## Circle the weak spot from the flank, keeping out of the magnet's way.
+## Circle the chosen place from the flank, waiting for the moment. When the
+## picture is about to rush past, the wait is cut short and the fish snaps.
 func _stalk(one:Hunter,dt:float) -> void:
-	_sense(one,dt,.10)
-	var spot:=one.spot
-	if spot<0.0:
-		one.interest-=dt*1.6
-		one.vel*=exp(-dt*2.0)
-		if one.interest<=0.0: _retire(one)
-		return
-	var target:=line_point(spot)
-	# Patience, distance and territory all end the pursuit: moving away works.
-	if one.clock>float(one.data.stalk)+налаштування.терпіння or one.pos.distance_to(target)>_chase_limit(one) or one.pos.distance_to(one.home)>налаштування.межа_території:
+	one.sense_left-=dt
+	if one.sense_left<=0.0:
+		one.sense_left=.12
+		one.sees=_choose_anchor(one) if one.clock<one.wait*.6 or not one.sees else _track_anchor(one)
+	elif one.sees: one.sees=_track_anchor(one)
+	one.unseen=0.0 if _on_screen(one.pos,0.0) else one.unseen+dt
+	if one.unseen>1.1 or one.clock>one.wait+налаштування.терпіння:
 		_retire(one)
 		return
-	one.interest=1.0
-	one.aim=target
 	one.jaw_goal=.12
-	var ring:float=float(one.data.standoff)*(1.0+.22*one.wariness)
+	var speed:=float(one.data.chase)*налаштування.швидкість_погоні
+	if not one.sees:
+		# The line slipped behind rock or out of the picture: follow the magnet.
+		var follow:Vector2=game.hook+Vector2(one.side*float(one.data.standoff)*1.4,-60.0)-one.pos
+		_steer(one,follow.limit_length(speed),3.0,dt)
+		one.look=one.vel
+		return
+	var target:=one.anchor
+	one.aim=target
+	var ring:=float(one.data.standoff)*(1.0+.18*one.wariness)
 	var post:=target+Vector2(one.side*ring,sin(one.age*1.15+one.seed_phase)*24.0-6.0)
-	if one.sense_left>.09:
+	if one.sense_left>.10:
 		var span:Vector2=game.ocean_water_span(post.y,float(one.data.radius)+4.0)
 		if post.x<span.x or post.x>span.y: one.side=-one.side
-	# Match a moving magnet instead of chasing where it used to be.
-	var wish:Vector2=((post-one.pos)*1.9).limit_length(float(one.data.chase)*налаштування.швидкість_погоні*.75)+game.vel*.15
+	var wish:Vector2=((post-one.pos)*1.9).limit_length(speed)
 	# Slip aside when the magnet itself comes straight at the fish.
 	var from_magnet:Vector2=one.pos-game.hook
 	if from_magnet.length()<62.0 and game.vel.dot(from_magnet)>0.0:
 		wish+=from_magnet.normalized()*95.0
 	_steer(one,wish,4.2,dt)
 	one.look=target-one.pos
-	var ready:=one.clock>float(one.data.stalk)+.7*one.wariness and one.pos.distance_to(post)<44.0
-	if ready and _pause<=0.0 and _attackers()<налаштування.одночасних_нападників and one.sees:
-		one.glint=1.0
-		one.enter(Hunter.WINDUP)
+	var distance:=one.mouth().distance_to(target)
+	if distance>_strike_range(one) or not _on_screen(one.mouth()): return
+	var need:=_windup_time(one)+distance/_strike_speed(one)+.15
+	var hurried:=_time_in_view(one.pos)<need+.55
+	if (one.clock>=one.wait or hurried) and _may_attack(one,hurried): _begin_windup(one)
+
+## Turns are shared fairly: only so many jaws at once, with a breath between.
+func _may_attack(one:Hunter,hurried:bool) -> bool:
+	if _attackers()>=налаштування.одночасних_нападників: return false
+	if _pause<=0.0: return true
+	return hurried and _pause<налаштування.пауза_між_нападами*.5
+
+func _windup_time(one:Hunter) -> float:
+	var length:float=налаштування.попередження_перед_кидком*float(one.data.windup)
+	# Never below a readable quarter of a second, however fast the dive.
+	return clampf(minf(length,_time_in_view(one.pos)*.45),.25,maxf(.25,length))
+
+func _begin_windup(one:Hunter) -> void:
+	one.glint=1.0
+	one.wait=_windup_time(one)
+	one.feint=_time_in_view(one.pos)>2.5 and _rng.randf()<float(one.data.feint)
+	one.enter(Hunter.WINDUP)
+	# A snapper's partner comes in from the other flank right behind it.
+	if one.pack<0: return
+	for other in fish:
+		if other!=one and other.pack==one.pack and other.state==Hunter.STALK:
+			other.side=-one.side
+			other.wait=minf(other.wait,other.clock+.45)
 
 func _windup(one:Hunter,dt:float) -> void:
-	var length:float=налаштування.попередження_перед_кидком
-	_sense(one,dt,.10)
-	var spot:=one.spot
-	if spot<0.0:
+	if not _on_screen(one.mouth(),2.0) or not _track_anchor(one):
+		one.sees=false
+		one.wait=.2
 		one.enter(Hunter.STALK)
 		return
-	var target:=line_point(spot)
+	var target:=one.anchor
+	var distance:=one.mouth().distance_to(target)
 	# The wind-up is the player's chance: a line that got away is let go.
-	if one.pos.distance_to(target)>float(one.data.standoff)*(1.0+.22*one.wariness)*налаштування.відрив_від_замаху+12.0:
-		_retire(one)
+	if distance>_strike_range(one)*1.2+12.0:
+		_begin_hunt(one,.5)
 		return
-	var arrival:=one.mouth().distance_to(target)/(float(one.data.lunge)*налаштування.швидкість_погоні)
-	one.aim=target+game.vel*arrival*.5
+	# The line sways sideways with the magnet; its depth stays where it is.
+	one.aim=target+Vector2(game.vel.x*distance/_strike_speed(one)*.5,0.0)
 	one.look=one.aim-one.pos
-	one.jaw_goal=smoothstep(.15,1.0,one.clock/length)
-	_steer(one,-one.look.normalized()*34.0+game.vel*.15,6.0,dt)
-	if one.clock>=length:
+	one.jaw_goal=smoothstep(.15,1.0,one.clock/one.wait)
+	_steer(one,-one.look.normalized()*34.0,6.0,dt)
+	if one.clock>=one.wait:
+		one.wait=distance/_strike_speed(one)+.22
+		one.tries-=1
 		one.enter(Hunter.LUNGE)
-		one.vel=(one.aim-one.mouth()).normalized()*float(one.data.lunge)*налаштування.швидкість_погоні*.55
+		one.vel=(one.aim-one.mouth()).normalized()*_strike_speed(one)*.55
 		_puff(one.map(Vector2(one.data.tail,24)),5,28.0)
 
 func _lunge(one:Hunter,dt:float) -> void:
 	one.jaw_goal=1.0
 	var mouth:=one.mouth()
+	# The edge of the picture is a wall for an attack.
+	if not _on_screen(mouth,2.0):
+		one.enter(Hunter.RECOVER)
+		return
 	var near:=_nearest_on_line(mouth)
-	if near.y<BITE_REACH and _reachable(near.x):
+	if one.feint and near.y<46.0:
+		# A bluff: veer off in front of the line and come from the other side.
+		one.vel=Vector2(-one.vel.x*.25,-absf(one.vel.y)-120.0)
+		one.tries+=1
+		_begin_hunt(one,.55)
+		one.side=-one.side
+		return
+	# A quick fish covers several pixels per step and must not skip the line.
+	if near.y<BITE_REACH+one.vel.length()*dt*.5 and _reachable(near.x):
 		_bite(one,near.x,mouth)
 		return
 	# Limited homing: a late sidestep makes the fish shoot past the line.
 	var heading:=one.vel.angle()
-	var desired:=(line_point(near.x)-mouth).angle()
+	var desired:=(line_point(maxf(22.0,near.x))-mouth).angle()
 	heading+=clampf(angle_difference(heading,desired),-налаштування.доворот_у_кидку*dt,налаштування.доворот_у_кидку*dt)
-	var speed:=lerpf(one.vel.length(),float(one.data.lunge)*налаштування.швидкість_погоні,1.0-exp(-dt*12.0))
+	var speed:=lerpf(one.vel.length(),_strike_speed(one),1.0-exp(-dt*12.0))
 	one.vel=Vector2.from_angle(heading)*speed
 	one.look=one.vel
-	if one.clock>.45:
+	if one.clock>one.wait:
 		one.wariness=minf(3.0,one.wariness+.5)
-		_pause=налаштування.пауза_між_нападами*.6
+		_pause=maxf(_pause,налаштування.пауза_між_нападами*.4)
 		one.enter(Hunter.RECOVER)
 
 func _bite(one:Hunter,back:float,mouth:Vector2) -> void:
@@ -369,10 +569,13 @@ func _bite(one:Hunter,back:float,mouth:Vector2) -> void:
 	one.hold_left=float(one.data.hold)
 	one.shake=0.0
 	one.last_axis=0.0
+	one.last_whip=-1.0
 	one.jaw_goal=.12
 	one.side=-1.0 if one.vel.x>0.0 else 1.0
 	one.grip={"back":back,"offset":mouth-line_point(back),"speed":one.vel*.30,"held":true}
 	grips.append(one.grip)
+	# One attack costs one share of the catch; chewing on only wears the line.
+	if game.fish_drop_cargo()>0: _puff(game.hook,4,32.0)
 	_wear(float(one.data.bite))
 	_puff(mouth,8,46.0)
 	game.sfx.cue("line_bite")
@@ -380,12 +583,23 @@ func _bite(one:Hunter,back:float,mouth:Vector2) -> void:
 func _hold(one:Hunter,dt:float,axis:float) -> void:
 	one.hold_left-=dt
 	var back:float=one.grip.back
-	if not _reachable(back):
+	# Reeling alone is no escape: near the top the teeth slide toward the magnet.
+	var roof:=maxf(game.camera_offset.y+SCREEN_INSET,State.SURFACE+налаштування.безпечна_глибина+6.0)
+	if line_point(back).y<roof:
+		back=maxf(minf(back,24.0),back-SLIP_SPEED*dt)
+		one.grip.back=back
+	# Out of sight, out of its jaws: nothing gnaws the line behind the picture.
+	if not _reachable(back) or not _on_screen(line_point(back),0.0):
 		_release(one,false)
 		return
+	var haul:=float(one.data.haul)*налаштування.тяга_на_дно
+	if haul>0.0: game.vel.y=lerpf(game.vel.y,maxf(game.vel.y,haul),1.0-exp(-dt*HAUL_RESPONSE))
+	elif game.vel.y>0.0: game.vel.y*=exp(-dt*налаштування.гальмування_спуску)
 	# The fish leans away from the line and throws its head left and right.
 	var thrash:=sin(one.clock*15.0+one.seed_phase)
 	var pull:=Vector2(one.side,.34+.36*sin(one.clock*5.2+one.seed_phase)).normalized()
+	# A dragging fish hangs below the bend and backs down with its whole weight.
+	if haul>0.0: pull=Vector2(one.side*.55,1.0+.25*sin(one.clock*6.0+one.seed_phase)).normalized()
 	var force:=pull*(1500.0+650.0*thrash)*налаштування.сила_ривка
 	var offset:Vector2=one.grip.offset
 	var speed:Vector2=one.grip.speed
@@ -394,19 +608,22 @@ func _hold(one:Hunter,dt:float,axis:float) -> void:
 	one.grip.offset=offset
 	one.grip.speed=speed
 	one.vel=game.vel
-	one.look=Vector2(-one.side*30.0,-pull.y*16.0+thrash*8.0)
+	one.look=Vector2(-one.side*30.0,-pull.y*(34.0 if haul>0.0 else 16.0)+thrash*8.0)
 	game.vel+=pull*float(one.data.tug)*(.8+.35*thrash)*налаштування.сила_ривка*dt
 	_wear(float(one.data.gnaw)*dt)
 	if game.mode!=State.DIVING: return
-	# Reversing the steering whips the line; steady reeling helps a little.
+	# Reversing the steering whips the line. The jaws recover between whips, so
+	# only a steady, committed rhythm breaks the grip.
+	one.shake=maxf(0.0,one.shake-налаштування.риба_відновлює_хватку*dt)
 	if absf(axis)>.4:
 		var direction:=signf(axis)
-		if one.last_axis!=0.0 and direction!=one.last_axis:
+		if one.last_axis!=0.0 and direction!=one.last_axis and one.clock-one.last_whip>=налаштування.проміжок_між_ривками:
+			one.last_whip=one.clock
 			one.shake+=1.0
 			one.grip.speed+=Vector2(direction*190.0,-40.0)
 			_puff(one.mouth(),3,30.0)
 		one.last_axis=direction
-	if one.shake>=float(налаштування.ривків_щоб_струсити): _release(one,true)
+	if one.shake>=float(налаштування.ривків_щоб_струсити)*float(one.data.grit): _release(one,true)
 	elif one.hold_left<=0.0: _release(one,false)
 
 func _settle_grip(one:Hunter) -> void:
@@ -431,8 +648,8 @@ func _retire(one:Hunter) -> void:
 	_let_go(one)
 	if _line_now().size()>1: one.aim=line_point(minf(60.0,_line_reach()))
 	one.interest=0.0
-	one.cooldown=налаштування.відпочинок_риби*_rng.randf_range(.75,1.3)
-	_pause=maxf(_pause,налаштування.пауза_між_нападами)
+	one.cooldown=налаштування.відпочинок_риби*_rng.randf_range(.75,1.3)/_hunger()+(1.0-one.vitality)*4.0
+	_pause=maxf(_pause,налаштування.пауза_між_нападами/_hunger())
 	one.enter(Hunter.RETREAT)
 
 func _wear(amount:float) -> void:
@@ -443,7 +660,7 @@ func _wear(amount:float) -> void:
 
 # --- Solid bodies ---------------------------------------------------------
 func _ceiling() -> float:
-	return State.SURFACE+налаштування.безпечна_глибина*.75
+	return State.SURFACE+maxf(24.0,налаштування.безпечна_глибина*.75)
 
 func _steer(one:Hunter,wish:Vector2,response:float,dt:float) -> void:
 	# Look ahead along the course and lean away from rock before touching it.
@@ -545,7 +762,7 @@ func _puff(at:Vector2,count:int,speed:float) -> void:
 
 func present() -> void:
 	# An empty view needs one last clearing redraw and then nothing at all.
-	var seen:=not _bubbles.is_empty()
+	var seen:bool=not _bubbles.is_empty() or shock_left>0.0 or (_line_exists() and game.progression.shock_ready() and (holding() or shock_cooldown>0.0))
 	if not seen:
 		var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
 		for one in fish:
@@ -557,7 +774,67 @@ func present() -> void:
 
 func _tint(one:Hunter) -> Color:
 	var depth:=clampf((one.pos.y-State.SURFACE)/float(game.world_extent().y),0.0,1.0)
-	return Color(.90,.96,.98).lerp(Color(.60,.74,.88),depth)
+	var base:=Color(.90,.96,.98).lerp(Color(.60,.74,.88),depth)
+	if one.shock_flash>0.0:
+		var flash:=clampf(one.shock_flash/.72,0.0,1.0)*(.55+.45*absf(sin(one.shock_flash*55.0)))
+		return base.lerp(Color(1.45,1.8,2.0),flash)
+	return base
+
+func _electric_at(path:PackedVector2Array,back:float)->Vector2:
+	var remaining:=maxf(0.0,back)
+	for i in range(path.size()-1,0,-1):
+		var distance:=path[i].distance_to(path[i-1])
+		if remaining<=distance:
+			return path[i].lerp(path[i-1],remaining/maxf(distance,.001))
+		remaining-=distance
+	return path[0]
+
+func _draw_shock()->void:
+	if not _line_exists() or not game.progression.shock_ready():return
+	var age:=1.0-shock_left/SHOCK_SECONDS
+	if shock_left>0.0 and not shock_contacts.is_empty():
+		var live:PackedVector2Array=game.rig.visible_line_path(game)
+		if not grips.is_empty():live=game.rig._with_grips(live,grips)
+		if live.size()>=2:
+			var reach:=0.0
+			for i in range(1,live.size()):reach+=live[i].distance_to(live[i-1])
+			var fade:=smoothstep(0.0,.12,shock_left)
+			for back:float in shock_contacts:
+				var radius:=12.0+age*136.0
+				var first:=maxf(0.0,back-radius)
+				var last:=minf(reach,back+radius)
+				var points:=PackedVector2Array()
+				var samples:=mini(52,maxi(2,ceili((last-first)/5.0)))
+				for j in range(samples+1):
+					var at:=_electric_at(live,lerpf(first,last,float(j)/samples))
+					if at.y<State.SURFACE:continue
+					var jitter:=sin(float(j)*4.7+age*32.0+back)*2.6*sin(PI*float(j)/samples)
+					points.append((at+Vector2(jitter,0)).round())
+				if points.size()<2:continue
+				draw_polyline(points,Color(.08,.65,1.0,.24*fade),5.0,false)
+				draw_polyline(points,Color(.18,.93,1.0,.86*fade),2.6,false)
+				draw_polyline(points,Color(.89,1.0,1.0,fade),1.0,false)
+				for j in range(2,points.size()-1,4):
+					var at:=points[j]
+					var side:=1.0 if j%8==2 else -1.0
+					var fork:=PackedVector2Array([at,at+Vector2(side*6.0,-4.0),at+Vector2(side*11.0,3.0),at+Vector2(side*15.0,-2.0)])
+					draw_polyline(fork,Color(.53,.97,1.0,.72*fade),1.0,false)
+			for one in fish:
+				if one.shock_flash<=0.0:continue
+				var fade_f:=clampf(one.shock_flash/.72,0.0,1.0)
+				for j in range(4):
+					var at:=one.spine[clampi(j*4,0,one.spine.size()-1)]
+					var angle:=float(j)*2.1+age*8.0
+					var tip:=at+Vector2.from_angle(angle)*11.0
+					draw_polyline(PackedVector2Array([at,(at+tip)*.5+Vector2(3,-2),tip]),Color(.65,.98,1.0,fade_f),1.0,false)
+	if holding() or shock_cooldown>0.0:
+		var label:="E  SHOCK" if shock_cooldown<=0.0 else "E  %.1f s" % shock_cooldown
+		var font:=ThemeDB.fallback_font
+		var size:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,11)
+		var at:Vector2=game.hook.round()+Vector2(-size.x*.5,-24.0)
+		draw_rect(Rect2(at-Vector2(4,11),Vector2(size.x+8,15)),Color(.035,.09,.14,.88))
+		draw_rect(Rect2(at-Vector2(4,11),Vector2(size.x+8,15)),Color(.24,.73,.78,.84),false,1.0)
+		draw_string(font,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(.78,.97,1.0))
 
 func _draw() -> void:
 	if game==null or not game.is_ocean_region(): return
@@ -586,3 +863,4 @@ func _draw() -> void:
 		var at:Vector2=b.p.round()
 		if b.big: draw_rect(Rect2(at,Vector2(2,2)),ink,false,1.0)
 		else: draw_rect(Rect2(at,Vector2.ONE),ink)
+	_draw_shock()

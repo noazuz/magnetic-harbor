@@ -141,6 +141,8 @@ const OSTAP = preload("res://scenes/ui/ostap_cast.tres")
 var orders_dialogue_active := false
 @onready var sfx: AudioCues = $GameAudio
 var space_down := false
+## W reels the magnet too; casting stays on Space and the mouse.
+var w_down := false
 var lift_armed := true
 var pressed: Dictionary = {}
 var has_played := false
@@ -257,8 +259,9 @@ func can_open_debug_menu() -> bool:
 func prepare_debug_pause() -> void:
 	_clear_steering()
 	space_down = false
+	w_down = false
 	lifting = false
-	lift_armed = not Input.is_physical_key_pressed(KEY_SPACE)
+	lift_armed = not _reel_key_pressed()
 	mouse_in_window = false
 	sfx.set_reeling(false)
 
@@ -415,6 +418,7 @@ func open_menu(at_dock: bool) -> void:
 		title_menu.setup(self)
 	_clear_steering()
 	space_down = false
+	w_down = false
 	lifting = false
 	if is_instance_valid(sfx): sfx.set_reeling(false)
 	mouse_in_window = false
@@ -575,6 +579,7 @@ func _tutorial_check() -> void:
 func _open_dialogue(pages: Array[String]=[], page: int=0, cast: DialogueCast=null) -> void:
 	_clear_steering()
 	space_down = false
+	w_down = false
 	lifting = false
 	lift_armed = true
 	mouse_in_window = false
@@ -609,6 +614,7 @@ func _dismiss_dialogue() -> void:
 		return
 	_clear_steering()
 	space_down = false
+	w_down = false
 	lift_armed = true
 	mouse_in_window = false
 	if treasure_dialogue_active:
@@ -657,12 +663,16 @@ func _clear_steering() -> void:
 	mouse_fresh = false
 
 func _change_mode(next: int) -> void:
+	if next==DIVING:
+		_current_hazard_inside=false
+		_current_hazard_after=0.0
+		_fish_hazard_after=0.0
 	mode = next
 	clock = 0.0
 	_clear_steering()
 	lifting = false
 	if is_instance_valid(sfx): sfx.set_reeling(false)
-	lift_armed = not space_down
+	lift_armed = not (space_down or w_down)
 	inventory_ui.refresh()
 	shop_ui.refresh()
 	orders_ui.refresh()
@@ -685,6 +695,54 @@ func _sync_outfit() -> void:
 	surface_x = normalize_cast_x(surface_x)
 
 var _cast_swing:=Vector2.ZERO
+# Strong-flow entry and discrete chewing own separate grace windows.
+var _current_hazard_inside:=false
+var _current_hazard_after:=0.0
+var _fish_hazard_after:=0.0
+const CURRENT_HAZARD_ENTER:=56.0
+const CURRENT_HAZARD_EXIT:=34.0
+const CURRENT_DROP_RATIO:=.70
+const FISH_DROP_RATIO:=.30
+
+## Only unbanked, physically attached ordinary cargo is touched.
+## Drop outermost pieces first; the last retained piece gives a player a
+## meaningful reason to reel home. A single-item haul can still be lost.
+func _drop_hazard_cargo(ratio:float,flow:float)->int:
+	if mode!=DIVING or hook.y<SURFACE or carry.is_empty():return 0
+	var count:=clampi(roundi(float(carry.size())*ratio),1,maxi(1,carry.size()-1))
+	var removed:=0
+	for slot in range(carry.size()-1,carry.size()-1-count,-1):
+		var id:int=carry[slot]
+		var at:Vector2=renderer._attachment(id,slot)
+		if not water.release_hazard(id,at,flow):continue
+		carry.remove_at(slot)
+		caught_from.erase(id)
+		caught_at.erase(id)
+		removed+=1
+	return removed
+
+func _update_current_hazard(flow:float)->void:
+	if mode!=DIVING or hook.y<SURFACE:
+		_current_hazard_inside=false
+		return
+	var magnitude:=absf(flow)
+	if magnitude<=CURRENT_HAZARD_EXIT:
+		_current_hazard_inside=false
+		return
+	if _current_hazard_inside or magnitude<CURRENT_HAZARD_ENTER:return
+	_current_hazard_inside=true
+	# A biting fish has already taken its share: one attack never costs more.
+	if renderer.line_hunters.holding():return
+	if phase<_current_hazard_after:return
+	_current_hazard_after=phase+1.35
+	if _drop_hazard_cargo(CURRENT_DROP_RATIO,flow)>0:
+		sfx.cue("line_limit")
+
+func fish_drop_cargo()->int:
+	if mode!=DIVING or hook.y<SURFACE or phase<_fish_hazard_after:return 0
+	_fish_hazard_after=phase+.75
+	return _drop_hazard_cargo(FISH_DROP_RATIO,water.current_field.flow_at(hook))
+
 
 func _begin_cast(x: float) -> void:
 	if ButtonFeedback.has_pending_activation(): return
@@ -819,6 +877,12 @@ func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var key: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+	if key==KEY_E and mode==DIVING:
+		# Do not clear the user's steering/reel keys on a successful discharge.
+		if not dock_panel_open() and not ButtonFeedback.has_pending_activation():
+			renderer.line_hunters.try_shock()
+		get_viewport().set_input_as_handled()
+		return
 	if key == KEY_ESCAPE and save_ui.is_open and save_ui.confirm_open:
 		save_ui.close_confirmation()
 	elif key == KEY_ESCAPE and save_ui.is_open:
@@ -873,27 +937,34 @@ func _unhandled_input(event: InputEvent) -> void:
 					if is_ocean_region() and target_x>=vessel_left_edge-5.0 and target_x<=vessel_right_edge+5.0:
 						target_x=vessel_left_edge-6.0 if direction<0.0 else vessel_right_edge+6.0
 					surface_x = normalize_cast_x(target_x)
-		elif key == KEY_SPACE and not event.echo:
-			space_down = event.pressed
-			if not space_down:
+		elif key in [KEY_SPACE, KEY_W] and not event.echo:
+			if key == KEY_W: w_down = event.pressed
+			else: space_down = event.pressed
+			if not (space_down or w_down):
 				lift_armed = true
 				lifting = false
 				sfx.set_reeling(false)
+			elif not event.pressed:
+				pass # The other reel key is still held.
 			elif mode == SURFACE_AIM:
-				_begin_cast(surface_x)
+				if key == KEY_SPACE: _begin_cast(surface_x)
 			elif mode == DIVING and lift_armed and not lifting:
 				lifting = true
 				sfx.cue("reel")
 				sfx.set_reeling(true)
 
+func _reel_key_pressed() -> bool:
+	return Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_W)
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_IN and not Input.is_physical_key_pressed(KEY_SPACE):
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_IN and not _reel_key_pressed():
 		# The operating system may deliver the release to a different foreground window.
 		# A genuinely fresh press is immediately usable again; a still-held key is not.
 		lift_armed = true
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_clear_steering()
 		space_down = false
+		w_down = false
 		lifting = false
 		if is_instance_valid(sfx): sfx.set_reeling(false)
 		lift_armed = false
@@ -1423,10 +1494,12 @@ func _integrate_dive(dt: float, motion_scale: float) -> void:
 	if lifting and progression.rank("ironheart")>0: cargo_drag=0.0
 	var sink_multiplier:=1.0+0.15*progression.rank("calm_descent")
 	if is_ocean_region():sink_multiplier*=1.0+maxf(0.0,deep_ballast_boost)
-	var current:=water.current_field.flow_at(hook) if is_ocean_region() else 0.0
+	var current:=water.current_field.flow_at(hook) if is_ocean_region() and hook.y>=SURFACE else 0.0
+	_update_current_hazard(current)
 	vel=rig.step_motion(vel,axis,lifting,cargo_count(),active_dt,speed,tuning,inward,steering_fade,Input.is_action_pressed("sink_fast"),taut_outward,reel_multiplier*(renderer.line_hunters.reel_factor() if is_ocean_region() else 1.0),cargo_drag,sink_multiplier,current)
 	var proposed := hook+vel*(active_dt*motion_scale)
 	hook=_bound(proposed)
+	_update_current_hazard(water.current_field.flow_at(hook) if is_ocean_region() and hook.y>=SURFACE else 0.0)
 	# The deadline remains active through the actual physical return to the
 	# bank. Crossing the waterline only changes splash/audio, never inventory.
 	var arrived := _bank_contact_fraction(start,hook) if lifting else -1.0
@@ -1615,6 +1688,7 @@ func _enter_saved_run(next_ledger: CatchLedger) -> void:
 	caught_from.clear()
 	caught_at.clear()
 	space_down = false
+	w_down = false
 	_clear_steering()
 	lift_armed = true
 	lifting = false
@@ -1726,6 +1800,7 @@ func _treasure_check() -> void:
 func _pause_for_treasure_modal() -> void:
 	_clear_steering()
 	space_down=false
+	w_down = false
 	lifting=false
 	lift_armed=true
 	mouse_in_window=false
@@ -1896,6 +1971,7 @@ func _reset_surface_for_travel() -> void:
 	pickup_time=0.0
 	_clear_steering()
 	space_down=false
+	w_down = false
 	lifting=false
 	lift_armed=true
 	_sync_outfit()

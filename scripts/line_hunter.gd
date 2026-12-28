@@ -9,13 +9,19 @@ const ATLAS_SIZE := Vector2(288,144)
 const SPINE_Y := 24.0
 const JOINTS := 14
 const VIEW_YAW := .24
+## Roles: the long pike saws through the line, the yellow snapper grabs it and
+## drags the magnet to the bottom, the violet angler bites like a pike but faster.
+## "haul" is that downward speed, "grit" how hard the jaws are to shake off.
 const SPECIES := [
 	{"nose":88.0,"mid":50.0,"tail":2.0,"hinge":Vector2(71,26),"mouth":Vector2(85,25),"eye":Vector2(70,22),"pec":Vector2(48,25),"gape":.42,"radius":13.0,"girth":9.0,
-		"cruise":34.0,"chase":118.0,"lunge":345.0,"sight":215.0,"standoff":92.0,"stalk":1.5,"hold":1.7,"tug":175.0,"bite":.10,"gnaw":.075,"beat":7.5},
+		"cruise":34.0,"chase":118.0,"lunge":345.0,"sight":215.0,"standoff":92.0,"stalk":1.5,"hold":2.4,"tug":175.0,"haul":0.0,"grit":1.0,"bite":.15,"gnaw":.10,"beat":7.5,
+		"range":255.0,"windup":.80,"tries":2,"feint":.12},
 	{"nose":75.0,"mid":48.0,"tail":12.0,"hinge":Vector2(63,28),"mouth":Vector2(73,25),"eye":Vector2(63,21),"pec":Vector2(52,27),"gape":.55,"radius":15.0,"girth":12.0,
-		"cruise":27.0,"chase":98.0,"lunge":265.0,"sight":180.0,"standoff":72.0,"stalk":1.9,"hold":2.2,"tug":130.0,"bite":.07,"gnaw":.065,"beat":8.5},
+		"cruise":27.0,"chase":98.0,"lunge":265.0,"sight":180.0,"standoff":72.0,"stalk":1.9,"hold":3.6,"tug":70.0,"haul":130.0,"grit":1.3,"bite":.05,"gnaw":.025,"beat":8.5,
+		"range":185.0,"windup":.75,"tries":2,"feint":.38},
 	{"nose":77.0,"mid":47.0,"tail":8.0,"hinge":Vector2(56,32),"mouth":Vector2(74,24),"eye":Vector2(62,18),"pec":Vector2(47,29),"gape":.62,"radius":17.0,"girth":14.0,
-		"cruise":13.0,"chase":58.0,"lunge":300.0,"sight":165.0,"standoff":66.0,"stalk":2.4,"hold":2.8,"tug":230.0,"bite":.13,"gnaw":.075,"beat":5.0},
+		"cruise":36.0,"chase":165.0,"lunge":430.0,"sight":165.0,"standoff":66.0,"stalk":1.2,"hold":2.4,"tug":190.0,"haul":0.0,"grit":1.15,"bite":.15,"gnaw":.10,"beat":5.0,
+		"range":255.0,"windup":.75,"tries":2,"feint":0.0},
 ]
 var kind: int = Kind.PIKE
 var data: Dictionary
@@ -38,7 +44,17 @@ var look := Vector2.RIGHT
 var hold_left := 0.0
 var shake := 0.0
 var last_axis := 0.0
+var last_whip := 0.0
 var grip: Dictionary = {}
+## The place in the water where this fish means to cut the line. The line runs
+## through it even while the magnet races on below.
+var anchor := Vector2.ZERO
+## Seconds of circling before the strike, strikes left in this hunt.
+var wait := 0.0
+var tries := 0
+var feint := false
+## How long the fish has been out of the player's sight during a hunt.
+var unseen := 0.0
 ## Cached perception; rock and line queries are refreshed a few times a second.
 var spot := -1.0
 var sees := false
@@ -51,6 +67,10 @@ var room := 0.0
 var room_retry := 0.0
 ## One solid knock per pass of the magnet, never one per frame.
 var knock_left := 0.0
+# Shock injury is local to this predator, never part of the player's line damage.
+var vitality := 1.0
+var shock_flash := 0.0
+var stun_duration := 1.05
 var jaw := 0.0
 var jaw_goal := 0.0
 var glint := 0.0
@@ -102,7 +122,8 @@ func animate(dt:float) -> void:
 	yaw+=yaw_rate*dt
 	var steep:=1.15 if state in [WINDUP,LUNGE,HOLD] else .62
 	var wanted:=clampf(atan2(look.y,maxf(absf(look.x),12.0)),-steep,steep)
-	if state==STUNNED: wanted=sin(clock*9.0)*.55*exp(-clock*1.4)
+	if state==STUNNED:
+		wanted=sin(clock*(22.0 if shock_flash>0.0 else 9.0))*.55*exp(-clock*1.4)
 	pitch=lerpf(pitch,wanted,1.0-exp(-dt*(13.0 if state in [WINDUP,LUNGE] else 6.0)))
 	var speed:=vel.length()
 	var drive:=clampf(speed/float(data.chase),.16,1.35)
@@ -113,6 +134,7 @@ func animate(dt:float) -> void:
 	swim+=dt*float(data.beat)*(.45+effort*1.55)
 	jaw=lerpf(jaw,jaw_goal,1.0-exp(-dt*(30.0 if jaw_goal<jaw else 13.0)))
 	glint=maxf(0.0,glint-dt*2.2)
+	shock_flash=maxf(0.0,shock_flash-dt)
 	var follow:=1.0-exp(-dt*(46.0+speed*.32))
 	joint_yaw[0]=yaw
 	joint_pitch[0]=pitch

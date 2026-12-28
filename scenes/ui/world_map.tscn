@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/world_map.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/world_map_route.gd" id="route"]
-[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/world_map_chart.webp" id="map"]
 
-[ext_resource type="Texture2D" path="res://assets/ui/map_route_pin.png" id="destination_pin"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/map_pin.png" id="destination_pin"]
 [sub_resource type="StyleBoxEmpty" id="pin_empty"]
 [node name="WorldMap" type="Control"]
 process_mode = 3

@@ -140,8 +140,8 @@ func step_motion(velocity: Vector2, horizontal: float, lifting: bool, cargo_coun
 	var load_factor:=maxf(physics.minimum_loaded_speed,1.0-effective_load*physics.load_drag_per_item)
 	var speed := maxf(steering_speed*physics.minimum_loaded_speed,steering_speed-effective_load*float(tuning.load_drag_per_find))
 	# Currents alter the water-relative horizontal target, not cable payout.
-	# Even the weakest loaded magnet retains at least 38% counter-current authority.
-	var flow:=clampf(current,-speed*.62,speed*.62)
+	# Even the weakest loaded magnet retains at least 25% counter-current authority.
+	var flow:=clampf(current,-speed*.75,speed*.75)
 	if lifting:
 		var pull := inward.normalized() if inward.length_squared()>0.00001 else Vector2.UP
 		# Positive player input always steers to screen right. This force is

@@ -137,7 +137,7 @@ func bind(owner_game) -> void:
 	closing_leaf = Panel.new()
 	closing_leaf.name = "ClosingPage"
 	closing_leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	closing_leaf.add_theme_stylebox_override("panel", preload("res://scenes/ui/copper/panel.tres"))
+	closing_leaf.add_theme_stylebox_override("panel", preload("res://scenes/ui/brass_r102/panel.tres"))
 	closing_leaf.size = panel.size
 	closing_leaf.position = panel_rest
 	closing_leaf.pivot_offset = panel.size * 0.5

@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 [ext_resource type="Script" path="res://scripts/voyage_transition.gd" id="script"]
-[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="theme"]
 [node name="VoyageTransition" type="Control"]
 process_mode = 3
 visible = false

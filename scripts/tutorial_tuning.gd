@@ -9,7 +9,7 @@ extends Resource
 	"Things at home are getting worse. I run this harbor, and I can give you a place to work.",
 	"There's plenty of scrap under these waves. Bring it to shore and sell it to earn coin.",
 	"Click the water with the left mouse button to cast. A and D steer the magnet underwater.",
-	"Hold S to sink faster. Hold Space to reel the magnet straight back to shore.",
+	"Hold S to sink faster. Hold Space or W to reel the magnet straight back to shore.",
 	"Watch the timer and your line length. If time runs out, you lose the catch.",
 	"Bring me {catch_target} finds close to the pier, and I'll show you what comes next."
 ])

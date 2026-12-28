@@ -37,6 +37,10 @@ class Site:
 	var losses_replaced := 0
 	var material_kind := 0
 	var grounded := false
+	# Hazard-loosened cargo keeps the exact same identity, and its fall ends
+	# as a visible loose object rather than the normal snap-loss fade.
+	var hazard_drop := false
+	var pickup_after := 0.0
 	# Currents are fixed in space: re-sample only after the anchor moves.
 	var flow_anchor := Vector2.INF
 	var flow := 0.0
@@ -895,12 +899,14 @@ func visibility(i: int) -> float:
 	return 1.0
 
 func available(i: int) -> bool:
-	return sites[i].stage == Stage.LOOSE
+	return sites[i].stage == Stage.LOOSE and elapsed>=sites[i].pickup_after
 
 func take(i: int) -> bool:
 	if not available(i):
 		return false
 	sites[i].stage = Stage.TOWED
+	sites[i].pickup_after=0.0
+	sites[i].hazard_drop=false
 	return true
 
 ## Read active material, independent of the stable spawn-slot identity.
@@ -952,7 +958,37 @@ func release(i: int, source: Vector2) -> void:
 		return
 	_begin_fall(site, i, source)
 
+## Current and predator impacts release an actual object to the surrounding
+## water. Keep its reserved slot and material; never invoke the replacement
+## or bank transaction. The normal snapped-line loss path is unchanged.
+func release_hazard(i:int,source:Vector2,flow:float)->bool:
+	if i<0 or i>=sites.size() or sites[i].stage!=Stage.TOWED:return false
+	var site:=sites[i]
+	site.stage=Stage.FALLING
+	site.grounded=false
+	site.hazard_drop=true
+	site.origin=_bounded(source)
+	var lateral:=clampf(flow*.62,-76.0,76.0)+sin(float(i)*GOLDEN_PHASE)*23.0
+	var sink:=31.0+float(i%4)*9.0
+	var aim:=site.origin+Vector2(lateral,sink)
+	var chosen:=_bounded(aim)
+	if game.is_ocean_region():
+		chosen=_ocean_visible_position(i,chosen)
+		for factor:float in [1.0,.72,1.30,.42]:
+			var candidate:=_bounded(site.origin+Vector2(lateral*factor,sink*factor))
+			if _ocean_spawn_clear(i,candidate) and not _ocean_loot_overlap(i,candidate):
+				chosen=candidate
+				break
+	site.anchor=chosen
+	site.age=0.0
+	site.duration=clampf(site.origin.distance_to(site.anchor)/56.0,.75,1.45)
+	site.pickup_after=elapsed+site.duration+.65
+	site.flow_anchor=Vector2.INF
+	return true
+
 func _begin_fall(site: Site, i: int, source: Vector2) -> void:
+	site.hazard_drop=false
+	site.pickup_after=0.0
 	site.stage = Stage.FALLING
 	site.grounded=false
 	site.origin = _bounded(source)
@@ -1113,7 +1149,13 @@ func tick(dt: float, rate_multiplier: float) -> void:
 			continue
 		match site.stage:
 			Stage.FALLING:
-				_begin_fading(site)
+				if site.hazard_drop:
+					site.hazard_drop=false
+					site.stage=Stage.LOOSE
+					site.origin=site.anchor
+					site.flow_anchor=Vector2.INF
+					if game.is_ocean_region():_mark_ground(i,site)
+				else:_begin_fading(site)
 			Stage.FADING:
 				# The outgoing instance is now fully transparent. Start the distant
 				# incoming one at alpha zero on THIS tick, never two visible objects.
@@ -1150,7 +1192,11 @@ func snapshot() -> Dictionary:
 			anchor = falling.anchor
 			age = 0.0
 			duration = falling.duration
-		rows.append({"stage":stage,"x":anchor.x,"y":anchor.y,"from_x":origin.x,"from_y":origin.y,"age":age,"duration":duration,"losses_replaced":s.losses_replaced,"kind":s.material_kind,"grounded":s.grounded and stage in [Stage.LOOSE,Stage.ARRIVING]})
+		rows.append({"stage":stage,"x":anchor.x,"y":anchor.y,"from_x":origin.x,"from_y":origin.y,"age":age,"duration":duration,"losses_replaced":s.losses_replaced,"kind":s.material_kind,"grounded":s.grounded and stage in [Stage.LOOSE,Stage.ARRIVING]}) 
+		# Optional in current-format saves; all earlier saves remain valid.
+		if s.hazard_drop and stage==Stage.FALLING:rows[-1]["hazard_drop"]=true
+		if s.pickup_after>elapsed and stage in [Stage.FALLING,Stage.LOOSE]:
+			rows[-1]["pickup_delay"]=clampf(s.pickup_after-elapsed,0.0,3.0)
 	var data := {"version":SNAPSHOT_VERSION,"layout_seed":layout_seed,"sites":rows,"progress":progress,"serial":serial,"elapsed":elapsed,"water_distribution_version":_distribution_version}
 	var cooldowns:Array=[]
 	for key in _spawn_cooldowns:
@@ -1252,12 +1298,25 @@ func _restore(data: Dictionary) -> bool:
 			if not origin_valid:site.origin=site.anchor
 			anchor_valid=true
 			origin_valid=true
+		# Random shelf cells may sit just inside the conservative restore margin.
+		# Correct only nearby loose/arriving shelf positions, preserving the item.
+		if game.is_ocean_region() and site.stage in [Stage.LOOSE,Stage.ARRIVING]:
+			if not anchor_valid and site.anchor.distance_to(_bounded(site.anchor))<=24.0:
+				site.anchor=_bounded(site.anchor)
+				anchor_valid=true
+			if not origin_valid and site.origin.distance_to(_bounded(site.origin))<=24.0:
+				site.origin=_bounded(site.origin)
+				origin_valid=true
 		if not anchor_valid or not origin_valid or site.duration<=0 or site.age<0 or site.age>site.duration:
 			return false
 		var generation: Variant = record.get("losses_replaced", 0)
 		if not _numeric(generation) or float(generation) != float(int(generation)) or int(generation) < 0 or int(generation) >= MAX_SERIAL:
 			return false
 		site.losses_replaced = int(generation)
+		var delay:Variant=record.get("pickup_delay",0.0)
+		if not _numeric(delay) or float(delay)<0.0 or float(delay)>3.0:return false
+		site.pickup_after=float(data.elapsed)+float(delay)
+		site.hazard_drop=record.get("hazard_drop",false)==true and site.stage==Stage.FALLING
 		# Migrate an old resting/ascending object from its saved visible position,
 		# never snap it to the old or new berth and never touch docked inventory.
 		if site.stage == Stage.SETTLED:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/harbor_sound.gd" id="script"]
 [ext_resource type="AudioStream" path="res://assets/audio/harbor_loop.wav" id="loop"]
@@ -16,6 +16,7 @@
 
 [ext_resource type="AudioStream" path="res://assets/audio/level_chime_r76.wav" id="level_chime"]
 [ext_resource type="AudioStream" path="res://assets/audio/line_bite.wav" id="line_bite"]
+[ext_resource type="AudioStream" path="res://assets/audio/line_shock_r101.wav" id="line_shock"]
 
 [node name="GameAudio" type="Node"]
 script = ExtResource("script")
@@ -62,6 +63,12 @@ max_polyphony = 1
 bus = &"Harbor"
 stream = ExtResource("snap")
 volume_db = -11
+max_polyphony = 1
+
+[node name="LineShockSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("line_shock")
+volume_db = -19.0
 max_polyphony = 1
 
 [node name="LineBiteSound" type="AudioStreamPlayer" parent="."]

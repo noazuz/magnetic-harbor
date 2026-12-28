@@ -9,11 +9,13 @@ const CREAM := Color("#eee0ba")
 const GOLD := Color("#ffe1a0")
 const SALE_TRAIL_SECONDS := 1.10
 const PICKUP_PEAK_SCALE := 0.15
-const DOCK_NUMBER_WIDTH := 22.0
-const DOCK_END_MARGIN := 4.0
+const DOCK_NUMBER_WIDTH := 34.0
+const STOCK_NUMBER_WIDTH := 22.0
+const DOCK_END_MARGIN := 7.0
 var game
 @onready var dock: Control = $Pier
 @onready var dock_plate: Panel = $Pier/Background
+@onready var stock_plate: Panel = $Pier/StockPlate
 @onready var menu_rail: Control = $MenuRail
 @onready var coin_icon: TextureRect = $Pier/Coin
 @onready var wallet: Label = $Pier/Wallet
@@ -60,8 +62,7 @@ func bind(owner_game) -> void:
 	coin_gain_origin = coin_gain.position
 	pickup_gain_origin = pickup_gain.position
 	skills_button.pressed.connect(_open_skills)
-	for part in [$Pier/Divider,dock_bag,stock]: _dock_rest[part]=part.position.x
-	var rail_buttons: Array[Button]=[game.shop_ui.get_node("Open"),game.inventory_ui.get_node("Open"),game.orders_ui.get_node("Open"),skills_button]
+	var rail_buttons: Array[Button]=[game.inventory_ui.get_node("Open"),game.shop_ui.get_node("Open")]
 	menu_rail.bind(rail_buttons)
 	game.progression_changed.connect(_refresh_progression)
 	game.catch_progressed.connect(_on_catch_progressed)
@@ -75,18 +76,19 @@ func _ink(label: Label, tint: Color) -> void:
 	label.add_theme_color_override("font_color",tint)
 
 ## The plaque stays compact for small numbers and grows for long ones.
-var _dock_rest: Dictionary = {}
 var _dock_text := ""
 func _fit_dock() -> void:
 	var shown := wallet.text+"|"+stock.text
 	if shown==_dock_text: return
 	_dock_text=shown
 	wallet.size.x=maxf(DOCK_NUMBER_WIDTH,wallet.get_minimum_size().x)
-	stock.size.x=maxf(DOCK_NUMBER_WIDTH,stock.get_minimum_size().x)
-	var shift := wallet.size.x-DOCK_NUMBER_WIDTH
-	for part in _dock_rest: part.position.x=_dock_rest[part]+shift
+	stock.size.x=maxf(STOCK_NUMBER_WIDTH,stock.get_minimum_size().x)
+	dock_plate.size.x=wallet.position.x+wallet.size.x+DOCK_END_MARGIN-dock_plate.position.x
+	stock_plate.position.x=dock_plate.position.x+dock_plate.size.x+3.0
+	dock_bag.position.x=stock_plate.position.x+5.0
+	stock.position.x=dock_bag.position.x+dock_bag.size.x+3.0
+	stock_plate.size.x=stock.position.x+stock.size.x+DOCK_END_MARGIN-stock_plate.position.x
 	stock_gain_origin.x=stock.position.x
-	dock_plate.size.x=stock.position.x+stock.size.x+DOCK_END_MARGIN-dock_plate.position.x
 
 func refresh() -> void:
 	if game == null or dock == null:
@@ -95,15 +97,15 @@ func refresh() -> void:
 	var objective: String=game.tutorial_objective()
 	tutorial_plate.visible = not objective.is_empty()
 	# The compact center instrument stays below the tutorial objective if present.
-	experience_meter.position.y=38.0 if tutorial_plate.visible else 8.0
+	experience_meter.position.y=42.0 if tutorial_plate.visible else 8.0
 	if tutorial_label.text!=objective:
 		tutorial_label.text = objective
 		var font := tutorial_label.get_theme_font("font")
 		var text_width := font.get_string_size(objective,HORIZONTAL_ALIGNMENT_LEFT,-1,tutorial_label.get_theme_font_size("font_size")).x
-		var plate_width := clampf(text_width+24.0,145.0,268.0)
+		var plate_width := clampf(text_width+24.0,145.0,260.0)
 		tutorial_plate.size.x=plate_width
-		tutorial_plate.position.x=281.0-plate_width*.5
-		tutorial_label.size.x=plate_width-12.0
+		tutorial_plate.position.x=290.0-plate_width*.5
+		tutorial_label.size.x=plate_width-16.0
 	var surface: bool = game.mode in [game.SURFACE_AIM, game.CASTING]
 	if surface != last_surface:
 		last_surface = surface
@@ -131,6 +133,7 @@ func refresh() -> void:
 		dock_bag.rotation = 0.07*settle
 		stock.text = str(game.ledger.total_quantity())
 		_fit_dock()
+		_layout_top_instruments()
 		stock_gain.visible = game.stock_pop_left > 0
 		stock_gain.text = "+%d" % game.landed_count
 		stock_gain.position = stock_gain_origin - Vector2(0, 3 * (1 - stock_pulse))
@@ -159,6 +162,24 @@ func refresh() -> void:
 		timer_meter.modulate = Color.WHITE.lerp(Color("#e5a37e"), urgency)
 		timer_label.text = "∞" if unlimited else "%d s" % ceili(game.dive_left)
 		_ink(timer_label, CREAM.lerp(Color("#ecc09f"), urgency))
+
+func _layout_top_instruments()->void:
+	var left_edge:=stock_plate.position.x+stock_plate.size.x+7.0
+	var right_edge:=640.0-8.0
+	for button in [game.inventory_ui.get_node("Open"),game.shop_ui.get_node("Open")]:
+		if button.visible:right_edge=minf(right_edge,button.position.x-7.0)
+	var centered_x:=320.0-experience_meter.size.x*.5
+	var fits_top:=left_edge+experience_meter.size.x<=right_edge
+	var gauge_x:=clampf(centered_x,left_edge,right_edge-experience_meter.size.x) if fits_top else centered_x
+	if tutorial_plate.visible:
+		var width:=tutorial_plate.size.x
+		if left_edge+width<=right_edge:
+			tutorial_plate.position=Vector2(clampf(290.0-width*.5,left_edge,right_edge-width),7.0)
+		else:
+			tutorial_plate.position=Vector2(290.0-width*.5,43.0)
+		experience_meter.position=Vector2(gauge_x,tutorial_plate.position.y+35.0)
+	else:
+		experience_meter.position=Vector2(gauge_x,8.0 if fits_top else 43.0)
 
 ## The line gauge appears with the first threat and stays while it is worn.
 func _refresh_line_health() -> void:

@@ -4,9 +4,9 @@
 [ext_resource type="Script" path="res://scripts/menu_settings.gd" id="settings"]
 [ext_resource type="Script" path="res://scripts/menu_button.gd" id="button"]
 [ext_resource type="PackedScene" path="res://scenes/ui/voyage_button.tscn" id="slot"]
-[ext_resource type="Theme" path="res://balance/menu_theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://balance/brass_menu_theme.tres" id="theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu_panorama.tscn" id="panorama"]
-[ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="rule"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/rule.png" id="rule"]
 
 [ext_resource type="Shader" path="res://scripts/title_tilt.gdshader" id="tilt"]
 

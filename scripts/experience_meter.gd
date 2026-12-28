@@ -3,16 +3,22 @@ extends ProgressBar
 ## Selected nautical experience gauge: exact source-derived frame, dark track,
 ## blue liquid artwork, static dial and independent needle. The native Range
 ## remains the only progress value. Other meters retain their original style.
-const FRAME=preload("res://art/ui/talent/xp_frame_r74.png")
+const FRAME=preload("res://art/ui/brass_r102/xp_frame.png")
 const LIQUID=preload("res://art/ui/talent/xp_fill_smooth_r79.png")
 const LIQUID_FLOW=preload("res://art/ui/talent/xp_liquid_flow_r79.png")
-const DIAL=preload("res://art/ui/talent/xp_dial_r75.png")
-const NEEDLE=preload("res://art/ui/talent/xp_needle_r75.png")
-const PIN=preload("res://art/ui/talent/xp_pin_r75.png")
+const DIAL=preload("res://art/ui/brass_r102/xp_dial.png")
+const NEEDLE=preload("res://art/ui/brass_r102/xp_needle.png")
+const PIN=preload("res://art/ui/brass_r102/xp_pin.png")
 const ART_SIZE:=Vector2(244,34)
 const COMPASS_CENTER:=Vector2(20.0,17.0)
 const TRACK_LEFT:=42.0
 const TRACK_RIGHT:=230.0
+# Actual water atlas alpha is in y12..24. Fit it into the centered inner
+# glass (not along its lower edge), retaining every original flow frame.
+const LIQUID_SOURCE_TOP:=11.0
+const LIQUID_SOURCE_HEIGHT:=14.0
+const LIQUID_TOP:=9.0
+const LIQUID_HEIGHT:=16.0
 const TURN_SECONDS:=0.96
 const FLOW_FRAMES:=60
 const FLOW_FPS:=30.0
@@ -34,7 +40,7 @@ func _ready()->void:
 	add_theme_stylebox_override("fill",clear)
 	show_percentage=false
 	step=0.0
-	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	value_changed.connect(func(_value:float)->void:
 		queue_redraw()
 		_sync_animation_activity())
@@ -86,23 +92,33 @@ func celebrate_level()->void:
 	_compass_motion=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_compass_motion.tween_property(self,"compass_angle",_turn_target,duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-func _draw()->void:
-	if size.x<=0.0 or size.y<=0.0:return
+func artwork_rect()->Rect2:
 	var factor:=minf(size.x/ART_SIZE.x,size.y/ART_SIZE.y)
 	var dimensions:=ART_SIZE*factor
-	var origin:=(size-dimensions)*0.5
-	draw_texture_rect(FRAME,Rect2(origin,dimensions),false)
+	return Rect2((size-dimensions)*.5,dimensions)
+
+func liquid_rect(fraction:float)->Rect2:
+	var art:=artwork_rect()
+	var factor:=art.size.x/ART_SIZE.x
+	var width:=(TRACK_RIGHT-TRACK_LEFT)*clampf(fraction,0.0,1.0)
+	return Rect2(art.position+Vector2(TRACK_LEFT,LIQUID_TOP)*factor,Vector2(width,LIQUID_HEIGHT)*factor)
+
+func _draw()->void:
+	if size.x<=0.0 or size.y<=0.0:return
+	var artwork:=artwork_rect()
+	var factor:=artwork.size.x/ART_SIZE.x
+	var origin:=artwork.position
+	draw_texture_rect(FRAME,artwork,false)
 	var fraction:=clampf((value-min_value)/(max_value-min_value),0.0,1.0) if max_value>min_value else 0.0
 	if fraction>0.0:
-		var width:=lerpf(TRACK_LEFT,TRACK_RIGHT,fraction)
+		var width:=(TRACK_RIGHT-TRACK_LEFT)*fraction
+		var destination:=liquid_rect(fraction)
 		if Engine.is_editor_hint() or ButtonFeedback.reduced_motion:
-			draw_texture_rect_region(LIQUID,Rect2(origin,Vector2(width,ART_SIZE.y)*factor),Rect2(Vector2.ZERO,Vector2(width,ART_SIZE.y)))
+			draw_texture_rect_region(LIQUID,destination,Rect2(TRACK_LEFT,LIQUID_SOURCE_TOP,width,LIQUID_SOURCE_HEIGHT))
 		else:
-			# The original alpha silhouette and engraved ticks never move.
-			# Smoothly shaded wave phases replace integer pixel translation.
-			draw_texture_rect_region(LIQUID_FLOW,Rect2(origin,Vector2(width,ART_SIZE.y)*factor),Rect2(Vector2(0,ART_SIZE.y*_liquid_frame),Vector2(width,ART_SIZE.y)))
+			draw_texture_rect_region(LIQUID_FLOW,destination,Rect2(TRACK_LEFT,ART_SIZE.y*_liquid_frame+LIQUID_SOURCE_TOP,width,LIQUID_SOURCE_HEIGHT))
 	var center:=origin+COMPASS_CENTER*factor
-	var disk_size:=DIAL.get_size()*factor
+	var disk_size:=Vector2(32,32)*factor
 	# The brass housing, etched rose and gold pivot remain fixed. Only the
 	# transparent red/ivory needle is affected by the animation transform.
 	draw_texture_rect(DIAL,Rect2(center-disk_size*0.5,disk_size),false)

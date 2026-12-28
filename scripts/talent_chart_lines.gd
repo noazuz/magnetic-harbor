@@ -13,11 +13,11 @@ func present(catalog: Array[Dictionary], centers: Dictionary, states: Dictionary
 	_selection = selected
 	queue_redraw()
 
-# Direct prerequisite links end outside a generous square clearance around
-# each actual 34px medallion. Diagonals create open breathing room rather than
-# old horizontal dotted rails directly beneath the frames.
+# Vertical subtype prerequisite routes stop short of each medallion frame.
+# Unrelated columns never draw a connection; future joint research must be
+# explicitly designed, not inferred from proximity.
 const MEDALLION_HALF := 17.0
-const ROUTE_CLEARANCE := 5.0
+const ROUTE_CLEARANCE := 4.0
 
 func route_points(a:Vector2,b:Vector2)->PackedVector2Array:
 	var delta:=b-a
@@ -51,6 +51,8 @@ func _dashes(a:Vector2,b:Vector2,color:Color,width:float) -> void:
 		step+=5.0
 
 func _draw() -> void:
+	var active_items:Dictionary={}
+	for item:Dictionary in _catalog:active_items[item.id]=item
 	for item:Dictionary in _catalog:
 		var id:String=item.id
 		if not _centers.has(id):continue
@@ -59,7 +61,10 @@ func _draw() -> void:
 		var prereq:Dictionary=item.get("prerequisites",{})
 		for raw_id in prereq.keys():
 			var previous:String=str(raw_id)
-			if not _centers.has(previous):continue
+			if not _centers.has(previous) or not active_items.has(previous):continue
+			if str(active_items[previous].get("subtype",""))!=str(item.get("subtype","")):continue
+			# Only a lower node in the same subtype may be linked.
+			if absf(_centers[previous].x-_centers[id].x)>.01 or _centers[previous].y>=_centers[id].y:continue
 			var former:Dictionary=_states.get(previous,{})
 			var active:=not item.has("mystery") and int(former.get("rank",0))>=int(prereq[raw_id])
 			_route(_centers[previous],_centers[id],accent,active,id==_selection or previous==_selection)

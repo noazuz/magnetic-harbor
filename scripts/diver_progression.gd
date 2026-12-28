@@ -1,6 +1,6 @@
 extends RefCounted
 ## Persistent diver rank. Only successful banked catches award experience.
-const MAX_LEVEL := 44
+const MAX_LEVEL := 50
 const Catalog = preload("res://scripts/salvage_catalog.gd")
 const MetricRules = preload("res://scripts/upgrade_rules.gd")
 const DEFAULT_METRIC_RULES = preload("res://balance/upgrade_rules.tres")
@@ -24,29 +24,33 @@ var defense_page: int = 0
 static func catalog(rules:MetricRules=null) -> Array[Dictionary]:
 	var metric:MetricRules=rules if rules!=null else DEFAULT_METRIC_RULES
 	return [
-		_node("magnet_pull","Magnetic Reach","Add %s of pickup radius per rank." % metric.distance_text(MAGNET_PULL_RADIUS_PER_RANK),"magnet",0,0,3,{},"magnet"),
-		_node("sure_grip","Sure Grip","Reduce cargo drag by 20% per rank.","magnet",0,1,2,{"magnet_pull":1},"chain"),
-		_node("steady_hand","Steady Hand","Steer 10% faster per rank.","magnet",1,1,3,{"magnet_pull":1},"helm"),
-		_node("swift_reel","Swift Reel","Reel 12% faster per rank.","magnet",0,2,3,{"sure_grip":1},"winch"),
-		_node("wide_sweep","Wide Sweep","Gain 10% pickup radius per rank while returning.","magnet",1,2,2,{"steady_hand":2},"waves"),
-		_node("ironheart","Ironheart","Returning magnet ignores all cargo drag.","magnet",0,3,1,{"swift_reel":2,"wide_sweep":1},"anchor"),
-		_node("deep_breath","Deep Breath","Gain 2 seconds of dive time per rank.","explorer",0,0,3,{},"clock"),
-		_node("long_line","Long Line","Extend your line by 8% per rank. Chest lock still requires final shop upgrade.","explorer",0,1,3,{"deep_breath":1},"rope"),
-		_node("calm_descent","Calm Descent","Boost fast-sink thrust by 15% per rank.","explorer",1,1,2,{"deep_breath":1},"arrow"),
-		_node("return_reserve","Return Reserve","Spend 10% less dive time per rank while returning.","explorer",0,2,2,{"long_line":2},"clock"),
-		_node("abyss_focus","Abyss Focus","Steer 12% faster per rank below half your cable depth.","explorer",1,2,2,{"calm_descent":1},"eye"),
-		_node("second_wind","Second Wind","Once per dive, gain 3 extra seconds when time expires while returning.","explorer",0,3,1,{"return_reserve":1,"abyss_focus":1},"compass"),
-		_node("fair_trade","Fair Trade","Gain 1 extra coin per sold item, per rank.","merchant",0,0,3,{},"coin"),
-		_node("appraisal","Appraisal","Gain 1 extra coin for deep cargo, per rank.","merchant",0,1,2,{"fair_trade":1},"lens"),
-		_node("cargo_pack","Cargo Pack","Carry 1 extra item per rank.","merchant",1,1,2,{"fair_trade":1},"crate"),
-		_node("bulk_dealer","Bulk Dealer","Gain 1 extra coin per rank for every item with base value at least 3.","merchant",0,2,3,{"appraisal":1},"coins"),
-		_node("salvage_scholar","Salvage Scholar","Earn 2 additional XP per banked item, per rank.","merchant",1,2,2,{"cargo_pack":1},"book"),
-		_node("master_salvor","Master Salvor","Land at least three different types together for 20 bonus XP.","merchant",0,3,1,{"bulk_dealer":2,"salvage_scholar":1},"crown"),
-		_node("reinforced_line","Reinforced Line","Fish bites damage your line %d%% less per rank." % roundi(LINE_ARMOR_PER_RANK*100.0),DEFENSE_BRANCH,0,0,3,{},"shield")
+		_node("magnet_pull","Magnetic Reach","Add %s of pickup radius per rank." % metric.distance_text(MAGNET_PULL_RADIUS_PER_RANK),"magnet","Recovery",0,0,3,{},"magnet"),
+		_node("sure_grip","Sure Grip","Reduce cargo drag by 20% per rank.","magnet","Recovery",0,1,2,{"magnet_pull":1},"chain"),
+		_node("steady_hand","Steady Hand","Steer 10% faster per rank.","magnet","Handling",1,0,3,{},"helm"),
+		_node("swift_reel","Swift Reel","Reel 12% faster per rank.","magnet","Recovery",0,2,3,{"sure_grip":1},"winch"),
+		_node("wide_sweep","Wide Sweep","Gain 10% pickup radius per rank while returning.","magnet","Handling",1,1,2,{"steady_hand":2},"waves"),
+		_node("ironheart","Ironheart","Returning magnet ignores all cargo drag.","magnet","Recovery",0,3,1,{"swift_reel":2},"anchor"),
+		_node("deep_breath","Deep Breath","Gain 2 seconds of dive time per rank.","explorer","Endurance",0,0,3,{},"clock"),
+		_node("long_line","Long Line","Extend your line by 8% per rank. Chest lock still requires final shop upgrade.","explorer","Endurance",0,1,3,{"deep_breath":1},"rope"),
+		_node("calm_descent","Calm Descent","Boost fast-sink thrust by 15% per rank.","explorer","Descent",1,0,2,{},"arrow"),
+		_node("return_reserve","Return Reserve","Spend 10% less dive time per rank while returning.","explorer","Endurance",0,2,2,{"long_line":2},"clock"),
+		_node("abyss_focus","Abyss Focus","Steer 12% faster per rank below half your cable depth.","explorer","Descent",1,1,2,{"calm_descent":1},"eye"),
+		_node("second_wind","Second Wind","Once per dive, gain 3 extra seconds when time expires while returning.","explorer","Endurance",0,3,1,{"return_reserve":1},"compass"),
+		_node("fair_trade","Fair Trade","Gain 1 extra coin per sold item, per rank.","merchant","Trade",0,0,3,{},"coin"),
+		_node("appraisal","Appraisal","Gain 1 extra coin for deep cargo, per rank.","merchant","Trade",0,1,2,{"fair_trade":1},"lens"),
+		_node("cargo_pack","Cargo Pack","Carry 1 extra item per rank.","merchant","Salvage",1,0,2,{},"crate"),
+		_node("bulk_dealer","Bulk Dealer","Gain 1 extra coin per rank for every item with base value at least 3.","merchant","Trade",0,2,3,{"appraisal":1},"coins"),
+		_node("salvage_scholar","Salvage Scholar","Earn 2 additional XP per banked item, per rank.","merchant","Salvage",1,1,2,{"cargo_pack":1},"book"),
+		_node("master_salvor","Master Salvor","Land at least three different types together for 20 bonus XP.","merchant","Salvage",1,2,1,{"salvage_scholar":1},"crown"),
+		_node("reinforced_line","Reinforced Line","Fish bites damage your line %d%% less per rank." % roundi(LINE_ARMOR_PER_RANK*100.0),DEFENSE_BRANCH,"Protection",0,0,3,{},"shield"),
+		_node("electric_line","Electric Line","Press E to shock attached fish. 32% damage; 8 s recharge.",DEFENSE_BRANCH,"Electric Shock",1,0,1,{},"bolt"),
+		_node("high_voltage","High Voltage","Each rank adds 14% shock damage.",DEFENSE_BRANCH,"Electric Shock",1,1,2,{"electric_line":1},"voltage"),
+		_node("quick_recharge","Quick Recharge","Reduce shock recharge by 1.5 s per rank.",DEFENSE_BRANCH,"Electric Shock",1,2,2,{"high_voltage":2},"capacitor"),
+		_node("storm_breaker","Storm Breaker","Shock adds 20% damage and 0.75 s stun.",DEFENSE_BRANCH,"Electric Shock",1,3,1,{"quick_recharge":1},"storm")
 	]
 
-static func _node(id:String, name:String, description:String, branch:String, x:int, y:int, max_rank:int, prerequisites:Dictionary, icon_hint:String) -> Dictionary:
-	return {"id":id,"name":name,"description":description,"branch":branch,"position":Vector2(x,y),"max_rank":max_rank,"prerequisites":prerequisites,"icon_hint":icon_hint,"cost":1}
+static func _node(id:String, name:String, description:String, branch:String, subtype:String, x:int, y:int, max_rank:int, prerequisites:Dictionary, icon_hint:String) -> Dictionary:
+	return {"id":id,"name":name,"description":description,"branch":branch,"subtype":subtype,"position":Vector2(x,y),"max_rank":max_rank,"prerequisites":prerequisites,"icon_hint":icon_hint,"cost":1}
 
 static func threshold(current:int) -> int:
 	if current>=MAX_LEVEL: return 0
@@ -68,6 +72,18 @@ func branch_available(branch:String) -> bool:
 
 func bite_damage_factor() -> float:
 	return maxf(0.0,1.0-LINE_ARMOR_PER_RANK*rank("reinforced_line"))
+
+func shock_ready() -> bool:
+	return rank("electric_line")>0
+
+func shock_damage() -> float:
+	return .32+.14*rank("high_voltage")+.20*rank("storm_breaker")
+
+func shock_recharge() -> float:
+	return 8.0-1.5*rank("quick_recharge")
+
+func shock_stun() -> float:
+	return 1.35+.75*rank("storm_breaker")
 
 func can_unlock(id:String) -> bool:
 	if points<1: return false
@@ -140,9 +156,15 @@ func restore(raw:Variant) -> bool:
 		if definition.branch==DEFENSE_BRANCH and int(story)!=DefenseStory.UNLOCKED: return false
 		proposed[id]=int(amount)
 		spent+=int(amount)
+	# R104 allows every previously legal rank without taking away points or
+	# rewriting saves. Old Quick Recharge required only Electric Line; its
+	# new sequential path requires High Voltage II for any future purchase.
 	for id in proposed:
-		for dependency in talent(id).prerequisites:
-			if int(proposed.get(dependency,0))<int(talent(id).prerequisites[dependency]): return false
+		var requirements:Dictionary=talent(id).prerequisites
+		for dependency in requirements:
+			if int(proposed.get(dependency,0))>=int(requirements[dependency]):continue
+			if id=="quick_recharge" and int(proposed.get("electric_line",0))>=1:continue
+			return false
 	var rank_level:=1
 	var remainder:=int(value)
 	while rank_level<MAX_LEVEL and remainder>=threshold(rank_level):

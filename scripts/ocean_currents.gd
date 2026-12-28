@@ -40,7 +40,7 @@ func configure(profile, seed: int, extent: Vector2i) -> void:
 			if not clear:continue
 			zones.append(Vector4(center.x,center.y,radius.x,radius.y))
 			var direction:=1.0 if (band+seed)%2==0 else -1.0
-			speeds.append(direction*rng.randf_range(43.0,65.0))
+			speeds.append(direction*rng.randf_range(85.0,115.0))
 			break
 
 func flow_at(point: Vector2) -> float:

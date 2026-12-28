@@ -1,0 +1,15 @@
+[gd_resource type="StyleBoxTexture" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://art/ui/shop_categories_r105/shop_category_sprites_r105.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="Art"]
+atlas = ExtResource("1")
+region = Rect2(1152, 384, 384, 384)
+filter_clip = true
+
+[resource]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+texture = SubResource("Art")

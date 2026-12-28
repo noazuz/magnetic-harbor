@@ -2,21 +2,18 @@ extends Control
 ## A native, mouse/keyboard accessible talent chart. The authoritative model
 ## remains the saved progression ledger; this view never mutates points itself.
 const GLYPHS: Texture2D = preload("res://art/ui/talent/glyphs_r70.png")
-const MEDALLIONS: Texture2D = preload("res://art/ui/talent/medallions.png")
-const BOOK_TAB_STYLE: StyleBox = preload("res://scenes/ui/copper/button.tres")
-const JOURNAL_ATLAS: Texture2D = preload("res://art/ui/talent/journal_illustrations_r69.png")
-const DEFENSE_GLYPHS: Texture2D = preload("res://art/ui/talent/defense_glyphs.png")
-const DEFENSE_MEDALLIONS: Texture2D = preload("res://art/ui/talent/defense_medallions.png")
-const DEFENSE_ILLUSTRATION: Texture2D = preload("res://art/ui/talent/defense_illustration.png")
-const DEFENSE_GLYPH_IDS := ["reinforced_line","defense_emblem","defense_unknown"]
+const MEDALLIONS: Texture2D = preload("res://art/ui/brass_r102/medallions.png")
+const BOOK_TAB_STYLE: StyleBox = preload("res://scenes/ui/brass_r102/button.tres")
+const JOURNAL_ATLAS: Texture2D = preload("res://art/ui/talent/talent_journal_r107.png")
+# Each real talent has a unique normalized full-detail ink vignette;
+# tree glyphs and their existing order remain entirely separate.
+const DEFENSE_GLYPHS: Texture2D = preload("res://art/ui/talent/defense_electric_glyphs_r101.png")
+const DEFENSE_MEDALLIONS: Texture2D = preload("res://art/ui/brass_r102/defense_medallions.png")
+const DEFENSE_GLYPH_IDS := ["reinforced_line","defense_emblem","defense_unknown","electric_line","high_voltage","quick_recharge","storm_breaker"]
 const DEFENSE_INDEX := 3
 ## Future Defense talents: drawn as question marks, never part of the catalog.
 const MYSTERY_TALENTS: Array[Dictionary] = [
-	{"id":"defense_unknown_1","branch":"defense","position":Vector2(0,1),"prerequisites":{"reinforced_line":1},"mystery":true},
-	{"id":"defense_unknown_2","branch":"defense","position":Vector2(1,1),"prerequisites":{"reinforced_line":1},"mystery":true},
-	{"id":"defense_unknown_3","branch":"defense","position":Vector2(0,2),"prerequisites":{"defense_unknown_1":1},"mystery":true},
-	{"id":"defense_unknown_4","branch":"defense","position":Vector2(1,2),"prerequisites":{"defense_unknown_2":1},"mystery":true},
-	{"id":"defense_unknown_5","branch":"defense","position":Vector2(0,3),"prerequisites":{"defense_unknown_3":1,"defense_unknown_4":1},"mystery":true},
+	{"id":"defense_unknown_2","branch":"defense","subtype":"Future","position":Vector2(2,0),"prerequisites":{},"mystery":true},
 ]
 const BRANCH_IDS := ["magnet","explorer","merchant","defense"]
 const BRANCH_NAMES := ["Magnet","Explorer","Merchant","Defense"]
@@ -26,13 +23,27 @@ const GLYPH_IDS := [
 	"deep_breath","long_line","calm_descent","return_reserve","abyss_focus","second_wind",
 	"fair_trade","appraisal","cargo_pack","bulk_dealer","salvage_scholar","master_salvor"
 ]
+const ILLUSTRATION_IDS := [
+	"magnet_pull","steady_hand","sure_grip","swift_reel","wide_sweep","ironheart",
+	"deep_breath","long_line","calm_descent","return_reserve","abyss_focus","second_wind",
+	"fair_trade","appraisal","cargo_pack","bulk_dealer","salvage_scholar","master_salvor",
+	"reinforced_line","electric_line","high_voltage","quick_recharge","storm_breaker"
+]
 const LABEL_COLOR := Color("#503421")
 const MUTED_COLOR := Color("#715337")
 const INK_ACCENT := Color("#743920")
 const POINT_COLOR := Color("#f4d28c")
 const NODE_SIZE := Vector2(34,34)
+# Each named subtype is a single vertical column. The view automatically fits
+# the entire catalogue, even when more columns or rows are added later.
+const COLUMN_PITCH := 110.0
+const ROW_PITCH := 50.0
+const FIRST_NODE_Y := 45.0
+const CONTENT_PADDING := 7.0
+const MAX_USER_ZOOM := 3.0
+const WHEEL_ZOOM_STEP := 1.18
 const ROOT_IDS := ["magnet_pull","deep_breath","fair_trade","reinforced_line"]
-const CATEGORY_SUMMARIES := ["Magnet strength and handling","Depth, cable and dive time","Trade, cargo and bonus XP","Line protection from fish"]
+const CATEGORY_SUMMARIES := ["Magnet strength and handling","Depth, cable and dive time","Trade, cargo and bonus XP","Line protection and electric shock"]
 const BOOK_OPEN_SECONDS := 0.48
 const BOOK_CLOSE_SECONDS := 0.34
 
@@ -75,13 +86,25 @@ var _header_xp_motion: Tween
 var _header_xp_model
 var _header_xp_level: int = -1
 var _header_xp_target: float = -1.0
+var branch_chart_sizes:Dictionary={}
+var subtype_headers:Dictionary={}
+var _view_branch:String=""
+var _fit_zoom:float=1.0
+var _view_zoom:float=1.0
+var _view_pan:Vector2=Vector2.ZERO
+var _pan_active:bool=false
+var _drag_last:Vector2=Vector2.ZERO
 
 @onready var backing: ColorRect = $Backing
 @onready var chart: Control = $Backing/ChartPanel
 @onready var category_spread: Control = $Backing/ChartPanel/CategorySpread
 @onready var opening_pages: Control = $Backing/OpeningPages
-@onready var nodes: Control = $Backing/ChartPanel/TalentNodes
-@onready var routes: Control = $Backing/ChartPanel/RouteLines
+@onready var tree_viewport: Control = $Backing/ChartPanel/TreeViewport
+@onready var tree_content: Control = $Backing/ChartPanel/TreeViewport/TreeContent
+@onready var subtype_layer: Control = $Backing/ChartPanel/TreeViewport/TreeContent/SubtypeHeaders
+@onready var nodes: Control = $Backing/ChartPanel/TreeViewport/TreeContent/TalentNodes
+@onready var routes: Control = $Backing/ChartPanel/TreeViewport/TreeContent/RouteLines
+@onready var tree_hint: Label = $Backing/ChartPanel/TreeControlsHint
 @onready var headers: Control = $Backing/ChartPanel/BranchHeaders
 @onready var close_button: Button = $Backing/ChartPanel/Close
 @onready var level_well: Panel = $Backing/ChartPanel/LevelWell
@@ -109,6 +132,7 @@ var _header_xp_target: float = -1.0
 # the exact pre-existing UI and no duplicated XP/point state is created.
 var _progression_header_rects:Dictionary={}
 var _progression_header_fonts:Dictionary={}
+var _progression_header_alignments:Dictionary={}
 var _overview_card_layout:bool=false
 
 func _capture_progression_layout()->void:
@@ -116,6 +140,7 @@ func _capture_progression_layout()->void:
 		_progression_header_rects[control]=Rect2(control.position,control.size)
 	for label in [level_label,experience_label,points_label]:
 		_progression_header_fonts[label]=label.get_theme_font_size("font_size")
+		_progression_header_alignments[label]=label.horizontal_alignment
 
 func _place_card_control(control:Control,rect:Rect2)->void:
 	control.position=rect.position
@@ -127,18 +152,21 @@ func _layout_progression_cards(overview:bool)->void:
 	if overview:
 		# Right parchment page, centered horizontally and vertically with
 		# generous margins. Header close control is independent and unchanged.
-		level_label.add_theme_font_size_override("font_size",18)
+		level_label.add_theme_font_size_override("font_size",17)
 		experience_label.add_theme_font_size_override("font_size",12)
 		points_label.add_theme_font_size_override("font_size",20)
-		_place_card_control(level_well,Rect2(375,102,194,62))
-		_place_card_control(level_label,Rect2(388,109,75,23))
-		_place_card_control(experience_label,Rect2(468,113,88,18))
-		_place_card_control(header_xp_meter,Rect2(386,135,172,24))
+		level_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		experience_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		_place_card_control(level_well,Rect2(375,96,194,80))
+		_place_card_control(level_label,Rect2(385,99,174,24))
+		_place_card_control(header_xp_meter,Rect2(385,124,174,24))
+		_place_card_control(experience_label,Rect2(385,150,174,19))
 		_place_card_control(point_well,Rect2(375,186,194,52))
 		_place_card_control(points_label,Rect2(384,196,176,32))
 	else:
 		for label in _progression_header_fonts:
 			label.add_theme_font_size_override("font_size",int(_progression_header_fonts[label]))
+			label.horizontal_alignment=_progression_header_alignments[label]
 		for control in _progression_header_rects:
 			_place_card_control(control,_progression_header_rects[control])
 		# Label minimum size is recomputed deferred after font overrides.
@@ -163,6 +191,7 @@ func bind(owner_game) -> void:
 	unlock_button.pressed.connect(_request_unlock.bind(unlock_button))
 	game.progression_changed.connect(_on_progression_changed)
 	_build_branches()
+	_build_chart_layout()
 	_build_nodes()
 	_build_mystery_nodes()
 	_apply_page()
@@ -182,10 +211,11 @@ func _glyph(id:String) -> AtlasTexture:
 
 func _illustration(id:String) -> AtlasTexture:
 	if _illustration_cache.has(id):return _illustration_cache[id] as AtlasTexture
-	var index := maxi(0,GLYPH_IDS.find(id))
-	var art := AtlasTexture.new()
-	art.atlas = DEFENSE_ILLUSTRATION if id=="reinforced_line" else JOURNAL_ATLAS
-	art.region = Rect2((index%6)*432,floori(index/6.0)*168,432,168)
+	var index:=ILLUSTRATION_IDS.find(id)
+	if index<0:return null
+	var art:=AtlasTexture.new()
+	art.atlas=JOURNAL_ATLAS
+	art.region=Rect2((index%6)*432,floori(index/6.0)*168,432,168)
 	art.filter_clip = true
 	_illustration_cache[id]=art
 	return art
@@ -195,7 +225,7 @@ func _medal(branch:int,state:int) -> AtlasTexture:
 	if _medal_cache.has(key):return _medal_cache[key] as AtlasTexture
 	var tex := AtlasTexture.new()
 	tex.atlas = DEFENSE_MEDALLIONS if branch==DEFENSE_INDEX else MEDALLIONS
-	tex.region = Rect2(state*38,0 if branch==DEFENSE_INDEX else branch*38,38,38)
+	tex.region = Rect2(state*152,0 if branch==DEFENSE_INDEX else branch*152,152,152)
 	tex.filter_clip = true
 	_medal_cache[key] = tex
 	return tex
@@ -275,7 +305,7 @@ func _build_category(i:int) -> void:
 	medallion.texture=_medal(i,1)
 	medallion.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	medallion.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	medallion.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	medallion.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	medallion.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	button.add_child(medallion)
 	var icon:=TextureRect.new()
@@ -298,13 +328,121 @@ func _build_category(i:int) -> void:
 	count.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	branch_totals[branch]=count
 
-func _position_for(item: Dictionary) -> Vector2:
-	var cell:Vector2=item.position
-	var column:=int(cell.x)
-	var row:=int(cell.y)
-	var center:=198.0
-	if row in [1,2]:center+=-58.0 if column==0 else 58.0
-	return Vector2(center,117.0+48.0*row)
+func _build_chart_layout() -> void:
+	var all_items:Array[Dictionary]=[]
+	all_items.assign(catalog)
+	all_items.append_array(MYSTERY_TALENTS)
+	for branch in BRANCH_IDS:
+		var groups:Dictionary={}
+		for item in all_items:
+			if str(item.branch)!=branch:continue
+			var subtype:String=str(item.get("subtype","General"))
+			if not groups.has(subtype):groups[subtype]=[]
+			groups[subtype].append(item)
+		var column:=0
+		var tallest:=0
+		var heading_height:=0.0
+		var labels:Array[Label]=[]
+		for subtype in groups:
+			var entries:Array=groups[subtype]
+			entries.sort_custom(func(a:Dictionary,b:Dictionary)->bool:return a.position.y<b.position.y)
+			var x:=COLUMN_PITCH*(float(column)+0.5)
+			var title:=_label(subtype_layer,str(subtype).to_pascal_case()+"Heading",Rect2(x-COLUMN_PITCH*.5+3,0,COLUMN_PITCH-6,18),str(subtype),13,LABEL_COLOR)
+			title.theme_type_variation=&"LedgerHeading"
+			title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+			title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+			labels.append(title)
+			heading_height=maxf(heading_height,title.get_combined_minimum_size().y)
+			tallest=maxi(tallest,entries.size())
+			column+=1
+		# Allow the real font's measured line height, plus generous clearance.
+		# This avoids a label's minimum-size expansion touching a medallion.
+		var first_y:=maxf(FIRST_NODE_Y,heading_height+NODE_SIZE.y*.5+7.0)
+		var ordered_groups:Array=groups.values()
+		for i in range(ordered_groups.size()):
+			var entries:Array=ordered_groups[i]
+			var x:=COLUMN_PITCH*(float(i)+0.5)
+			for row in range(entries.size()):
+				centers[entries[row].id]=Vector2(x,first_y+ROW_PITCH*row)
+		subtype_headers[branch]=labels
+		branch_chart_sizes[branch]=Vector2(maxf(COLUMN_PITCH,column*COLUMN_PITCH),first_y+ROW_PITCH*maxi(0,tallest-1)+NODE_SIZE.y*.5+CONTENT_PADDING)
+
+func _clamp_pan(wanted:Vector2) -> Vector2:
+	var extra:=tree_viewport.size-tree_content.size*_view_zoom
+	return Vector2(
+		extra.x*.5 if extra.x>=0.0 else clampf(wanted.x,extra.x,0.0),
+		extra.y*.5 if extra.y>=0.0 else clampf(wanted.y,extra.y,0.0))
+
+func _apply_view() -> void:
+	_view_pan=_clamp_pan(_view_pan)
+	tree_content.scale=Vector2.ONE*_view_zoom
+	tree_content.position=_view_pan
+
+func _fit_chart() -> void:
+	if current_branch.is_empty():return
+	tree_content.size=branch_chart_sizes.get(current_branch,Vector2(1,1))
+	_fit_zoom=minf(1.0,minf(tree_viewport.size.x/tree_content.size.x,tree_viewport.size.y/tree_content.size.y))
+	_view_zoom=_fit_zoom
+	_view_pan=(tree_viewport.size-tree_content.size*_view_zoom)*.5
+	_apply_view()
+
+func _zoom_at(point:Vector2,factor:float) -> void:
+	var previous:=_view_zoom
+	var next:=clampf(previous*factor,_fit_zoom,maxf(_fit_zoom,MAX_USER_ZOOM))
+	if is_equal_approx(previous,next):return
+	var anchor:=(point-_view_pan)/previous
+	_view_zoom=next
+	_view_pan=point-anchor*next
+	_apply_view()
+
+func _focus_node(id:String) -> void:
+	# Keyboard navigation also works on enlarged/future long trees. Mouse
+	# presses on already exposed nodes never move the target under the cursor.
+	if current_branch.is_empty() or not centers.has(id):return
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or _pan_active:return
+	var center:Vector2=centers[id]*_view_zoom+_view_pan
+	var half:=NODE_SIZE*.5*_view_zoom
+	var min_point:=center-half
+	var max_point:=center+half
+	var offset:=Vector2.ZERO
+	for axis in range(2):
+		if min_point[axis]<0:offset[axis]=-min_point[axis]
+		elif max_point[axis]>tree_viewport.size[axis]:offset[axis]=tree_viewport.size[axis]-max_point[axis]
+	if offset!=Vector2.ZERO:
+		_view_pan+=offset
+		_apply_view()
+
+func _notification(what:int) -> void:
+	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:_pan_active=false
+
+func _input(event:InputEvent) -> void:
+	if not is_open or opening or closing or current_branch.is_empty():
+		_pan_active=false
+		return
+	if not event is InputEventMouse:return
+	# Input events are in viewport coordinates. Convert through the actual
+	# canvas transform so pan and zoom stay correct at every window scale.
+	var point:Vector2=tree_viewport.get_global_transform_with_canvas().affine_inverse()*event.position
+	var inside:=Rect2(Vector2.ZERO,tree_viewport.size).has_point(point)
+	if event is InputEventMouseButton:
+		if event.button_index==MOUSE_BUTTON_RIGHT:
+			if event.pressed and inside:
+				_pan_active=not event.double_click
+				_drag_last=point
+				if event.double_click:_fit_chart()
+				get_viewport().set_input_as_handled()
+			elif not event.pressed and (_pan_active or inside):
+				_pan_active=false
+				get_viewport().set_input_as_handled()
+		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and (inside or _pan_active):
+			if event.pressed:_zoom_at(point,WHEEL_ZOOM_STEP if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.0/WHEEL_ZOOM_STEP)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and _pan_active:
+		_view_pan+=point-_drag_last
+		_drag_last=point
+		_apply_view()
+		get_viewport().set_input_as_handled()
 
 ## The Defense card exists only after Pasha's briefing; the first three cards
 ## keep their authored places until then and close up to make room afterwards.
@@ -325,7 +463,6 @@ func _layout_categories() -> void:
 
 func _build_mystery_nodes() -> void:
 	for item in MYSTERY_TALENTS:
-		centers[item.id]=_position_for(item)
 		var frame:=Panel.new()
 		frame.name=str(item.id).to_pascal_case()
 		frame.position=centers[item.id]-NODE_SIZE*.5
@@ -345,6 +482,15 @@ func _build_mystery_nodes() -> void:
 func _apply_page() -> void:
 	var category:=current_branch.is_empty()
 	_layout_categories()
+	_pan_active=false
+	if _view_branch!=current_branch:
+		_view_branch=current_branch
+		if not category:_fit_chart()
+	for branch in subtype_headers:
+		for title in subtype_headers[branch]:
+			title.visible=not category and branch==current_branch
+	tree_viewport.visible=not category
+	tree_hint.visible=not category
 	for frame in mystery_nodes:frame.visible=current_branch=="defense"
 	category_spread.visible=category
 	_layout_progression_cards(category)
@@ -410,8 +556,7 @@ func _build_nodes() -> void:
 	for item:Dictionary in catalog:
 		var id:String = item.id
 		talent_by_id[id] = item
-		var center := _position_for(item)
-		centers[id] = center
+		var center:Vector2=centers[id]
 		var button := Button.new()
 		button.name = id.capitalize().replace(" ","")+"Talent"
 		button.position = center-NODE_SIZE*.5
@@ -427,6 +572,7 @@ func _build_nodes() -> void:
 		button.tooltip_text = ""
 		button.set_meta("talent_id",id)
 		button.pressed.connect(_request_selection.bind(id,button))
+		button.focus_entered.connect(_focus_node.bind(id))
 		nodes.add_child(button)
 		node_buttons[id] = button
 		var pips:Array[ColorRect]=[]
@@ -453,7 +599,7 @@ func _nearest_direction(id:String, axis:Vector2) -> String:
 	var best:=INF
 	var target:=""
 	for other in centers:
-		if other==id or str(talent_by_id[other].branch)!=str(talent_by_id[id].branch):continue
+		if other==id or not talent_by_id.has(other) or str(talent_by_id[other].branch)!=str(talent_by_id[id].branch):continue
 		var delta:Vector2=centers[other]-origin
 		var forward:=delta.dot(axis)
 		if forward<5.0:continue
@@ -598,7 +744,7 @@ func _refresh_inspector() -> void:
 	var rank:int=model.rank(selected_id)
 	var cap:int=item.max_rank
 	var prereq_ok:=_prereq_met(item)
-	detail_branch.text=BRANCH_NAMES[branch].to_upper()+" PATH"
+	detail_branch.text=str(item.get("subtype",BRANCH_NAMES[branch])).to_upper()
 	detail_branch.add_theme_color_override("font_color",accent.darkened(.52))
 	detail_name.text=str(item.name)
 	detail_illustration.texture=_illustration(selected_id)
@@ -612,15 +758,9 @@ func _refresh_inspector() -> void:
 	_present_rank_meter(model,selected_id,rank,cap,accent)
 	# Use the current world-to-meters scale, including edited tuning.
 	description.text=str(model.talent(selected_id,game.rules).description)
-	# The book has finite writing space; the same authoritative description
-	# uses a slightly smaller serif only for longer multi-line entries.
-	description.add_theme_font_size_override("font_size",11 if description.text.length()>48 else 12)
-	# Fit the illustration beneath the actual wrapped text. Short text earns
-	# a larger print; long text retains full line spacing and a safe gutter.
-	var printed_height:=float(description.get_line_count()*description.get_line_height())
-	var art_top:=clampf(description.position.y+printed_height+5.0,76.0,102.0)
-	detail_illustration.position.y=art_top
-	detail_illustration.size.y=134.0-art_top
+	# Every manuscript description shares its measured two-line writing
+	# space. The normalized detail vignette always occupies one fixed slot;
+	# font wrapping can no longer move or scale the art into another field.
 	var req:Dictionary=item.get("prerequisites",{})
 	if req.is_empty():
 		requirements.text="[color=#466b4b]No required talents[/color]"
@@ -740,6 +880,7 @@ func _finish_opening(epoch:int) -> void:
 func _finish_closing(epoch:int) -> void:
 	if epoch!=_book_epoch:return
 	is_open=false
+	_pan_active=false
 	opening=false
 	closing=false
 	_book_progress=0.0
@@ -757,6 +898,7 @@ func _animate_book(open_book:bool) -> void:
 	var epoch:=_book_epoch
 	opening=open_book
 	closing=not open_book
+	_pan_active=false
 	game._clear_steering()
 	# Do not leave a focused skill or Close button underneath the cover.
 	var focus:=get_viewport().gui_get_focus_owner()
