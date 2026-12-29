@@ -1,0 +1,221 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition_hud.gd" id="Script"]
+[ext_resource type="Script" path="res://scripts/nautical_meter.gd" id="Meter"]
+[ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="Theme"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/rail_normal.tres" id="Rail"]
+[ext_resource type="Texture2D" path="res://art/expedition-finds-icons.png" id="Finds"]
+
+[sub_resource type="AtlasTexture" id="Bait"]
+atlas = ExtResource("Finds")
+region = Rect2(160, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Lantern"]
+atlas = ExtResource("Finds")
+region = Rect2(192, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Tooth"]
+atlas = ExtResource("Finds")
+region = Rect2(128, 0, 32, 32)
+
+[node name="ExpeditionHud" type="Control"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+texture_filter = 2
+theme = ExtResource("Theme")
+script = ExtResource("Script")
+
+[node name="Gear" type="Panel" parent="."]
+offset_left = 7.0
+offset_top = 316.0
+offset_right = 111.0
+offset_bottom = 345.0
+mouse_filter = 2
+visible = false
+theme_override_styles/panel = ExtResource("Rail")
+
+[node name="Bait" type="TextureRect" parent="Gear"]
+offset_left = 7.0
+offset_top = 3.0
+offset_right = 30.0
+offset_bottom = 26.0
+mouse_filter = 2
+texture = SubResource("Bait")
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 2
+
+[node name="BaitCount" type="Label" parent="Gear"]
+offset_left = 29.0
+offset_top = 3.0
+offset_right = 49.0
+offset_bottom = 26.0
+mouse_filter = 2
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+
+[node name="BaitKey" type="Label" parent="Gear"]
+offset_left = 11.0
+offset_top = -13.0
+offset_right = 26.0
+offset_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"KeyTag"
+text = "Q"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Lantern" type="TextureRect" parent="Gear"]
+offset_left = 54.0
+offset_top = 3.0
+offset_right = 77.0
+offset_bottom = 26.0
+mouse_filter = 2
+texture = SubResource("Lantern")
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 2
+
+[node name="LanternCount" type="Label" parent="Gear"]
+offset_left = 76.0
+offset_top = 3.0
+offset_right = 96.0
+offset_bottom = 26.0
+mouse_filter = 2
+text = "Off"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+
+[node name="LanternKey" type="Label" parent="Gear"]
+offset_left = 58.0
+offset_top = -13.0
+offset_right = 73.0
+offset_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"KeyTag"
+text = "F"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Streak" type="Panel" parent="."]
+offset_left = 7.0
+offset_top = 39.0
+offset_right = 101.0
+offset_bottom = 61.0
+mouse_filter = 2
+visible = false
+theme_override_styles/panel = ExtResource("Rail")
+
+[node name="Caption" type="Label" parent="Streak"]
+offset_left = 9.0
+offset_top = 2.0
+offset_right = 50.0
+offset_bottom = 20.0
+mouse_filter = 2
+text = "Streak"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+
+[node name="Value" type="Label" parent="Streak"]
+offset_left = 48.0
+offset_top = 2.0
+offset_right = 87.0
+offset_bottom = 20.0
+mouse_filter = 2
+text = "x1.00"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.96, 0.79, 0.51, 1)
+
+[node name="Boss" type="Panel" parent="."]
+offset_left = 226.0
+offset_top = 7.0
+offset_right = 414.0
+offset_bottom = 41.0
+mouse_filter = 2
+visible = false
+theme_override_styles/panel = ExtResource("Rail")
+
+[node name="Name" type="Label" parent="Boss"]
+offset_left = 12.0
+offset_top = 3.0
+offset_right = 92.0
+offset_bottom = 21.0
+mouse_filter = 2
+text = "Ironjaw"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+
+[node name="Tooth0" type="TextureRect" parent="Boss"]
+offset_left = 110.0
+offset_top = 2.0
+offset_right = 130.0
+offset_bottom = 22.0
+mouse_filter = 2
+texture = SubResource("Tooth")
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 2
+
+[node name="Tooth1" type="TextureRect" parent="Boss"]
+offset_left = 132.0
+offset_top = 2.0
+offset_right = 152.0
+offset_bottom = 22.0
+mouse_filter = 2
+texture = SubResource("Tooth")
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 2
+
+[node name="Tooth2" type="TextureRect" parent="Boss"]
+offset_left = 154.0
+offset_top = 2.0
+offset_right = 174.0
+offset_bottom = 22.0
+mouse_filter = 2
+texture = SubResource("Tooth")
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 2
+
+[node name="Escape" type="ProgressBar" parent="Boss"]
+offset_left = 12.0
+offset_top = 22.0
+offset_right = 176.0
+offset_bottom = 30.0
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false
+script = ExtResource("Meter")
+compact = true
+accent = Color(0.91, 0.65, 0.31, 1)
+
+[node name="Notice" type="Label" parent="."]
+offset_left = 140.0
+offset_top = 45.0
+offset_right = 500.0
+offset_bottom = 65.0
+mouse_filter = 2
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+visible = false
+theme_override_colors/font_outline_color = Color(0.07, 0.15, 0.17, 0.92)
+theme_override_constants/outline_size = 3

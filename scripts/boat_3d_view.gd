@@ -327,3 +327,75 @@ func _light(clock_phase: float, time: float) -> void:
 	_lamp.visible=night>.001
 	_lamp.light_energy=_vessel.lamp*flame
 	for material in _glow: material.emission_energy_multiplier=1.5*flame
+
+# --- Trophies ---------------------------------------------------------------
+## Finds from the expedition log stand on the skiff as real 3D parts, so they
+## roll, catch light and cast shadows with the hull. Positions are in metres.
+const FindModels = preload("res://scripts/find_models.gd")
+var _trophies: Node3D
+
+func show_trophies(book) -> void:
+	if not _build() or корабель!=Vessel.SKIFF: return
+	if _trophies!=null: _trophies.free()
+	_trophies=Node3D.new()
+	_ship.add_child(_trophies)
+	# The very models baked for the water; sizes are half-heights in metres.
+	if book.has("porcelain_vase"): _stand(FindModels.Kind.VASE,Vector3(-.15,1.80,1.05),.56)
+	if book.has("ship_safe"): _stand(FindModels.Kind.SAFE,Vector3(4.05,1.42,.45),.66,Vector3(0,-.35,0))
+	if book.has("ship_bell"):
+		var wood:=_finish(Color(.42,.25,.15),0.0,.85)
+		for x in [-4.55,-3.65]: _solid(_block(Vector3(.09,1.35,.09)),wood,Vector3(x,1.80,0))
+		_solid(_block(Vector3(1.02,.09,.12)),wood,Vector3(-4.1,2.48,0))
+		_stand(FindModels.Kind.BELL,Vector3(-4.1,2.02,0),.48)
+	if book.has("brass_sextant"): _stand(FindModels.Kind.SEXTANT,Vector3(-1.1,2.80,.55),.48)
+	if book.has("ironjaw_tooth"): _stand(FindModels.Kind.TOOTH,Vector3(-4.98,2.02,0),.72,Vector3(0,0,PI-.25))
+	_hang_flags(book.claimed.size())
+
+func _stand(kind: int, at: Vector3, size: float, turn: Vector3=Vector3.ZERO) -> void:
+	var model:=FindModels.build(kind)
+	model.position=at
+	model.rotation=turn
+	model.scale=Vector3.ONE*size
+	_trophies.add_child(model)
+
+## One flag for every completed set, from the cabin to the head of the crane.
+func _hang_flags(count: int) -> void:
+	if count<=0: return
+	var from:=Vector3(-1.0,2.52,0)
+	var to:=Vector3(5.1,3.05,0)
+	var inks:=[Color(.74,.24,.19),Color(.92,.74,.36),Color(.22,.47,.60),Color(.90,.88,.76),Color(.32,.55,.38)]
+	var cord:=_solid(_drum(.02,.02,from.distance_to(to)),_finish(Color(.75,.66,.48),0.0,.9),(from+to)*.5)
+	cord.rotation.z=-PI*.5+atan2(to.y-from.y,to.x-from.x)
+	for i in range(mini(count,inks.size())):
+		var flag:=PrismMesh.new()
+		flag.size=Vector3(.42,.55,.04)
+		_solid(flag,_finish(inks[i],0.0,.9),from.lerp(to,(i+.7)/5.4)+Vector3(0,-.29,0),Vector3(0,0,PI))
+
+func _finish(ink: Color, metal: float, rough: float) -> StandardMaterial3D:
+	var paint:=StandardMaterial3D.new()
+	paint.albedo_color=ink
+	paint.metallic=metal
+	paint.roughness=rough
+	return paint
+
+func _solid(mesh: Mesh, paint: Material, at: Vector3, turn: Vector3=Vector3.ZERO) -> MeshInstance3D:
+	var part:=MeshInstance3D.new()
+	part.mesh=mesh
+	part.material_override=paint
+	part.position=at
+	part.rotation=turn
+	_trophies.add_child(part)
+	return part
+
+func _drum(top: float, bottom: float, height: float) -> CylinderMesh:
+	var mesh:=CylinderMesh.new()
+	mesh.top_radius=top
+	mesh.bottom_radius=bottom
+	mesh.height=height
+	mesh.radial_segments=20
+	return mesh
+
+func _block(size: Vector3) -> BoxMesh:
+	var mesh:=BoxMesh.new()
+	mesh.size=size
+	return mesh

@@ -10,6 +10,7 @@ const LEGACY_PROGRESSION_VERSION: int = 10
 const LEGACY_CARGO_VERSION: int = 9
 const Progression = preload("res://scripts/diver_progression.gd")
 const Orders = preload("res://scripts/repair_orders.gd")
+const Logbook = preload("res://scripts/expedition_log.gd")
 const LEGACY_BOAT_VERSION: int = 8
 const LEGACY_TREASURE_VERSION: int = 7
 enum TreasureQuest { UNCATCHED, DIALOGUE, OPEN_CHEST, MAP_UNLOCKED }
@@ -32,6 +33,8 @@ var inventory: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var coins: int = 0
 var progression := Progression.new()
 var orders := Orders.new()
+## Album of finds, the collector's purse and the boss trophy.
+var logbook := Logbook.new()
 var upgrades: Dictionary = _new_upgrade_levels()
 ## Optional opaque world snapshot. Water simulation owns validation of its fields.
 var water_world: Dictionary = {}
@@ -58,6 +61,7 @@ func setup(path: String = DEFAULT_PATH) -> void:
 	coins = 0
 	progression = Progression.new()
 	orders = Orders.new()
+	logbook = Logbook.new()
 	upgrades = _new_upgrade_levels()
 	water_world = {}
 	tutorial_progress = Tutorial.completed()
@@ -110,6 +114,7 @@ func land(ids: Array[int], treasure: bool=false, award_experience:bool=true) -> 
 		if inventory[id] >= MAX_EXACT_INTEGER:
 			continue
 		inventory[id] += 1
+		logbook.discover(ITEM_IDS[id])
 		accepted.append(id)
 		added += 1
 	if added>0:
@@ -282,6 +287,7 @@ func _reinstate(before: Dictionary) -> void:
 	water_world=before.water_world
 	_restore_story(before)
 	progression.restore(before.progression)
+	logbook.restore(before.expedition)
 	cheats=before.cheats
 
 func _story() -> Dictionary:
@@ -576,7 +582,7 @@ func _read_record(data: Variant) -> Dictionary:
 	if int(data.version)>=LEGACY_PROGRESSION_VERSION and not loaded_progression.restore(data.get("progression")):
 		return {"status":"invalid"}
 	# Older saves migrate by read; normal atomic publication keeps the backup.
-	return {"status": "valid", "coins": int(data.coins), "quantities": quantities, "levels": levels, "water_world": snapshot, "tutorial_progress": Tutorial.normalized(data.get("tutorial_progress")), "treasure_recovered": recovered, "treasure_quest": quest, "treasure_page": page, "boat_offer": offer, "boat_page": offer_page, "progression": loaded_progression.snapshot(), "orders": data.get("orders"), "cheats": _read_cheats(data.get("cheats"))}
+	return {"status": "valid", "coins": int(data.coins), "quantities": quantities, "levels": levels, "water_world": snapshot, "tutorial_progress": Tutorial.normalized(data.get("tutorial_progress")), "treasure_recovered": recovered, "treasure_quest": quest, "treasure_page": page, "boat_offer": offer, "boat_page": offer_page, "progression": loaded_progression.snapshot(), "orders": data.get("orders"), "expedition": data.get("expedition"), "cheats": _read_cheats(data.get("cheats"))}
 
 func _apply(data: Dictionary) -> void:
 	inventory.assign(data.quantities)
@@ -591,6 +597,8 @@ func _apply(data: Dictionary) -> void:
 	boat_page = data.boat_page
 	progression.restore(data.progression)
 	orders.restore(data.orders)
+	logbook.restore(data.expedition)
+	logbook.recognise(inventory)
 	cheats = data.cheats.duplicate(true)
 	_complete_tutorial_for_unlocked_map()
 
@@ -601,7 +609,7 @@ func _record() -> Dictionary:
 	var quantities := {}
 	for i in ITEM_IDS.size():
 		quantities[ITEM_IDS[i]] = inventory[i]
-	var record := {"version": SAVE_VERSION, "coins": coins, "inventory": quantities, "upgrades": upgrades, "water_world": water_world, "tutorial_progress": tutorial_progress, "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page, "progression": progression.snapshot(), "orders": orders.snapshot()}
+	var record := {"version": SAVE_VERSION, "coins": coins, "inventory": quantities, "upgrades": upgrades, "water_world": water_world, "tutorial_progress": tutorial_progress, "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page, "progression": progression.snapshot(), "orders": orders.snapshot(), "expedition": logbook.snapshot()}
 	# Voyages that never used a cheat keep the exact ordinary save shape.
 	if not cheats.is_empty(): record.cheats = cheats.duplicate(true)
 	return record
@@ -665,7 +673,7 @@ func file_revision(path: String) -> String:
 	return _fingerprint(path)
 
 func snapshot() -> Dictionary:
-	return {"coins": coins, "inventory": inventory.duplicate(), "upgrades": upgrades.duplicate(true), "water_world": water_world.duplicate(true), "tutorial_progress": tutorial_progress.duplicate(true), "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page, "progression": progression.snapshot(), "orders": orders.snapshot(), "cheats": cheats.duplicate(true)}
+	return {"coins": coins, "inventory": inventory.duplicate(), "upgrades": upgrades.duplicate(true), "water_world": water_world.duplicate(true), "tutorial_progress": tutorial_progress.duplicate(true), "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page, "progression": progression.snapshot(), "orders": orders.snapshot(), "expedition": logbook.snapshot(), "cheats": cheats.duplicate(true)}
 
 func unlock_talent(id:String) -> bool:
 	if persistence_blocked: return false
@@ -722,6 +730,26 @@ func fill_order(index: int, reward: int, xp: int, tuning: Orders.Tuning, world: 
 	orders.restore(before.orders)
 	water_world=before.water_world
 	return false
+
+## The purse and an album reward reach the wallet as one saved transaction.
+func _pay_from_log(coins_gained: int, world: Dictionary, change: Callable) -> bool:
+	if persistence_blocked or coins_gained>MAX_EXACT_INTEGER-coins: return false
+	var before:=snapshot()
+	coins+=coins_gained
+	change.call()
+	water_world=world.duplicate(true)
+	if storage_path.is_empty() or commit(): return true
+	coins=before.coins
+	logbook.restore(before.expedition)
+	water_world=before.water_world
+	return false
+
+func collect_purse(world: Dictionary) -> int:
+	var amount:=logbook.purse
+	return amount if amount>0 and _pay_from_log(amount,world,func(): logbook.purse=0) else 0
+
+func claim_set(set_id: String, world: Dictionary) -> bool:
+	return logbook.can_claim(set_id) and _pay_from_log(int(Logbook.set_info(set_id).coins),world,func(): logbook.claimed[set_id]=true)
 
 func commit() -> bool:
 	if storage_path.is_empty() or persistence_blocked:

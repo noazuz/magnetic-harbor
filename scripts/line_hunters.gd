@@ -62,7 +62,7 @@ func populate() -> void:
 	_bubbles.clear()
 	integrity=1.0
 	alert=0.0
-	if game==null or not game.is_ocean_region(): return
+	if game==null or not game.is_wreck_region(): return
 	_rng.seed=940217
 	var low:float=State.SURFACE+налаштування.безпечна_глибина+60.0
 	var high:float=game.collision_region.floor_height(game.world_extent().x*.5)-60.0
@@ -117,8 +117,9 @@ func holding() -> bool:
 ## Only a live, held rope can conduct a pulse. No charge is consumed by
 ## an invalid press, a released bend, a paused modal, or an unavailable talent.
 func can_shock() -> bool:
-	if game==null or not game.is_ocean_region() or not _line_exists() or not game.progression.shock_ready() or shock_cooldown>0.0 or game.debug_predators_off():return false
+	if game==null or not game.is_wreck_region() or not _line_exists() or not game.progression.shock_ready() or shock_cooldown>0.0 or game.debug_predators_off():return false
 	if game.voyage_in_progress or game.region_ready_pending or game.title_menu.visible or game.debug_menu.visible or game.dialogue.visible or game.talent_ui.is_open or game.dock_panel_open() or game._treasure_modal() or get_tree().paused:return false
+	if game.expedition.boss.gripping():return true
 	for one in fish:
 		if one.state==Hunter.HOLD and not one.grip.is_empty() and bool(one.grip.get("held",false)):return true
 	return false
@@ -126,6 +127,9 @@ func can_shock() -> bool:
 func try_shock() -> bool:
 	if not can_shock():return false
 	shock_contacts.clear()
+	if game.expedition.boss.gripping():
+		shock_contacts.append(8.0)
+		game.expedition.boss.shocked()
 	for one in fish:
 		if one.state!=Hunter.HOLD or one.grip.is_empty() or not bool(one.grip.get("held",false)):continue
 		var back:float=one.grip.back
@@ -138,6 +142,7 @@ func try_shock() -> bool:
 		one.stun_duration=game.progression.shock_stun()+.45*(1.0-one.vitality)
 		one.wariness=minf(3.0,one.wariness+.75)
 		_let_go(one)
+		game.expedition.drove_off(one.kind)
 		var away:Vector2=(one.pos-contact).normalized()
 		if away.length_squared()<.01:away=Vector2(one.side,-.20).normalized()
 		one.vel=game.vel.limit_length(20.0)+away*140.0
@@ -152,7 +157,7 @@ func try_shock() -> bool:
 	return true
 
 func reel_factor() -> float:
-	return налаштування.котушка_під_час_укусу if holding() else 1.0
+	return налаштування.котушка_під_час_укусу if holding() or game.expedition.boss.gripping() else 1.0
 
 func _strike_speed(one:Hunter) -> float:
 	return float(one.data.lunge)*налаштування.швидкість_погоні
@@ -164,7 +169,7 @@ func _hunting() -> bool:
 	return налаштування.нападають and _line_exists()
 
 func tick(dt:float,axis:float) -> void:
-	if game==null or dt<=0.0 or not game.is_ocean_region(): return
+	if game==null or dt<=0.0 or not game.is_wreck_region(): return
 	visible=not game.debug_predators_off()
 	if not visible: return
 	_time+=dt
@@ -282,7 +287,7 @@ func _bait() -> float:
 
 ## More catch, shorter rests.
 func _hunger() -> float:
-	return 1.0+_bait()*налаштування.принада_вантажу
+	return 1.0+_bait()*налаштування.принада_вантажу+game.expedition.hunger()
 
 ## Pick the place to cut: anywhere along the visible line, close to this fish,
 ## away from the other attackers and never twice quite the same.
@@ -348,6 +353,18 @@ func _think(one:Hunter,dt:float,axis:float) -> void:
 	if not _hunting() and one.state not in [Hunter.PATROL,Hunter.STUNNED,Hunter.RETREAT]:
 		_let_go(one)
 		one.enter(Hunter.RETREAT)
+	if one.state not in [Hunter.HOLD,Hunter.STUNNED]:
+		if one.hidden:
+			_steer(one,(game.expedition.hiding_place(one)-one.pos)*2.0,3.0,dt)
+			one.look=one.vel
+			return
+		if game.expedition.lures(one):
+			_nibble(one,dt)
+			return
+		if game.expedition.scares(one) and one.state!=Hunter.RETREAT:
+			one.aim=game.hook
+			one.cooldown=maxf(one.cooldown,1.5)
+			one.enter(Hunter.RETREAT)
 	match one.state:
 		Hunter.PATROL: _patrol(one,dt)
 		Hunter.STALK: _stalk(one,dt)
@@ -378,6 +395,17 @@ func _think(one:Hunter,dt:float,axis:float) -> void:
 				one.stun_duration=1.05
 				_retire(one)
 
+## A thrown bait is worth more than any line: circle it and snap at it.
+func _nibble(one:Hunter,dt:float) -> void:
+	if one.state!=Hunter.PATROL: one.enter(Hunter.PATROL)
+	one.interest=0.0
+	one.cooldown=maxf(one.cooldown,.6)
+	var orbit:=Vector2.from_angle(one.age*2.2+one.seed_phase)*Vector2(30,18)
+	var gap:Vector2=game.expedition.bait_pos+orbit-one.mouth()
+	_steer(one,(gap*2.4).limit_length(float(one.data.chase)*1.15),4.0,dt)
+	one.look=game.expedition.bait_pos-one.pos
+	one.jaw_goal=.5+.5*sin(one.age*9.0)
+
 func _patrol(one:Hunter,dt:float) -> void:
 	one.jaw_goal=.07+.07*sin(one.age*2.3+one.seed_phase)
 	var gap:=one.waypoint-one.pos
@@ -394,15 +422,18 @@ func _patrol(one:Hunter,dt:float) -> void:
 	if not _hunting():
 		one.interest=maxf(0.0,one.interest-dt)
 		return
+	# The lantern looks like prey to an angler: it rests less and decides faster.
+	var drawn:bool=game.expedition.attracts(one)
+	if drawn: one.cooldown=maxf(0.0,one.cooldown-dt*1.5)
 	if one.cooldown>0.0: return
 	_sense(one,dt,.10)
 	if one.sees:
 		one.look=one.anchor-one.pos
-		one.interest+=dt/maxf(.02,налаштування.час_реакції)
+		one.interest+=dt*(3.0 if drawn else 1.0)/maxf(.02,налаштування.час_реакції)
 		if one.interest>=1.0:
 			one.tries=int(one.data.tries)
 			_begin_hunt(one,float(one.data.stalk)*_rng.randf_range(.45,1.0)/_hunger())
-	elif not _on_screen(one.pos,0.0) and game.vel.length()>25.0:
+	elif not _on_screen(one.pos,0.0) and (drawn or game.vel.length()>25.0):
 		# Still unseen: swim to where the line is about to pass.
 		_intercept(one,dt)
 
@@ -487,7 +518,7 @@ func _stalk(one:Hunter,dt:float) -> void:
 
 ## Turns are shared fairly: only so many jaws at once, with a breath between.
 func _may_attack(one:Hunter,hurried:bool) -> bool:
-	if _attackers()>=налаштування.одночасних_нападників: return false
+	if game.expedition.boss.fighting() or _attackers()>=налаштування.одночасних_нападників: return false
 	if _pause<=0.0: return true
 	return hurried and _pause<налаштування.пауза_між_нападами*.5
 
@@ -581,7 +612,8 @@ func _bite(one:Hunter,back:float,mouth:Vector2) -> void:
 	game.sfx.cue("line_bite")
 
 func _hold(one:Hunter,dt:float,axis:float) -> void:
-	one.hold_left-=dt
+	# A snapper cannot stand the lantern for long.
+	one.hold_left-=dt*(3.0 if game.expedition.scares(one) else 1.0)
 	var back:float=one.grip.back
 	# Reeling alone is no escape: near the top the teeth slide toward the magnet.
 	var roof:=maxf(game.camera_offset.y+SCREEN_INSET,State.SURFACE+налаштування.безпечна_глибина+6.0)
@@ -634,6 +666,7 @@ func _release(one:Hunter,shaken:bool) -> void:
 	_let_go(one)
 	_puff(one.mouth(),6,40.0)
 	if shaken:
+		game.expedition.drove_off(one.kind)
 		one.wariness=minf(3.0,one.wariness+1.0)
 		one.vel=Vector2(one.side*150.0,-30.0)
 		one.enter(Hunter.STUNNED)
@@ -651,6 +684,12 @@ func _retire(one:Hunter) -> void:
 	one.cooldown=налаштування.відпочинок_риби*_rng.randf_range(.75,1.3)/_hunger()+(1.0-one.vitality)*4.0
 	_pause=maxf(_pause,налаштування.пауза_між_нападами/_hunger())
 	one.enter(Hunter.RETREAT)
+
+## Everybody lets go and flees; nobody comes back for that many seconds.
+func scatter(calm:float) -> void:
+	for one in fish:
+		if one.state!=Hunter.PATROL: _retire(one)
+		one.cooldown=maxf(one.cooldown,calm)
 
 func _wear(amount:float) -> void:
 	if game.debug_line_enabled(): return
@@ -736,6 +775,7 @@ func _touch_magnet(dt:float) -> void:
 			# The magnet pays for the contact with speed while it squeezes by.
 			game.vel-=normal*closing*(1.0-exp(-dt*3.0))
 			if closing>62.0 and one.state!=Hunter.STUNNED and one.knock_left<=0.0:
+				if one.state==Hunter.HOLD: game.expedition.drove_off(one.kind)
 				_let_go(one)
 				one.knock_left=1.8
 				one.vel=one.vel.limit_length(30.0)+away*KNOCK_SPEED
@@ -762,7 +802,7 @@ func _puff(at:Vector2,count:int,speed:float) -> void:
 
 func present() -> void:
 	# An empty view needs one last clearing redraw and then nothing at all.
-	var seen:bool=not _bubbles.is_empty() or shock_left>0.0 or (_line_exists() and game.progression.shock_ready() and (holding() or shock_cooldown>0.0))
+	var seen:bool=not _bubbles.is_empty() or shock_left>0.0 or (_line_exists() and game.progression.shock_ready() and (holding() or game.expedition.boss.gripping() or shock_cooldown>0.0))
 	if not seen:
 		var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
 		for one in fish:
@@ -775,6 +815,7 @@ func present() -> void:
 func _tint(one:Hunter) -> Color:
 	var depth:=clampf((one.pos.y-State.SURFACE)/float(game.world_extent().y),0.0,1.0)
 	var base:=Color(.90,.96,.98).lerp(Color(.60,.74,.88),depth)
+	if one.hidden: return Color(.30,.46,.52,.55)
 	if one.shock_flash>0.0:
 		var flash:=clampf(one.shock_flash/.72,0.0,1.0)*(.55+.45*absf(sin(one.shock_flash*55.0)))
 		return base.lerp(Color(1.45,1.8,2.0),flash)
@@ -789,7 +830,8 @@ func _electric_at(path:PackedVector2Array,back:float)->Vector2:
 		remaining-=distance
 	return path[0]
 
-func _draw_shock()->void:
+## Drawn above the darkness: lightning shines and its label must be readable.
+func draw_shock(canvas:CanvasItem)->void:
 	if not _line_exists() or not game.progression.shock_ready():return
 	var age:=1.0-shock_left/SHOCK_SECONDS
 	if shock_left>0.0 and not shock_contacts.is_empty():
@@ -811,14 +853,14 @@ func _draw_shock()->void:
 					var jitter:=sin(float(j)*4.7+age*32.0+back)*2.6*sin(PI*float(j)/samples)
 					points.append((at+Vector2(jitter,0)).round())
 				if points.size()<2:continue
-				draw_polyline(points,Color(.08,.65,1.0,.24*fade),5.0,false)
-				draw_polyline(points,Color(.18,.93,1.0,.86*fade),2.6,false)
-				draw_polyline(points,Color(.89,1.0,1.0,fade),1.0,false)
+				canvas.draw_polyline(points,Color(.08,.65,1.0,.24*fade),5.0,false)
+				canvas.draw_polyline(points,Color(.18,.93,1.0,.86*fade),2.6,false)
+				canvas.draw_polyline(points,Color(.89,1.0,1.0,fade),1.0,false)
 				for j in range(2,points.size()-1,4):
 					var at:=points[j]
 					var side:=1.0 if j%8==2 else -1.0
 					var fork:=PackedVector2Array([at,at+Vector2(side*6.0,-4.0),at+Vector2(side*11.0,3.0),at+Vector2(side*15.0,-2.0)])
-					draw_polyline(fork,Color(.53,.97,1.0,.72*fade),1.0,false)
+					canvas.draw_polyline(fork,Color(.53,.97,1.0,.72*fade),1.0,false)
 			for one in fish:
 				if one.shock_flash<=0.0:continue
 				var fade_f:=clampf(one.shock_flash/.72,0.0,1.0)
@@ -826,41 +868,48 @@ func _draw_shock()->void:
 					var at:=one.spine[clampi(j*4,0,one.spine.size()-1)]
 					var angle:=float(j)*2.1+age*8.0
 					var tip:=at+Vector2.from_angle(angle)*11.0
-					draw_polyline(PackedVector2Array([at,(at+tip)*.5+Vector2(3,-2),tip]),Color(.65,.98,1.0,fade_f),1.0,false)
-	if holding() or shock_cooldown>0.0:
+					canvas.draw_polyline(PackedVector2Array([at,(at+tip)*.5+Vector2(3,-2),tip]),Color(.65,.98,1.0,fade_f),1.0,false)
+	if holding() or game.expedition.boss.gripping() or shock_cooldown>0.0:
 		var label:="E  SHOCK" if shock_cooldown<=0.0 else "E  %.1f s" % shock_cooldown
 		var font:=ThemeDB.fallback_font
 		var size:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,11)
 		var at:Vector2=game.hook.round()+Vector2(-size.x*.5,-24.0)
-		draw_rect(Rect2(at-Vector2(4,11),Vector2(size.x+8,15)),Color(.035,.09,.14,.88))
-		draw_rect(Rect2(at-Vector2(4,11),Vector2(size.x+8,15)),Color(.24,.73,.78,.84),false,1.0)
-		draw_string(font,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(.78,.97,1.0))
+		canvas.draw_rect(Rect2(at-Vector2(4,11),Vector2(size.x+8,15)),Color(.035,.09,.14,.88))
+		canvas.draw_rect(Rect2(at-Vector2(4,11),Vector2(size.x+8,15)),Color(.24,.73,.78,.84),false,1.0)
+		canvas.draw_string(font,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(.78,.97,1.0))
 
 func _draw() -> void:
-	if game==null or not game.is_ocean_region(): return
+	if game==null or not game.is_wreck_region(): return
 	var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
 	for one in fish:
 		if not view.has_point(one.pos): continue
 		one.pose(_tint(one))
 		var shape:=one.mesh()
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),shape.order,one.points,one.colors,shape.uvs,PackedInt32Array(),PackedFloat32Array(),ATLAS.get_rid())
-	for one in fish:
-		if not view.has_point(one.pos): continue
-		if one.kind==Hunter.Kind.ANGLER:
-			var lure:=one.map(Vector2(72,9))
-			var glow:=.75+.25*sin(one.age*3.1+one.seed_phase)+one.jaw*.5
-			for ring in [[15.0,.035],[9.0,.06],[4.5,.13]]:
-				draw_circle(lure,ring[0],Color(.55,.95,.86,ring[1]*glow))
-		if one.glint>0.0:
-			var eye:=one.map(one.data.eye)
-			var flash:=sin(one.glint*PI)
-			var arm:=2.0+6.0*flash
-			var ink:=Color(1.0,.93,.70,flash)
-			draw_rect(Rect2(eye-Vector2(arm,.5),Vector2(arm*2.0,1.0)),ink)
-			draw_rect(Rect2(eye-Vector2(.5,arm),Vector2(1.0,arm*2.0)),ink)
 	for b in _bubbles:
 		var ink:=Color(.72,.88,.85,clampf(b.life*1.3,0.0,.75))
 		var at:Vector2=b.p.round()
 		if b.big: draw_rect(Rect2(at,Vector2(2,2)),ink,false,1.0)
 		else: draw_rect(Rect2(at,Vector2.ONE),ink)
-	_draw_shock()
+
+func lure_at(one:Hunter) -> Vector2:
+	return one.map(Vector2(72,9))
+
+## Lures and the flash in an eye before the strike shine through the dark.
+func draw_shine(canvas:CanvasItem) -> void:
+	var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
+	for one in fish:
+		if not view.has_point(one.pos): continue
+		if one.kind==Hunter.Kind.ANGLER:
+			var lure:=lure_at(one)
+			var glow:=.75+.25*sin(one.age*3.1+one.seed_phase)+one.jaw*.5
+			for ring in [[15.0,.035],[9.0,.06],[4.5,.13]]:
+				canvas.draw_circle(lure,ring[0],Color(.55,.95,.86,ring[1]*glow))
+		if one.glint>0.0:
+			var eye:=one.map(one.data.eye)
+			var flash:=sin(one.glint*PI)
+			var arm:=2.0+6.0*flash
+			var ink:=Color(1.0,.93,.70,flash)
+			canvas.draw_rect(Rect2(eye-Vector2(arm,.5),Vector2(arm*2.0,1.0)),ink)
+			canvas.draw_rect(Rect2(eye-Vector2(.5,arm),Vector2(1.0,arm*2.0)),ink)
+	draw_shock(canvas)

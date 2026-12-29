@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://art/scene/treasure_chest.png" id="Chest"]
 [ext_resource type="PackedScene" path="res://scenes/locations/brasswater.tscn" id="brasswater_location"]
 [ext_resource type="PackedScene" path="res://scenes/locations/wreckwater.tscn" id="wreckwater_location"]
+[ext_resource type="PackedScene" path="res://scenes/locations/cave.tscn" id="cave_location"]
 
 [node name="WorldRenderer" type="Node2D"]
 script = ExtResource("renderer")
@@ -13,6 +14,10 @@ texture_filter = 1
 [node name="BrasswaterHarbor" parent="." instance=ExtResource("brasswater_location")]
 
 [node name="Wreckwater" parent="." instance=ExtResource("wreckwater_location")]
+visible = false
+process_mode = 4
+
+[node name="Cave" parent="." instance=ExtResource("cave_location")]
 visible = false
 process_mode = 4
 

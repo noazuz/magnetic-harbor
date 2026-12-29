@@ -49,6 +49,8 @@ var cargo_atlas:Image
 var legacy_loose_texture:Texture2D
 @onready var brasswater_location: LocationScene = $"BrasswaterHarbor"
 @onready var wreckwater_location: LocationScene = $"Wreckwater"
+@onready var cave_location: LocationScene = $"Cave"
+@onready var cave_darkness = cave_location.get_node("CaveDarkness")
 var active_location: LocationScene
 @onready var display: Sprite2D = $SeaweedAndBubbles
 @onready var effects: Sprite2D = $SplashAndCatch
@@ -65,6 +67,8 @@ var _harbor_floor: PackedInt32Array
 var _region: Region
 @onready var ocean_life: OceanLife = wreckwater_location.get_node("OceanLife")
 @onready var line_hunters = wreckwater_location.get_node("LineHunters")
+@onready var expedition = wreckwater_location.get_node("Expedition")
+@onready var depth_light = wreckwater_location.get_node("DepthLight")
 
 var school_fish: Array = []
 var berth_sprites: Array[Sprite2D] = []
@@ -134,10 +138,13 @@ func bind(state: State) -> void:
 	world_state = state
 	brasswater_location.bind(self,state)
 	wreckwater_location.bind(self,state)
+	cave_location.bind(self,state)
 	active_location=brasswater_location
 	wreckwater_location.deactivate()
+	cave_location.deactivate()
 	ocean_life.bind(state)
 	line_hunters.bind(state)
+	expedition.bind(state)
 	var bundle := _read_art(BG)
 	chart = bundle.get_region(Rect2i(0, 0, State.MAP.x, State.MAP.y))
 	world_state.floor_points.resize(State.MAP.x)
@@ -179,7 +186,7 @@ func bind(state: State) -> void:
 
 ## Switch only the authored geography. Existing sprite/rig/HUD instances survive.
 func boat_wave_parameters() -> Vector2:
-	return Vector2(швидкість_поверхневих_хвиль,амплітуда_хвиль)
+	return Vector2(швидкість_поверхневих_хвиль,амплітуда_хвиль*(1.0+expedition.storm*expedition.налаштування.хвилі_шторму))
 
 func set_voyage_region(profile: Region) -> void:
 	last_drawn_region=""
@@ -188,11 +195,14 @@ func set_voyage_region(profile: Region) -> void:
 	# owned scenes. The inactive scene cannot draw or process.
 	var phase:float=active_location.clock_phase() if is_instance_valid(active_location) else brasswater_location.clock_phase()
 	_region=profile
-	active_location=brasswater_location if profile==null else wreckwater_location
-	var inactive:LocationScene=wreckwater_location if profile==null else brasswater_location
-	inactive.deactivate()
+	var in_cave:=profile!=null and world_state.current_region_id==State.REGION_CAVE
+	var in_wreck:=profile!=null and not in_cave
+	active_location=cave_location if in_cave else (wreckwater_location if in_wreck else brasswater_location)
+	for location in [brasswater_location,wreckwater_location,cave_location]:
+		if location!=active_location: location.deactivate()
 	surface_view=active_location.surface_view
 	wave_strip=active_location.wave_strip
+	if profile!=null: ocean_environment=active_location.get_node("UnderwaterWorld")
 	water_sprite=brasswater_location.get_node("Seabed") if profile==null else ocean_environment
 	ocean_environment.visible=profile!=null
 	if profile!=null:
@@ -203,7 +213,7 @@ func set_voyage_region(profile: Region) -> void:
 	else:
 		world_state.floor_points=_harbor_floor.duplicate()
 	distant_shelf.visible=profile==null
-	ocean_life.visible=profile!=null
+	ocean_life.visible=in_wreck
 	schools.visible=profile==null
 	active_location.activate(profile,phase)
 	display.visible=profile==null
@@ -263,10 +273,16 @@ func _draw_carried_find(im: PixelCanvas, idx: int, pos: Vector2i, opacity: float
 	var size := Vector2i(CARRIED_TILE,CARRIED_TILE)
 	var band:=world_state._depth_band(pos.y)
 	if pos.y>State.SURFACE and site>=0:
-		im.stamp(MESH_CARRIED,mesh_motion_region(idx,band,site,world_state.water.elapsed,CARRIED_TILE),pos-size/2,opacity)
+		im.stamp(MESH_CARRIED,mesh_motion_region(idx,band,site,_held_time(site),CARRIED_TILE),pos-size/2,opacity)
 	else:
 		# Air and dock retain the existing approved R97 textures.
 		im.stamp(carried_sheet,Rect2i(Vector2i(idx,band)*CARRIED_TILE,size),pos-size/2,opacity)
+
+## A caught find spins down in a moment and then stays clamped to the magnet.
+const CLAMP_SECONDS := .16
+func _held_time(site:int)->float:
+	var age:=maxf(0.0,world_state.phase-float(world_state.caught_at.get(site,world_state.phase)))
+	return world_state.water.elapsed-age+CLAMP_SECONDS*(1.0-exp(-age/CLAMP_SECONDS))
 
 func _horizontal_stroke(im: PixelCanvas, x: int, y: int, w: int, c: Color) -> void:
 	im.fill_rect(Rect2i(x, y, w, 1), c)
@@ -359,7 +375,7 @@ func _present_waves(cam: Vector2i) -> void:
 		wave_material.set_shader_parameter("pier_mask",surface_view.pier_sprite.texture)
 	wave_material.set_shader_parameter("pier_roll",surface_view.pier_sprite.rotation)
 	wave_material.set_shader_parameter("travel_speed",швидкість_поверхневих_хвиль)
-	wave_material.set_shader_parameter("crest_amplitude",амплітуда_хвиль)
+	wave_material.set_shader_parameter("crest_amplitude",boat_wave_parameters().y)
 	wave_material.set_shader_parameter("crest_density",float(кількість_хвиль))
 
 ## Sun and moon retain their own reflection, independent of the swell shader.
@@ -616,32 +632,44 @@ func _fit_carry_terrain(point:Vector2)->Vector2:
 		pos=world_state.constrain_salvage(pos,12.0)
 	return pos
 
+# Tethered cargo must stay in the same local connected water as its magnet.
+# The loose-salvage projection may jump across a ledge to distant open water.
+func _carry_path_clear(hook:Vector2, point:Vector2) -> bool:
+	if point.distance_squared_to(hook)>CARRY_CLUSTER_RADIUS*CARRY_CLUSTER_RADIUS: return false
+	if not world_state.is_ocean_region(): return true
+	var distance:=point.distance_to(hook)
+	if distance<.01: return true
+	var steps:=maxi(1,ceili(distance/3.0))
+	for i in range(1,steps+1):
+		var at:=hook.lerp(point,float(i)/steps)
+		if at.y<State.SURFACE: continue
+		var span:Vector2=world_state.ocean_water_span(at.y,0.0)
+		if at.x<span.x-.02 or at.x>span.y+.02 or at.y>world_state._bed(at.x)+.02:
+			return false
+	return true
+
+func _carry_candidate(hook:Vector2, desired:Vector2)->bool:
+	# The item must fit at the requested point, never be moved sideways along
+	# the entire rock contour by the free-object projector.
+	if _fit_carry_terrain(desired).distance_squared_to(desired)>.25: return false
+	return _carry_path_clear(hook,desired)
+
 func _close_carry_pose(point:Vector2)->Vector2:
 	var hook:Vector2=world_state.hook
 	var desired:=hook+(point-hook).limit_length(CARRY_CLUSTER_RADIUS)
-	var fitted:=_fit_carry_terrain(desired)
-	if fitted.distance_to(hook)<=CARRY_CLUSTER_RADIUS:
-		return fitted
-	# A steep shelf may be much higher at the desired lateral x, so a
-	# vertical projection alone detaches cargo. Compress the layout toward
-	# the magnet until the same collision fit is local, never chase the shelf.
-	var low:=0.0
-	var high:=1.0
-	var anchor:=_fit_carry_terrain(hook)
-	if anchor.distance_to(hook)>CARRY_CLUSTER_RADIUS:
-		for offset in [Vector2(0,-8),Vector2(-8,-8),Vector2(8,-8),Vector2(-12,0),Vector2(12,0)]:
-			var alternative:=_fit_carry_terrain(hook+offset)
-			if alternative.distance_squared_to(hook)<anchor.distance_squared_to(hook):anchor=alternative
-	var best:=anchor
-	for i in range(5):
-		var t:float=(low+high)*.5
-		var candidate:=_fit_carry_terrain(anchor.lerp(desired,t))
-		if candidate.distance_to(hook)<=CARRY_CLUSTER_RADIUS:
-			best=candidate
-			low=t
-		else:
-			high=t
-	return best
+	if _carry_candidate(hook,desired): return desired
+	# Compress locally toward the puck, retaining the original cargo seat.
+	for factor:float in [.85,.70,.55,.40,.25,.10,0.0]:
+		var candidate:=hook.lerp(desired,factor)
+		if _carry_candidate(hook,candidate): return candidate
+	# The smaller magnet sometimes fits beneath a ledge where the sprite
+	# cannot. Find a nearby full-footprint point, or overlap the magnet.
+	var fitted:=_fit_carry_terrain(hook)
+	if _carry_path_clear(hook,fitted): return fitted
+	for offset:Vector2 in [Vector2(0,8),Vector2(-8,8),Vector2(8,8),Vector2(0,-8),Vector2(-8,0),Vector2(8,0)]:
+		var candidate:=hook+offset
+		if _carry_candidate(hook,candidate): return candidate
+	return hook
 
 func _attachment(index: int, slot: int) -> Vector2:
 	# One compact, staggered group on the actual magnet. Its shape follows
@@ -741,8 +769,10 @@ func _draw_actor(im: PixelCanvas) -> void:
 func place_camera() -> void:
 	position = -world_state.camera_offset * State.WORLD_SCALE
 	if distant_shelf.is_visible_in_tree():distant_shelf.place_camera(world_state.camera_offset)
-	if ocean_environment.is_visible_in_tree():
+	if active_location==wreckwater_location and ocean_environment.is_visible_in_tree():
 		ocean_environment.cover_camera(world_state.camera_offset)
+	if active_location==wreckwater_location: depth_light.cover_camera(world_state.camera_offset)
+	if active_location==cave_location: cave_darkness.set_magnet_position(world_state.hook)
 
 func _raster_origin() -> Vector2i:
 	return Vector2i(world_state.camera_offset.round()).clamp(Vector2i.ZERO, world_state.world_extent()-State.VIEW)
@@ -782,7 +812,9 @@ func present_vessel() -> void:
 	surface_view.present(world_state.phase,_raster_origin())
 
 func present_motion(with_vessel: bool = true) -> void:
-	if world_state.is_ocean_region(): line_hunters.present()
+	if world_state.is_wreck_region():
+		line_hunters.present()
+		expedition.present()
 	# At 60Hz the same pixel pose, cable anchor, wave contact and spool
 	# update together; expensive weather/stock raster remains at its old rate.
 	if world_state.is_ocean_region():
@@ -799,7 +831,7 @@ func region_ready(destination:String) -> bool:
 	if world_state==null or world_state.current_region_id!=destination or last_drawn_region!=destination:return false
 	if active_location==null or not active_location.is_visible_in_tree() or not surface_view.region_ready(_region) or water_sprite.texture==null or world_state.water.sites.is_empty():return false
 	if _region==null and water_sprite.texture!=_harbor_water_texture:return false
-	if ocean_life.visible!=(_region!=null) or distant_shelf.visible!=(_region==null):return false
+	if ocean_life.visible!=world_state.is_wreck_region() or distant_shelf.visible!=(_region==null):return false
 	if wave_strip.visible and wave_strip.material.get_shader_parameter("pier_mask")!=surface_view.pier_sprite.texture:return false
 	return world_state.camera_offset.distance_to(world_state.surface_camera_offset())<.5
 
@@ -816,10 +848,12 @@ func render_frame() -> void:
 	_present_waves(cam)
 	if distant_shelf.visible: distant_shelf.animate(world_state.phase)
 	if world_state.is_ocean_region():
-		ocean_environment.present(world_state.phase, Vector2(cam), Vector2(State.VIEW))
-		ocean_life.present(world_state.phase, cam)
-		line_hunters.present()
-		wreckwater_location.get_node("OceanCurrents").present(world_state.water.current_field,world_state.water.elapsed,Rect2(Vector2(cam),Vector2(State.VIEW)))
+		if world_state.is_wreck_region():
+			ocean_environment.present(world_state.phase, Vector2(cam), Vector2(State.VIEW))
+			ocean_life.present(world_state.phase, cam)
+			line_hunters.present()
+			expedition.present()
+		active_location.get_node("OceanCurrents").present(world_state.water.current_field,world_state.water.elapsed,Rect2(Vector2(cam),Vector2(State.VIEW)))
 	else:
 		_draw_water_life(water_fx)
 		_present_fish()
