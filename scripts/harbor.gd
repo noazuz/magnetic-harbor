@@ -1450,9 +1450,9 @@ func _process(delta: float) -> void:
 	renderer.place_camera()
 	# The camera glides every frame. The 3D boat, its magnet and cable must
 	# glide with it; a fixed 60 Hz pose beats against the display and shakes.
-	var smooth_vessel:bool=is_ocean_region() and renderer.surface_view.uses_boat_3d()
+	var smooth_vessel:bool=_smooth_rig()
 	if smooth_vessel:
-		renderer.present_vessel()
+		if is_ocean_region(): renderer.present_vessel()
 		rig.present(self)
 	render_timer += delta
 	_rig_timer += delta
@@ -1470,8 +1470,12 @@ func _process(delta: float) -> void:
 func _draw_frame() -> void:
 	_refresh_map_button()
 	renderer.render_frame()
-	if not (is_ocean_region() and renderer.surface_view.uses_boat_3d()): rig.present(self)
+	if not _smooth_rig() or not is_processing(): rig.present(self)
 	hud.refresh()
+
+## 3D scenes move on every display frame, so the magnet and cable do too.
+func _smooth_rig() -> bool:
+	return renderer.surface_view.uses_boat_3d() if is_ocean_region() else renderer.lively_bay()
 
 func _step(delta: float) -> void:
 	if _treasure_modal() or debug_menu.visible or delta <= 0:
