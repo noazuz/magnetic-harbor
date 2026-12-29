@@ -1,9 +1,9 @@
 [gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/inventory_panel.gd" id="Script"]
-[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
-[ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="Coin"]
-[ext_resource type="Texture2D" path="res://assets/ui/inventory.svg" id="Opener"]
+[ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/coin.png" id="Coin"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/bag.png" id="Opener"]
 [ext_resource type="Texture2D" path="res://assets/ui/rusty_nails.png" id="Item0"]
 [ext_resource type="Texture2D" path="res://assets/ui/torn_boot.png" id="Item1"]
 [ext_resource type="Texture2D" path="res://assets/ui/crushed_can.png" id="Item2"]
@@ -11,16 +11,16 @@
 [ext_resource type="Texture2D" path="res://assets/ui/tangled_wire.png" id="Item4"]
 [ext_resource type="Texture2D" path="res://assets/ui/bottle_shard.png" id="Item5"]
 
-[ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="Rule"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/rule.png" id="Rule"]
 
 
 
 
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_even.tres" id="RowEven"]
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_odd.tres" id="RowOdd"]
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/icon_well.tres" id="IconBox"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/row_even.tres" id="RowEven"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/row_odd.tres" id="RowOdd"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/icon_well.tres" id="IconBox"]
 
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="HeaderPlate"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button.tres" id="HeaderPlate"]
 
 [ext_resource type="Texture2D" path="res://art/lost_cargo_icons.png" id="LostCargo"]
 
@@ -75,13 +75,27 @@ theme = ExtResource("Theme")
 script = ExtResource("Script")
 
 [node name="Open" type="Button" parent="."]
-offset_left = 526.0
-offset_top = 10.0
-offset_right = 628.0
-offset_bottom = 32.0
+offset_left = 451.0
+offset_top = 7.0
+offset_right = 551.0
+offset_bottom = 35.0
 mouse_default_cursor_shape = 2
-text = "Inventory [I]"
+text = "Inventory"
 icon = ExtResource("Opener")
+theme_type_variation = &"RailButton"
+alignment = 0
+texture_filter = 2
+
+[node name="Key" type="Label" parent="Open"]
+offset_left = 42.5
+offset_top = 25.0
+offset_right = 57.5
+offset_bottom = 39.0
+mouse_filter = 2
+theme_type_variation = &"KeyTag"
+text = "I"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Backing" type="ColorRect" parent="."]
 offset_left = 0.0
@@ -139,6 +153,7 @@ mouse_filter = 2
 texture = ExtResource("Coin")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="Balance" type="Label" parent="Backing/Panel"]
 offset_left = 315.0
@@ -309,6 +324,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row1" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
@@ -380,6 +396,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row2" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
@@ -451,6 +468,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row3" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
@@ -522,6 +540,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row4" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
@@ -593,6 +612,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row5" type="Panel" parent="Backing/Panel"]
 offset_left = 12.0
@@ -664,6 +684,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row6" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -733,6 +754,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row7" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -802,6 +824,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row8" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -871,6 +894,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row9" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -940,6 +964,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row10" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -1009,6 +1034,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row11" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -1078,6 +1104,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row12" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -1147,6 +1174,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row13" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -1216,6 +1244,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row14" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -1285,6 +1314,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Row15" type="Panel" parent="Backing/Panel/CargoList/Rows"]
 custom_minimum_size = Vector2(0, 32)
@@ -1354,6 +1384,7 @@ mouse_default_cursor_shape = 2
 text = "Sell +1"
 icon = ExtResource("Coin")
 clip_text = true
+texture_filter = 2
 
 [node name="Notification" type="Label" parent="Backing/Panel"]
 offset_left = 16.0

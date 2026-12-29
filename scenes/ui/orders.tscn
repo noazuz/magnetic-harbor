@@ -1,16 +1,16 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/orders_panel.gd" id="Script"]
-[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
-[ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="Coin"]
-[ext_resource type="Texture2D" path="res://assets/ui/logbook.svg" id="Opener"]
+[ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/coin.png" id="Coin"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/orders.png" id="Opener"]
 [ext_resource type="Texture2D" path="res://assets/ui/rusty_nails.png" id="Sample"]
-[ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="Rule"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/rule.png" id="Rule"]
 [ext_resource type="Texture2D" path="res://art/ui/portraits/ostap_head_atlas.png" id="Ostap"]
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_even.tres" id="RowEven"]
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_odd.tres" id="RowOdd"]
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/icon_well.tres" id="IconBox"]
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="HeaderPlate"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/row_even.tres" id="RowEven"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/row_odd.tres" id="RowOdd"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/icon_well.tres" id="IconBox"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button.tres" id="HeaderPlate"]
 
 [sub_resource type="AtlasTexture" id="Face"]
 atlas = ExtResource("Ostap")
@@ -27,13 +27,27 @@ theme = ExtResource("Theme")
 script = ExtResource("Script")
 
 [node name="Open" type="Button" parent="."]
-offset_left = 526.0
-offset_top = 36.0
-offset_right = 628.0
-offset_bottom = 58.0
+offset_left = 7.0
+offset_top = 279.0
+offset_right = 97.0
+offset_bottom = 305.0
 mouse_default_cursor_shape = 2
-text = "Orders [O]"
+text = "Orders"
 icon = ExtResource("Opener")
+theme_type_variation = &"RailButton"
+alignment = 0
+texture_filter = 2
+
+[node name="Key" type="Label" parent="Open"]
+offset_left = 37.5
+offset_top = 23.0
+offset_right = 52.5
+offset_bottom = 37.0
+mouse_filter = 2
+theme_type_variation = &"KeyTag"
+text = "O"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Backing" type="ColorRect" parent="."]
 offset_left = 0.0
@@ -91,6 +105,7 @@ mouse_filter = 2
 texture = ExtResource("Coin")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="Balance" type="Label" parent="Backing/Panel"]
 offset_left = 315.0

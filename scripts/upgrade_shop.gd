@@ -8,21 +8,36 @@ const DISPLAY_SUFFIXES := ["Q", "T", "B", "M", "k"]
 var row_values: Array[Label] = []
 var row_levels: Array[Label] = []
 var receipt := ""
-enum Category { EQUIPMENT, ECONOMY, CHOOSER, BOATS, DEEPWATER }
+enum Category { MAGNET, DIVING, TRADE, BOATS }
 # Stable row IDs and prices are unchanged; only their visible category changes.
-const EQUIPMENT_ROWS := [0, 1, 2, 3, 6]
-const ECONOMY_ROWS := [4, 5]
+# Entries are indexes into UPGRADE_IDS, in the order the rows are authored.
+const CATEGORY_ROWS := {
+	Category.MAGNET: [0, 6, 3, 9],
+	Category.DIVING: [1, 2, 7, 8],
+	Category.TRADE: [4, 5],
+	Category.BOATS: [],
+}
+const CATEGORY_TITLES := {
+	Category.MAGNET: "Magnet",
+	Category.DIVING: "Diving",
+	Category.TRADE: "Trade",
+	Category.BOATS: "Boats",
+}
+# These rows stay hidden inside their tab until the first Wreckwater visit.
 const DEEP_ROWS := [7, 8, 9]
-var category: Category = Category.CHOOSER
+const DEEP_PREFIXES := {"ballast": "S thrust: ", "pressure": "Time drain: ", "flux": "Deep pickup: "}
+const TAB_ACTIVE := preload("res://scenes/ui/shop_tabs_r107/tab_active.tres")
+const TAB_STYLES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed"]
+var category: Category = Category.MAGNET
 @export_group("Перехід категорій")
-@export_range(0.05,0.3,0.01,"suffix:с") var затримка_після_кліку := 0.10
 @export_range(0.10,0.40,0.01,"suffix:с") var час_переходу := 0.20
 @export_range(0.0,10.0,0.5,"suffix:пкс") var зсув_категорії := 4.0
 @export_group("")
-var chooser_buttons: Array[Button] = []
-var back_button: Button
-var boat_category_button: Button
-var deep_category_button: Button
+## Indexed by Category.
+var tabs: Array[Button] = []
+var tab_styles: Array[Dictionary] = []
+var category_title: Label
+var category_count: Label
 var boat_card: Panel
 var boat_buy_button: Button
 var boat_status: Label
@@ -47,108 +62,78 @@ func _bind_rows() -> void:
 		var button: Button = row.get_node("Action")
 		button.pressed.connect(_buy.bind(index,button))
 		row_buttons.append(button)
-	chooser_buttons.append(panel.get_node("EquipmentCard") as Button)
-	chooser_buttons.append(panel.get_node("EconomyCard") as Button)
-	back_button=panel.get_node("BackToCategories") as Button
-	for index in range(2):
-		chooser_buttons[index].pressed.connect(_request_category.bind(index,chooser_buttons[index]))
-		extra_focus_buttons.append(chooser_buttons[index])
-	back_button.pressed.connect(_request_category.bind(Category.CHOOSER,back_button))
-	extra_focus_buttons.append(back_button)
-	boat_category_button=panel.get_node("BoatsCard") as Button
-	deep_category_button=panel.get_node("DeepwaterCard") as Button
+	for tab_name in ["MagnetTab","DivingTab","TradeTab","BoatsTab"]:
+		var tab := panel.get_node(tab_name) as Button
+		tab.pressed.connect(_request_category.bind(tabs.size(),tab))
+		var authored := {}
+		for style in TAB_STYLES:
+			authored[style]=tab.get_theme_stylebox(style)
+		tab_styles.append(authored)
+		tabs.append(tab)
+		extra_focus_buttons.append(tab)
+	category_title=panel.get_node("CategoryTitle") as Label
+	category_count=panel.get_node("CategoryCount") as Label
 	boat_card=panel.get_node("BoatOffer") as Panel
 	boat_buy_button=boat_card.get_node("BuyBoat") as Button
 	boat_status=boat_card.get_node("Status") as Label
-	boat_category_button.pressed.connect(_request_category.bind(Category.BOATS,boat_category_button))
-	deep_category_button.pressed.connect(_request_category.bind(Category.DEEPWATER,deep_category_button))
 	boat_buy_button.pressed.connect(_buy_boat.bind(boat_buy_button))
-	extra_focus_buttons.append(boat_category_button)
-	extra_focus_buttons.append(deep_category_button)
 	extra_focus_buttons.append(boat_buy_button)
-	for control in category_rows:
-		view_controls.append(control)
-	for control in chooser_buttons:
-		view_controls.append(control)
-	view_controls.append(back_button)
-	view_controls.append(boat_category_button)
-	view_controls.append(deep_category_button)
-	view_controls.append(boat_card)
-	for name in ["CategorySelection","ItemHeader","MiddleHeader","ActionHeader"]:
-		view_controls.append(panel.get_node(name))
+	view_controls.assign(category_rows)
+	view_controls.append_array([category_title,category_count,boat_card])
 	for control in view_controls:
 		view_rest[control]=control.position
-	_select_category(Category.CHOOSER,false)
+	_select_category(Category.MAGNET)
 
-## All page elements are authored controls; the animation temporarily locks
-## purchases but never changes a stable row ID, coin price or saved upgrade.
-func _select_category(index: int, focus: bool=true) -> void:
-	if index not in [Category.EQUIPMENT, Category.ECONOMY, Category.CHOOSER, Category.BOATS, Category.DEEPWATER] or chooser_buttons.is_empty():
+func _category_available(index: int) -> bool:
+	return index in CATEGORY_ROWS and (index!=Category.BOATS or game.boat_category_available())
+
+func _row_unlocked(row: int) -> bool:
+	return row not in DEEP_ROWS or game.ledger.deepwater_unlocked()
+
+func _select_category(index: int) -> void:
+	if not _category_available(index):
 		return
-	if index==Category.BOATS and not game.boat_category_available(): return
-	if index==Category.DEEPWATER and not game.ledger.deepwater_unlocked():return
-	match index:
-		Category.EQUIPMENT: category=Category.EQUIPMENT
-		Category.ECONOMY: category=Category.ECONOMY
-		Category.BOATS: category=Category.BOATS
-		Category.DEEPWATER: category=Category.DEEPWATER
-		_: category=Category.CHOOSER
-	var choosing := category==Category.CHOOSER
-	var active_rows: Array = [] if choosing or category==Category.BOATS else (EQUIPMENT_ROWS if category==Category.EQUIPMENT else (DEEP_ROWS if category==Category.DEEPWATER else ECONOMY_ROWS))
-	for i in range(category_rows.size()):
-		category_rows[i].visible = i in active_rows
-	for i in range(2):
-		chooser_buttons[i].visible=choosing
-	boat_category_button.visible=choosing and game.boat_category_available()
-	deep_category_button.visible=choosing and game.ledger.deepwater_unlocked()
-	boat_card.visible=category==Category.BOATS
-	if choosing: _layout_chooser()
-	back_button.visible=not choosing
-	panel.get_node("CategorySelection").visible=choosing
-	for name in ["ItemHeader","MiddleHeader","ActionHeader"]:
-		panel.get_node(name).visible=not choosing and category!=Category.BOATS
-	if not choosing and category!=Category.BOATS:
-		var first_row := row_buttons[int(active_rows[0])]
-		back_button.focus_neighbor_bottom = back_button.get_path_to(first_row)
-		for i in range(active_rows.size()):
-			var button := row_buttons[int(active_rows[i])]
-			button.focus_neighbor_top = button.get_path_to(back_button if i==0 else row_buttons[int(active_rows[i-1])])
-			button.focus_neighbor_bottom = button.get_path_to(back_button if i==active_rows.size()-1 else row_buttons[int(active_rows[i+1])])
-	elif category==Category.BOATS:
-		back_button.focus_neighbor_bottom=back_button.get_path_to(boat_buy_button)
-		boat_buy_button.focus_neighbor_top=boat_buy_button.get_path_to(back_button)
-		boat_buy_button.focus_neighbor_bottom=boat_buy_button.get_path_to(back_button)
-	if focus and is_open:
-		_focus_current_view()
-		refresh()
+	category=index as Category
+	for i in range(tabs.size()):
+		_paint_tab(i)
+	_sync_view()
 
-## Preserve the exact original 2/3 card layouts. A fourth card joins
-## only after Wreckwater has genuinely been visited in this saved voyage.
-func _layout_chooser() -> void:
-	var first:=chooser_buttons[0]
-	var second:=chooser_buttons[1]
-	var cards:Array[Button]=[first,second]
-	if game.boat_category_available():cards.append(boat_category_button)
-	if game.ledger.deepwater_unlocked():cards.append(deep_category_button)
-	var left:float=35.0 if cards.size()==2 else (25.0 if cards.size()==3 else 20.0)
-	var stride:float=182.0 if cards.size()==2 else (126.0 if cards.size()==3 else 96.0)
-	var width:float=166.0 if cards.size()==2 else (116.0 if cards.size()==3 else 90.0)
-	for i in range(cards.size()):
-		var card:=cards[i]
-		card.position=Vector2(left+stride*i,108.0)
-		card.size=Vector2(width,152.0)
-		card.add_theme_constant_override("icon_max_width",68 if cards.size()==4 else 90)
-		card.focus_neighbor_left=card.get_path_to(cards[i-1]) if i>0 else NodePath("")
-		card.focus_neighbor_right=card.get_path_to(cards[i+1]) if i<cards.size()-1 else NodePath("")
-		view_rest[card]=card.position
-	for control in [boat_category_button,deep_category_button]:
-		if control not in cards:
-			control.focus_neighbor_left=NodePath("")
-			control.focus_neighbor_right=NodePath("")
+## The open tab keeps one plate in every pointer state.
+func _paint_tab(index: int) -> void:
+	var active := index==category
+	for style in TAB_STYLES:
+		tabs[index].add_theme_stylebox_override(style,TAB_ACTIVE if active else tab_styles[index][style])
+	tabs[index].add_theme_color_override("icon_normal_color",Color.WHITE if active else Color(0.78,0.80,0.82))
+
+## Shows the unlocked contents of the open tab and links keyboard focus.
+func _sync_view() -> void:
+	var actions: Array[Button] = []
+	for row in range(category_rows.size()):
+		category_rows[row].visible=row in CATEGORY_ROWS[category] and _row_unlocked(row)
+	for row in CATEGORY_ROWS[category]:
+		if _row_unlocked(row): actions.append(row_buttons[row])
+	boat_card.visible=category==Category.BOATS
+	category_title.text=CATEGORY_TITLES[category]
+	category_count.text="" if actions.is_empty() else "%d upgrades" % actions.size()
+	if category==Category.BOATS: actions.append(boat_buy_button)
+	var shown: Array[Button] = []
+	for i in range(tabs.size()):
+		tabs[i].visible=_category_available(i)
+		if tabs[i].visible: shown.append(tabs[i])
+	for tab in shown:
+		tab.focus_neighbor_right=tab.get_path_to(actions[0])
+	_link_vertical(shown)
+	_link_vertical(actions)
+	for button in actions:
+		button.focus_neighbor_left=button.get_path_to(tabs[category])
+
+func _link_vertical(buttons: Array[Button]) -> void:
+	for i in range(buttons.size()):
+		buttons[i].focus_neighbor_top=buttons[i].get_path_to(buttons[wrapi(i-1,0,buttons.size())])
+		buttons[i].focus_neighbor_bottom=buttons[i].get_path_to(buttons[wrapi(i+1,0,buttons.size())])
 
 func _focus_current_view() -> void:
-	if category==Category.CHOOSER:chooser_buttons[0].grab_focus()
-	else:back_button.grab_focus()
+	tabs[category].grab_focus()
 
 func _cancel_view_transition() -> void:
 	transition_version+=1
@@ -158,29 +143,22 @@ func _cancel_view_transition() -> void:
 		control.position=view_rest[control]
 		control.modulate.a=1.0
 
-func _request_category(index: int, origin: Button=null) -> void:
-	if not is_open or transition_busy or index==category:
+func _request_category(index: int, origin: Button) -> void:
+	if not is_open or index==category or not _category_available(index):
 		return
-	if index not in [Category.CHOOSER,Category.EQUIPMENT,Category.ECONOMY,Category.BOATS,Category.DEEPWATER]:return
-	if index==Category.BOATS and not game.boat_category_available():return
-	if index==Category.DEEPWATER and not game.ledger.deepwater_unlocked():return
-	if category!=Category.CHOOSER and index!=Category.CHOOSER:return
 	if not ButtonFeedback.begin_activation(origin): return
+	# A new tab may interrupt the previous page's fade.
+	_cancel_view_transition()
 	transition_busy=true
-	transition_version+=1
 	var version:=transition_version
 	_cue("shop_click")
-	# Exact same released motion on every visible origin, including Back.
-	if origin!=null:
-		if not await ButtonFeedback.finish_activation(origin):
-			if version==transition_version: transition_busy=false
-			return
-	else:
-		await get_tree().create_timer(затримка_після_кліку,false).timeout
+	if not await ButtonFeedback.finish_activation(origin):
+		if version==transition_version: transition_busy=false
+		return
 	if not is_open or version!=transition_version:return
 	receipt=""
 	if visual_ink!=null:visual_ink.reset()
-	_select_category(index,false)
+	_select_category(index)
 	refresh()
 	transition_motion=create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	for control in view_controls:
@@ -190,31 +168,22 @@ func _request_category(index: int, origin: Button=null) -> void:
 			transition_motion.tween_property(control,"modulate:a",1.0,час_переходу)
 			transition_motion.tween_property(control,"position",view_rest[control],час_переходу)
 	transition_motion.finished.connect(func():
-		if version==transition_version and is_open:
-			transition_busy=false
-			_focus_current_view()
+		if version==transition_version: transition_busy=false
 	)
 
 func go_back_or_close() -> void:
-	if not is_open:return
-	if transition_busy:
-		_cancel_view_transition()
-		set_open(false)
-	elif category==Category.CHOOSER:
-		set_open(false)
-	else:
-		_request_category(Category.CHOOSER,back_button)
+	if is_open: set_open(false)
 
 func set_open(value: bool, audible: bool = true) -> void:
-	var opening_chooser:=value and not is_open
-	if opening_chooser:
+	var opening_shop:=value and not is_open
+	if opening_shop:
 		receipt=""
 		_cancel_view_transition()
-		_select_category(Category.CHOOSER,false)
+		_select_category(Category.MAGNET)
 	if not value:
 		_cancel_view_transition()
 	super.set_open(value, audible)
-	if opening_chooser and is_open:_focus_current_view()
+	if opening_shop and is_open:_focus_current_view()
 
 ## The mechanical control owns the press; keep purchase stamp/coin animation,
 ## but avoid layering the old simple press rectangle over the new movement.
@@ -222,15 +191,19 @@ func _press_visual(_button: Button) -> void:
 	pass
 
 func can_buy_selected(id: String) -> bool:
-	return is_open and not transition_busy and category!=Category.CHOOSER and id in UPGRADE_IDS and category_rows[UPGRADE_IDS.find(id)].is_visible_in_tree() and (category!=Category.DEEPWATER or game.ledger.deepwater_unlocked())
+	if not is_open or transition_busy or id not in UPGRADE_IDS: return false
+	var row := UPGRADE_IDS.find(id)
+	return category_rows[row].is_visible_in_tree() and _row_unlocked(row)
 
 func refresh() -> void:
 	if not _refresh_shell():
 		return
 	var deepwater:bool=game.ledger.deepwater_unlocked()
-	if category==Category.DEEPWATER and not deepwater:
+	if _category_available(category):
+		_sync_view()
+	else:
 		_cancel_view_transition()
-		_select_category(Category.CHOOSER,false)
+		_select_category(Category.MAGNET)
 	for index in range(UPGRADE_IDS.size()):
 		var id: String = UPGRADE_IDS[index]
 		var level: int = game.ledger.upgrade_level(id)
@@ -239,10 +212,8 @@ func refresh() -> void:
 		var current := _format_value(float(game.rules.effective(id, level,deepwater)), index)
 		row_levels[index].text = "Lv. %s / %s" % [compact_int(level), compact_int(cap)]
 		if maxed:
-			row_values[index].text = current + (" items / fully upgraded" if id == "capacity" else " / fully upgraded")
-			if id in ["ballast","pressure","flux"]:
-				var prefix:String={"ballast":"S thrust: ","pressure":"Deep time drain: ","flux":"Deep pickup: "}[id]
-				row_values[index].text=prefix+row_values[index].text
+			row_values[index].text = current + (" items" if id == "capacity" else "")
+			row_values[index].text=DEEP_PREFIXES.get(id,"")+row_values[index].text
 			row_buttons[index].text = "MAX"
 			row_buttons[index].disabled = true
 			row_buttons[index].icon = null
@@ -250,10 +221,8 @@ func refresh() -> void:
 		var next := _format_value(float(game.rules.effective(id, level + 1,deepwater)), index)
 		var price: int = game.rules.price(id, level,deepwater)
 		var affordable: bool = game.ledger.can_buy(id, game.rules)
-		row_values[index].text = "%s  →  %s" % [current, next]
-		if id in ["ballast","pressure","flux"]:
-			var prefix:String={"ballast":"S thrust: ","pressure":"Deep time drain: ","flux":"Deep pickup: "}[id]
-			row_values[index].text=prefix+row_values[index].text
+		row_values[index].text = "%s → %s" % [current, next]
+		row_values[index].text=DEEP_PREFIXES.get(id,"")+row_values[index].text
 		if id == "capacity":
 			row_values[index].text += " items"
 		row_buttons[index].text = "Limit" if price <= 0 else "%s %s" % ["Buy" if affordable else "Need", compact_int(price)]
@@ -312,7 +281,7 @@ func _buy(index: int, origin: Button=null) -> void:
 		label.modulate = Color.WHITE
 	_pulse_label(row_values[index])
 	if row_buttons[index].disabled:
-		close_button.grab_focus()
+		_focus_current_view()
 
 
 func _refresh_boat() -> void:
@@ -343,6 +312,6 @@ func _buy_boat(origin: Button=null) -> void:
 		receipt="Boat ready! The first point on your chart is unlocked."
 		refresh()
 		_pulse_label(boat_status)
-		back_button.grab_focus()
+		_focus_current_view()
 	else:
 		refresh()

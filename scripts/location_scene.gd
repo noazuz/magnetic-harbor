@@ -21,16 +21,11 @@ func _present_editor() -> void:
 	environment.configure(профіль_локації,true)
 	get_node("Surface/Sky").texture=профіль_локації.небо
 	get_node("Surface/Shore").texture=профіль_локації.горизонт
-	pier.texture=профіль_локації.човен
 	pier.position.x=профіль_локації.boat_x_offset()
-	pier.get_node("BoatEquipment").show()
 	wave_strip.size.x=float(environment.texture.get_width())
 	var waves:ShaderMaterial=wave_strip.material
-	waves.set_shader_parameter("pier_mask",pier.texture)
 	waves.set_shader_parameter("pier_world_offset",pier.position)
 	waves.set_shader_parameter("strip_size",wave_strip.size)
-	var contact:ShaderMaterial=pier.material
-	contact.set_shader_parameter("world_origin",pier.position)
 func bind(owner_renderer:Node2D,state) -> void:
 	renderer=owner_renderer
 	world_state=state

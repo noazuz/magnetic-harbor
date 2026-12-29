@@ -5,8 +5,11 @@ extends Node2D
 const State = preload("res://scripts/dive_state.gd")
 const Physics = preload("res://scripts/magnet_physics.gd")
 const SMOOTH_CABLE_SHADER=preload("res://scripts/smooth_fishing_line.gdshader")
+const Magnet3D = preload("res://scripts/magnet_3d_view.gd")
 const PuckFrames := 19
 const POSE_SUBSTEPS := 3
+# Four coherent positional frames per native world pixel, only above water.
+const SURFACE_MOTION_GRID := 4.0
 const NEUTRAL_FRAME := 9
 const HARBOR_PUCK := preload("res://art/magnet-rig-smooth-r41.png")
 # The 24x26 native cells retain each original 22x24 endpoint with a 1px transparent safety margin.
@@ -58,6 +61,9 @@ var _wet_batch:PackedVector2Array:
 var _diagnostic_state:State
 var _diagnostic_path:=PackedVector2Array()
 var _diagnostic_dirty:=false
+var _surface_controls:=PackedVector2Array()
+var _surface_runs:Array[Vector3i]=[]
+var _surface_width:=0
 var _smooth_points:=PackedVector2Array()
 var _smooth_width:=.86
 var _smooth_dry:=Color.TRANSPARENT
@@ -96,6 +102,9 @@ var _foreground_mask: Image
 @onready var water_contact: Marker2D = $WaterContact
 @onready var winch: Marker2D = $Winch
 @onready var spare: Sprite2D = $SpareMagnet
+## Built on the first ocean visit; the harbor keeps its drawn magnet.
+var magnet_3d: Magnet3D
+var _shows_3d := false
 var tension := 0.0
 var _last_visual_time := -1.0
 
@@ -131,8 +140,8 @@ func step_motion(velocity: Vector2, horizontal: float, lifting: bool, cargo_coun
 	var load_factor:=maxf(physics.minimum_loaded_speed,1.0-effective_load*physics.load_drag_per_item)
 	var speed := maxf(steering_speed*physics.minimum_loaded_speed,steering_speed-effective_load*float(tuning.load_drag_per_find))
 	# Currents alter the water-relative horizontal target, not cable payout.
-	# Even the weakest loaded magnet retains at least 38% counter-current authority.
-	var flow:=clampf(current,-speed*.62,speed*.62)
+	# Even the weakest loaded magnet retains at least 25% counter-current authority.
+	var flow:=clampf(current,-speed*.75,speed*.75)
 	if lifting:
 		var pull := inward.normalized() if inward.length_squared()>0.00001 else Vector2.UP
 		# Positive player input always steers to screen right. This force is
@@ -316,8 +325,38 @@ func _present_smooth_cable(state:State,physical_path:PackedVector2Array,display_
 	if wet!=_smooth_wet:
 		_smooth_wet=wet
 		_smooth_material.set_shader_parameter("wet_ink",wet)
-	if points!=_smooth_points or not is_equal_approx(width,_smooth_width):
-		_smooth_points=points
+	# The whole nearest-filtered magnet and its cable share one quarter-pixel
+	# pose above water. Four positional steps per native pixel add smooth
+	# intermediate frames without bending, blending or rebuilding sprite art.
+	# Once the cable enters water, keep the original continuous R83 renderer.
+	var dry_only:=state.mode!=State.SNAPPED and points.size()>=2 and not _shows_3d
+	if dry_only:
+		for point in points:
+			if point.y>State.SURFACE:
+				dry_only=false
+				break
+	var surface_controls:=PackedVector2Array()
+	if dry_only:
+		var visual_hook:=(state.hook*SURFACE_MOTION_GRID).round()/SURFACE_MOTION_GRID
+		sprite.position=PUCK_OFFSET+visual_hook-state.hook
+		var start:=(state.pulley_anchor*SURFACE_MOTION_GRID).round()/SURFACE_MOTION_GRID
+		var finish:=visual_hook+(painted_eye_cap(state.hook,sprite.frame)-state.hook.round())
+		var distance:=start.distance_to(finish)
+		var slack:=minf(minf(physics.max_slack,absf(finish.x-start.x)*.05),distance*.14)
+		slack=minf(slack,maxf(0.0,(State.SURFACE-maxf(start.y,finish.y))*.75))
+		var fine_curve:=_curve(start,finish,slack,0.0,0.0)
+		for i in range(fine_curve.size()):
+			fine_curve[i]*=SURFACE_MOTION_GRID
+		surface_controls=_snapped_cable(fine_curve,true)
+	var surface_width:=maxi(1,roundi(physics.line_width*SURFACE_MOTION_GRID))
+	var surface_changed:=surface_controls!=_surface_controls or surface_width!=_surface_width
+	if surface_changed:
+		_surface_controls=surface_controls
+		_surface_width=surface_width
+		_surface_runs=_raster_runs_clipped(_surface_controls,_surface_width,Rect2i(Vector2i.ZERO,state.world_extent()*int(SURFACE_MOTION_GRID)))
+	var smooth_controls:=PackedVector2Array() if dry_only else points
+	if surface_changed or smooth_controls!=_smooth_points or not is_equal_approx(width,_smooth_width):
+		_smooth_points=smooth_controls
 		_smooth_width=width
 		pixel_cable.queue_redraw()
 	# Keep prior integer raster checks reproducible on explicit property
@@ -741,9 +780,36 @@ func _in_open_water(points:PackedVector2Array,depth:float) -> bool:
 		if point.y>=State.SURFACE and (point.x<low or point.x>high): return false
 	return true
 
+## A heavy magnet pulls its short cable straight in the air; the underwater
+## sway eases in with depth, so entering the water never kicks the line.
+func _visible_rope(state:State) -> PackedVector2Array:
+	var start:=state.pulley_anchor
+	var finish:=_visible_eye(state)
+	if not _shows_3d: return _rope_points(start,finish,state.phase)
+	var distance:=start.distance_to(finish)
+	var slack:=minf(minf(physics.max_slack,absf(finish.x-start.x)*.05),distance*.14)*(1.0-tension*.97)
+	if finish.y<=State.SURFACE: slack=minf(slack,maxf(0.0,(State.SURFACE-maxf(start.y,finish.y))*.75))
+	var wave:=minf(physics.sway_amplitude,distance*.10)*(1.0-tension*.85)*smoothstep(State.SURFACE,State.SURFACE+40.0,finish.y)
+	return _curve(start,finish,slack,wave,state.phase)
+
+func _visible_eye(state:State) -> Vector2:
+	return state.hook+magnet_3d.eye_offset() if _shows_3d else painted_eye_cap(state.hook,sprite.frame)
+
+## The 3D magnet accompanies the 3D vessel and is absent everywhere else.
+func _select_magnet(state:State) -> void:
+	var surface=state.renderer.surface_view
+	var wanted:bool=state.is_ocean_region() and surface.uses_boat_3d()
+	if wanted and magnet_3d==null:
+		magnet_3d=Magnet3D.new()
+		add_child(magnet_3d)
+		move_child(magnet_3d,puck.get_index())
+	_shows_3d=wanted and magnet_3d.build()
+	sprite.visible=not _shows_3d
+	if not _shows_3d and magnet_3d!=null and magnet_3d.visible: magnet_3d.suspend()
+
 ## Undisturbed line exactly as drawn; predators aim and measure bites on it.
 func visible_line_path(state:State) -> PackedVector2Array:
-	return _sea_display_path(state,_rope_points(state.pulley_anchor,painted_eye_cap(state.hook,sprite.frame),state.phase))
+	return _sea_display_path(state,_visible_rope(state))
 
 ## A bitten taut line forms a tent: full pull at the teeth, none at the
 ## neighbouring anchors. Presentation only, paid-out length is unchanged.
@@ -790,6 +856,10 @@ func _display_water_split(points: PackedVector2Array) -> Array[PackedVector2Arra
 	return [dry,wet]
 
 func _draw_smooth_cable()->void:
+	if not _surface_runs.is_empty():
+		for run in _surface_runs:
+			pixel_cable.draw_rect(Rect2(run.y/SURFACE_MOTION_GRID,run.x/SURFACE_MOTION_GRID,(run.z-run.y+1)/SURFACE_MOTION_GRID,1.0/SURFACE_MOTION_GRID),Color.WHITE)
+		return
 	if _smooth_points.size()<2:return
 	# Godot anti-aliases the translucent edge of a positive-width polyline
 	# at display resolution. One pass means no dark seam where air meets
@@ -813,6 +883,8 @@ func select_region(_ocean: bool) -> void:
 
 func present(state: State) -> void:
 	select_region(state.is_ocean_region())
+	_select_magnet(state)
+	if _shows_3d: magnet_3d.advance(state)
 	var lifting := state.lifting
 	winch.position=state.pulley_anchor
 	puck.position=state.hook
@@ -832,6 +904,10 @@ func present(state: State) -> void:
 	spare.position=state.home_anchor.round()+PUCK_OFFSET
 	spare.visible=spare_alpha>.001
 	spare.modulate.a=spare_alpha
+	if _shows_3d:
+		spare.hide()
+		var clock=state.renderer.surface_view.get_node("DayNightCycle")
+		magnet_3d.present(state,clock.phase,old_alpha,spare_alpha)
 	_approach_tension(0.0 if broken else tension_for(state,lifting),state.phase)
 	var dry_start := winch.position
 	var eye_point := puck.position+eye.position

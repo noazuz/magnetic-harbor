@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/talent_tree.gd" id="Talent"]
 [ext_resource type="Script" path="res://scripts/talent_book_opening.gd" id="Opening"]
 [ext_resource type="Script" path="res://scripts/talent_chart_lines.gd" id="Routes"]
-[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
+[ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="Theme"]
 [ext_resource type="Texture2D" path="res://art/ui/talent/captains_log_r69.png" id="Chart"]
 [ext_resource type="Texture2D" path="res://art/ui/talent/captains_log_closed_r83.png" id="Cover"]
 
@@ -48,10 +48,10 @@ stretch_mode = 0
 
 
 [node name="LevelWell" type="Panel" parent="Backing/ChartPanel"]
-offset_left = 360.0
-offset_top = 16.0
+offset_left = 330.0
+offset_top = 12.0
 offset_right = 475.0
-offset_bottom = 44.0
+offset_bottom = 48.0
 mouse_filter = 2
 
 [node name="PointWell" type="Panel" parent="Backing/ChartPanel"]
@@ -62,33 +62,33 @@ offset_bottom = 44.0
 mouse_filter = 2
 
 [node name="Level" type="Label" parent="Backing/ChartPanel"]
-offset_left = 369.0
-offset_top = 17.0
-offset_right = 421.0
-offset_bottom = 32.0
+offset_left = 338.0
+offset_top = 14.0
+offset_right = 390.0
+offset_bottom = 30.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.94, 0.85, 0.67, 1)
 text = "Level 1"
 horizontal_alignment = 0
 
 [node name="Experience" type="Label" parent="Backing/ChartPanel"]
-offset_left = 420.0
-offset_top = 19.0
-offset_right = 466.0
-offset_bottom = 32.0
+offset_left = 338.0
+offset_top = 32.0
+offset_right = 390.0
+offset_bottom = 45.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.83,0.89,0.83,1)
 text = "0 / 24 XP"
-horizontal_alignment = 2
+horizontal_alignment = 0
 
 
 [node name="HeaderExperienceBar" type="ProgressBar" parent="Backing/ChartPanel"]
-offset_left = 364.0
-offset_top = 29.0
-offset_right = 471.0
-offset_bottom = 44.0
+offset_left = 393.0
+offset_top = 19.0
+offset_right = 470.0
+offset_bottom = 41.0
 mouse_filter = 2
 max_value = 1.0
 step = 0.0
@@ -118,22 +118,41 @@ text = "X"
 theme_override_font_sizes/font_size = 16
 accessibility_name = "Close Talent Chart"
 
-[node name="RouteLines" type="Control" parent="Backing/ChartPanel"]
-offset_right = 620.0
-offset_bottom = 340.0
+[node name="TreeViewport" type="Control" parent="Backing/ChartPanel"]
+offset_left = 54.0
+offset_top = 96.0
+offset_right = 336.0
+offset_bottom = 272.0
+clip_contents = true
+mouse_filter = 0
+
+[node name="TreeContent" type="Control" parent="Backing/ChartPanel/TreeViewport"]
+mouse_filter = 2
+
+[node name="RouteLines" type="Control" parent="Backing/ChartPanel/TreeViewport/TreeContent"]
 mouse_filter = 2
 script = ExtResource("Routes")
+
+[node name="SubtypeHeaders" type="Control" parent="Backing/ChartPanel/TreeViewport/TreeContent"]
+mouse_filter = 2
+
+[node name="TalentNodes" type="Control" parent="Backing/ChartPanel/TreeViewport/TreeContent"]
+mouse_filter = 2
+
+[node name="TreeControlsHint" type="Label" parent="Backing/ChartPanel"]
+offset_left = 54.0
+offset_top = 273.0
+offset_right = 336.0
+offset_bottom = 285.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.36, 0.25, 0.16, 1)
+text = "RMB drag  |  Scroll zoom  |  Double RMB fit"
+horizontal_alignment = 1
 
 [node name="BranchHeaders" type="Control" parent="Backing/ChartPanel"]
 offset_right = 335.0
 offset_bottom = 80.0
-mouse_filter = 2
-offset_left = 0.0
-offset_top = 0.0
-
-[node name="TalentNodes" type="Control" parent="Backing/ChartPanel"]
-offset_right = 335.0
-offset_bottom = 270.0
 mouse_filter = 2
 offset_left = 0.0
 offset_top = 0.0
@@ -146,7 +165,7 @@ mouse_filter = 2
 
 [node name="Inspector" type="Control" parent="Backing/ChartPanel"]
 offset_left = 375.0
-offset_top = 70.0
+offset_top = 66.0
 offset_right = 569.0
 offset_bottom = 289.0
 mouse_filter = 2
@@ -197,43 +216,45 @@ text = "Magnet Pull"
 
 [node name="Rank" type="Label" parent="Backing/ChartPanel/Inspector"]
 offset_left = 7.0
-offset_top = 38.0
-offset_right = 102.0
-offset_bottom = 51.0
+offset_top = 39.0
+offset_right = 81.0
+offset_bottom = 54.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.36,0.24,0.16,1)
 text = "Rank 0 / 3"
 
 [node name="RankMeter" type="ProgressBar" parent="Backing/ChartPanel/Inspector"]
-offset_left = 104.0
-offset_top = 37.0
+offset_left = 86.0
+offset_top = 38.0
 offset_right = 186.0
-offset_bottom = 50.0
+offset_bottom = 54.0
 mouse_filter = 2
 step = 0.0
 max_value = 3.0
 value = 0.0
 show_percentage = false
 script = ExtResource("NauticalMeter")
-texture_filter = 1
+texture_filter = 2
 
 [node name="Description" type="Label" parent="Backing/ChartPanel/Inspector"]
 offset_left = 7.0
-offset_top = 53.0
+offset_top = 57.0
 offset_right = 187.0
-offset_bottom = 91.0
+offset_bottom = 95.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.30,0.19,0.12,1)
 autowrap_mode = 3
 text = "Pull nearby scrap towards your magnet."
+vertical_alignment = 1
+
 
 [node name="Illustration" type="TextureRect" parent="Backing/ChartPanel/Inspector"]
-offset_left = 5.0
-offset_top = 91.0
-offset_right = 189.0
-offset_bottom = 134.0
+offset_left = 9.0
+offset_top = 99.0
+offset_right = 185.0
+offset_bottom = 151.0
 mouse_filter = 2
 texture_filter = 2
 expand_mode = 1
@@ -242,31 +263,31 @@ material = SubResource("MonochromeArt")
 
 [node name="RequirementHeading" type="Label" parent="Backing/ChartPanel/Inspector"]
 offset_left = 7.0
-offset_top = 136.0
+offset_top = 153.0
 offset_right = 187.0
-offset_bottom = 149.0
+offset_bottom = 167.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 9
 theme_override_colors/font_color = Color(0.46,0.30,0.19,1)
 text = "PREREQUISITES"
 
 [node name="Requirements" type="RichTextLabel" parent="Backing/ChartPanel/Inspector"]
 offset_left = 7.0
-offset_top = 149.0
+offset_top = 168.0
 offset_right = 187.0
-offset_bottom = 183.0
+offset_bottom = 184.0
 mouse_filter = 2
 bbcode_enabled = true
 scroll_active = false
-theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/normal_font_size = 10
 theme_override_colors/default_color = Color(0.37,0.25,0.16,1)
 text = "No prerequisites"
 
 [node name="Unlock" type="Button" parent="Backing/ChartPanel/Inspector"]
 offset_left = 7.0
-offset_top = 183.0
+offset_top = 185.0
 offset_right = 187.0
-offset_bottom = 205.0
+offset_bottom = 208.0
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 13
 text = "Unlock  |  1 point"
@@ -274,9 +295,9 @@ accessibility_name = "Unlock or upgrade selected talent"
 
 [node name="Status" type="Label" parent="Backing/ChartPanel/Inspector"]
 offset_left = 7.0
-offset_top = 205.0
+offset_top = 209.0
 offset_right = 187.0
-offset_bottom = 214.0
+offset_bottom = 223.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 9
 theme_override_colors/font_color = Color(0.42,0.28,0.17,1)

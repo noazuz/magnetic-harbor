@@ -1,8 +1,8 @@
 extends Node
 ## Licenses: assets/audio/SOURCES.md, UI-SOURCES.md and MUSIC-SOURCES.md.
 ## Each score keeps its playback position while the other one is audible.
-const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound"}
-const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite"]
+const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound","line_shock": "LineShockSound"}
+const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite","line_shock"]
 ## Тривалість м’якого вступу музики, с.
 @export_range(0.05, 5.0, 0.05, "suffix:с") var вступ_музики: float = 1.35
 const PITCH_VARIATION := [1.0,1.035,.986]

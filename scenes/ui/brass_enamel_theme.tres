@@ -1,0 +1,83 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" uid="uid://0kq6bppws51g" path="res://assets/ui/fonts/alegreya/Alegreya-Variable.ttf" id="Alegreya"]
+[ext_resource type="FontVariation" path="res://scenes/ui/ledger_body.tres" id="BodyFont"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_disabled.tres" id="Disabled"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_focus.tres" id="Focus"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_hover.tres" id="Hover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button.tres" id="Normal"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/panel.tres" id="Panel"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_pressed.tres" id="Pressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/rail_normal.tres" id="RailNormal"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/rail_hover.tres" id="RailHover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/rail_pressed.tres" id="RailPressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/key_tag.tres" id="KeyTag"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/meter_track.tres" id="MeterTrack"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/meter_fill.tres" id="MeterFill"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/scroll_track.tres" id="ScrollTrack"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/scroll_thumb.tres" id="ScrollThumb"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/slider_knob.png" id="SliderKnob"]
+
+[sub_resource type="FontVariation" id="LedgerHeadingFont"]
+base_font = ExtResource("Alegreya")
+variation_opentype = {
+"wght": 600.0
+}
+
+[resource]
+default_font = ExtResource("BodyFont")
+default_font_size = 13
+Button/colors/font_color = Color(0.98, 0.91, 0.74, 1)
+Button/colors/font_disabled_color = Color(0.69, 0.71, 0.68, 1)
+Button/colors/font_focus_color = Color(1, 0.944, 0.825, 1)
+Button/colors/font_hover_color = Color(1, 0.95294, 0.84314, 1)
+Button/colors/font_pressed_color = Color(1, 0.95294, 0.84314, 1)
+Button/constants/h_separation = 4
+Button/constants/icon_max_width = 13
+Button/font_sizes/font_size = 13
+Button/fonts/font = ExtResource("BodyFont")
+Button/styles/disabled = ExtResource("Disabled")
+Button/styles/focus = ExtResource("Focus")
+Button/styles/hover = ExtResource("Hover")
+Button/styles/hover_pressed = ExtResource("Pressed")
+Button/styles/normal = ExtResource("Normal")
+Button/styles/pressed = ExtResource("Pressed")
+KeyTag/base_type = &"Label"
+KeyTag/font_sizes/font_size = 9
+KeyTag/styles/normal = ExtResource("KeyTag")
+Label/colors/font_color = Color(0.98, 0.91, 0.74, 1)
+Label/fonts/font = ExtResource("BodyFont")
+LedgerHeading/base_type = &"Label"
+LedgerHeading/fonts/font = SubResource("LedgerHeadingFont")
+Panel/styles/panel = ExtResource("Panel")
+PriceButton/base_type = &"Button"
+PriceButton/styles/disabled = ExtResource("Disabled")
+PriceButton/styles/focus = ExtResource("Focus")
+PriceButton/styles/hover = ExtResource("Hover")
+PriceButton/styles/hover_pressed = ExtResource("Pressed")
+PriceButton/styles/normal = ExtResource("Normal")
+PriceButton/styles/pressed = ExtResource("Pressed")
+RailButton/base_type = &"Button"
+RailButton/constants/h_separation = 4
+RailButton/constants/icon_max_width = 22
+RailButton/font_sizes/font_size = 13
+RailButton/styles/disabled = ExtResource("Disabled")
+RailButton/styles/hover = ExtResource("RailHover")
+RailButton/styles/hover_pressed = ExtResource("RailPressed")
+RailButton/styles/normal = ExtResource("RailNormal")
+RailButton/styles/pressed = ExtResource("RailPressed")
+
+ProgressBar/styles/background = ExtResource("MeterTrack")
+ProgressBar/styles/fill = ExtResource("MeterFill")
+HSlider/icons/grabber = ExtResource("SliderKnob")
+HSlider/icons/grabber_highlight = ExtResource("SliderKnob")
+HSlider/styles/focus = ExtResource("Focus")
+HSlider/styles/slider = ExtResource("MeterTrack")
+HSlider/styles/grabber_area = ExtResource("MeterFill")
+HSlider/styles/grabber_area_highlight = ExtResource("MeterFill")
+VScrollBar/styles/scroll = ExtResource("ScrollTrack")
+VScrollBar/styles/scroll_focus = ExtResource("ScrollTrack")
+VScrollBar/styles/grabber = ExtResource("ScrollThumb")
+VScrollBar/styles/grabber_highlight = ExtResource("ScrollThumb")
+VScrollBar/styles/grabber_pressed = ExtResource("ScrollThumb")

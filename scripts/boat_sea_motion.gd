@@ -31,16 +31,20 @@ static func height(x:float,time:float,speed:float,amplitude:float,wave:Vector4) 
 		.80*wave.y*sin((x-time*speed*1.95-wave.x)*.057)
 		+ .43*sin((x+time*speed*.88)*.131+1.6+wave.z)
 		+ 1.45*sin((x-time*speed*1.45)*.013+wave.w)
-		+ .48*sin((x-time*speed*1.7)*.031+3.1+wave.z*.4))
+		+ .48*sin((x-time*speed*1.7)*.031+3.1+wave.z*.4)
+		+ swell(x,time)*wave.y*.72)
+
+## Rolling swell with a 3-5 second beat: what a small boat visibly rides.
+static func swell(x:float,time:float) -> float:
+	return 1.55*sin(x*.034-time*1.25)+.72*sin(x*.058-time*1.9+.8)+.24*sin(x*.115+time*2.3)
+
+## Mean sea level is raised so crests stand above the horizon; the smooth
+## limit keeps the deepest troughs from uncovering the painted water edge.
+static func sea_line(height_px:float,lift:float) -> float:
+	return -log(1.0+exp((lift-height_px)*1.4))/1.4
 
 static func surge(time:float,frequency:float) -> float:
 	return .69*correlated(time*frequency,4.9,19)+.31*correlated(time*frequency,2.35,37)
-
-## The pendulum lags its vessel; angular velocity and a slow crosswind
-## excite it together instead of a fixed pendulum loop.
-static func buoy(time:float,lagged_roll:float,roll_rate:float) -> float:
-	var gust := .52*correlated(time,3.3,61)+.44*correlated(time,7.8,89)
-	return clampf(-lagged_roll*.7-roll_rate*.23+gust,-1.0,1.0)
 
 ## Tiny continuous variability in the reflected lantern, not a blink cycle.
 static func lamp(time:float) -> float:

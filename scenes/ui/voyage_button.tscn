@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/menu_button.gd" id="button"]
-[ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="coin"]
-[ext_resource type="Texture2D" path="res://assets/ui/inventory.svg" id="bag"]
-[ext_resource type="Texture2D" path="res://assets/ui/logbook.svg" id="log"]
-[ext_resource type="Theme" path="res://balance/menu_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/coin.png" id="coin"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/bag.png" id="bag"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/orders.png" id="log"]
+[ext_resource type="Theme" path="res://balance/brass_menu_theme.tres" id="theme"]
 
 [node name="VoyageButton" type="Button"]
 offset_right = 308.0
@@ -21,6 +21,7 @@ offset_bottom = 27.0
 mouse_filter = 2
 texture = ExtResource("log")
 expand_mode = 1
+texture_filter = 2
 
 [node name="NameLabel" type="Label" parent="."]
 offset_left = 35.0
@@ -43,6 +44,7 @@ offset_bottom = 25.0
 mouse_filter = 2
 texture = ExtResource("coin")
 expand_mode = 1
+texture_filter = 2
 
 [node name="Coins" type="Label" parent="Statistics"]
 offset_left = 18.0
@@ -62,6 +64,7 @@ offset_bottom = 26.0
 mouse_filter = 2
 texture = ExtResource("bag")
 expand_mode = 1
+texture_filter = 2
 
 [node name="Stock" type="Label" parent="Statistics"]
 offset_left = 88.0

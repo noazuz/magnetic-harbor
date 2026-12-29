@@ -21,6 +21,7 @@ var pulley_anchor := Vector2(PULLEY)
 var home_anchor := HOME
 const REGION_HARBOR := "harbor"
 const REGION_WRECK := "wreckwater"
+const REGION_CAVE := "cave"
 const OceanProfile = preload("res://scripts/voyage_region.gd")
 var collision_region: OceanProfile
 var current_region_id: String = REGION_HARBOR
@@ -54,6 +55,10 @@ func normalize_cast_x(x: float) -> float:
 	return clampf(target,min_cast_x(),max_cast_x())
 
 func is_ocean_region() -> bool:
+	return current_region_id in [REGION_WRECK,REGION_CAVE]
+
+## Predators, expedition gear, dive events and Ironjaw live only here.
+func is_wreck_region() -> bool:
 	return current_region_id==REGION_WRECK
 
 var lifting := false
@@ -127,6 +132,8 @@ var trail: Array[Vector2] = []
 var line_grips: Array[Dictionary] = []
 ## These are per-tide SPAWN indices, not resource kinds or permanent inventory counts.
 var carry: Array[int] = []
+## Unique Wreckwater valuables on the magnet; see scripts/expedition.gd.
+var special_cargo: Array = []
 var water := WaterStock.new()
 var spawn_rate := 1.0
 var caught_from: Dictionary = {}
@@ -219,7 +226,7 @@ func treasure_rotation() -> float:
 
 
 func cargo_count() -> int:
-	return carry.size()+int(treasure_attached)
+	return carry.size()+special_cargo.size()+int(treasure_attached)
 
 func _depth_band(y: float) -> int:
 	return clampi(floori((y-SURFACE)/DEPTH_BAND_PX), 0, DEPTH_BANDS-1)

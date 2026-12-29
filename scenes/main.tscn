@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://scenes/magnet_rig.tscn" id="rig"]
 [ext_resource type="PackedScene" path="res://scenes/ui/save_slots.tscn" id="saves"]
 [ext_resource type="PackedScene" path="res://scenes/ui/orders.tscn" id="orders"]
+[ext_resource type="PackedScene" path="res://scenes/ui/album.tscn" id="album"]
+[ext_resource type="PackedScene" path="res://scenes/ui/expedition_hud.tscn" id="expedition_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/shop.tscn" id="shop"]
 [ext_resource type="PackedScene" path="res://scenes/audio.tscn" id="snd"]
 [ext_resource type="PackedScene" path="res://scenes/ui/voyage_transition.tscn" id="voyage_transition"]
@@ -33,6 +35,10 @@ scale = Vector2(0.9090909, 0.9090909)
 layout_mode = 3
 anchors_preset = 0
 
+[node name="ExpeditionHud" parent="Interface" instance=ExtResource("expedition_hud")]
+layout_mode = 3
+anchors_preset = 0
+
 [node name="InventoryPanel" parent="Interface" unique_id=2019485016 instance=ExtResource("inv")]
 layout_mode = 3
 anchors_preset = 0
@@ -46,6 +52,10 @@ layout_mode = 3
 anchors_preset = 0
 
 [node name="OrdersPanel" parent="Interface" instance=ExtResource("orders")]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="AlbumPanel" parent="Interface" instance=ExtResource("album")]
 layout_mode = 3
 anchors_preset = 0
 

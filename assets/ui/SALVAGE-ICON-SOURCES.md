@@ -29,3 +29,7 @@ Rusty nails use the exact selected #04 artwork from the project's generated 15-s
 
 ## Directional depth revision
 Existing selected #04 and material sprites retain their exact silhouette and alpha footprint. A restrained directional shade/rim pass adds perceived volume; native underwater depth palettes are regenerated from the same masters. No new sources.
+
+
+## Volumetric salvage revision
+All 16 current ordinary salvage and cargo sprites were replaced with original generated 3D-style object artwork, cut and resized to the existing 32px game tiles. The same master shapes feed inventory, orders, underwater depth atlases and carried finds; old item IDs and gameplay parameters remain unchanged. The ground contact tables are regenerated from the actual new alpha footprints. Earlier credits above remain historical. No new third-party source was used.

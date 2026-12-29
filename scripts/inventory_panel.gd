@@ -67,29 +67,13 @@ func set_open(value:bool,audible:bool=true) -> void:
 func _style_scrollbar() -> void:
 	var bar:=category_scroll.get_v_scroll_bar()
 	bar.tooltip_text=""
-	var track:=StyleBoxFlat.new()
-	track.bg_color=Color("#101a2b")
-	track.border_color=Color("#8f674f")
-	track.set_border_width_all(1)
-	track.content_margin_left=4.0
-	track.content_margin_right=4.0
-	var thumb:=StyleBoxFlat.new()
-	thumb.bg_color=Color("#916445")
-	thumb.border_color=Color("#e2aa78")
-	thumb.set_border_width_all(1)
-	thumb.content_margin_left=4.0
-	thumb.content_margin_right=4.0
-	thumb.content_margin_top=3.0
-	thumb.content_margin_bottom=3.0
-	var hover:=thumb.duplicate() as StyleBoxFlat
-	hover.bg_color=Color("#b67d50")
-	var dragging:=thumb.duplicate() as StyleBoxFlat
-	dragging.bg_color=Color("#684831")
+	var track:StyleBox=preload("res://scenes/ui/brass_r102/scroll_track.tres")
+	var thumb:StyleBox=preload("res://scenes/ui/brass_r102/scroll_thumb.tres")
 	bar.add_theme_stylebox_override("scroll",track)
 	bar.add_theme_stylebox_override("scroll_focus",track)
 	bar.add_theme_stylebox_override("grabber",thumb)
-	bar.add_theme_stylebox_override("grabber_highlight",hover)
-	bar.add_theme_stylebox_override("grabber_pressed",dragging)
+	bar.add_theme_stylebox_override("grabber_highlight",thumb)
+	bar.add_theme_stylebox_override("grabber_pressed",thumb)
 
 ## With only Brasswater unlocked there is no useful subcategory selector.
 ## Use the same voyage progression gate as the chart, not current location.

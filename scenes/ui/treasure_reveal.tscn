@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/treasure_reveal.gd" id="Script"]
-[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_odd.tres" id="Stage"]
-[ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="Rule"]
+[ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="Theme"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/row_odd.tres" id="Stage"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/rule.png" id="Rule"]
 [ext_resource type="Texture2D" path="res://assets/ui/treasure_reveal/chest_body.png" id="Body"]
 [ext_resource type="Texture2D" path="res://assets/ui/treasure_reveal/chest_lid_turn.png" id="LidTurn"]
 [ext_resource type="Texture2D" path="res://assets/ui/treasure_reveal/chest_front.png" id="Front"]

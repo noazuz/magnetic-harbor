@@ -1,18 +1,18 @@
 [gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/save_panel.gd" id="Script"]
-[ext_resource type="Theme" path="res://scenes/ui/copper_dock_theme.tres" id="Theme"]
-[ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="Coin"]
+[ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/coin.png" id="Coin"]
 
-[ext_resource type="Texture2D" path="res://art/ui/copper/rule.svg" id="Rule"]
-[ext_resource type="Texture2D" path="res://assets/ui/logbook.svg" id="LogIcon"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/rule.png" id="Rule"]
+[ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/orders.png" id="LogIcon"]
 
 
 
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_even.tres" id="RowEven"]
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/row_odd.tres" id="RowOdd"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/row_even.tres" id="RowEven"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/row_odd.tres" id="RowOdd"]
 
-[ext_resource type="StyleBox" path="res://scenes/ui/copper/button.tres" id="HeaderPlate"]
+[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button.tres" id="HeaderPlate"]
 
 [node name="SaveSlots" type="Control"]
 offset_left = 0.0
@@ -89,6 +89,7 @@ mouse_filter = 2
 texture = ExtResource("Coin")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="Balance" type="Label" parent="Backing/Panel"]
 offset_left = 315.0

@@ -1,0 +1,9 @@
+// node tools/icon_variants/render.mjs [name,name]  -> art/ui/icon_variants_r108
+import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import{spawn}from'child_process';import{fileURLToPath}from'url';
+const D=path.dirname(fileURLToPath(import.meta.url)),OUT=path.resolve(D,'../../art/ui/icon_variants_r108');
+fs.mkdirSync(OUT,{recursive:true});fs.writeFileSync(path.join(OUT,'.gdignore'),'');
+const chrome=process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe';let kid,port,tries=0;const saved=new Set();
+const launch=()=>{kid=spawn(chrome,['--headless=new','--disable-gpu-watchdog','--use-angle='+(process.env.ANGLE||'d3d11'),'--ignore-gpu-blocklist','--no-first-run','--user-data-dir='+fs.mkdtempSync(path.join(os.tmpdir(),'icons-')),`http://127.0.0.1:${port}/?n=${process.env.N||1400}&only=${process.argv[2]||''}&skip=${[...saved]}`],{stdio:'ignore'});};
+const s=http.createServer((q,r)=>{const u=new URL(q.url,'http://x');if(q.method==='POST'){const b=[];q.on('data',c=>b.push(c));q.on('end',()=>{const d=Buffer.concat(b);r.end();if(u.pathname==='/log')console.log(d.toString());if(u.pathname==='/save'){const n=u.searchParams.get('n');if(!/^\w+\/\w+$/.test(n))return;const f=path.join(OUT,n+'.png');fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,d);saved.add(n);}if(u.pathname==='/lost'){kid.kill();if(++tries<12)return setTimeout(launch,1500);console.log('gave up');process.exit(1);}if(u.pathname==='/done'){kid.kill();s.close();setTimeout(()=>process.exit(),300);}});return;}
+const f=path.join(D,path.basename(u.pathname)||'index.html');if(!fs.existsSync(f)){r.statusCode=404;return r.end();}r.setHeader('content-type',f.endsWith('js')?'text/javascript':'text/html');r.end(fs.readFileSync(f));});
+s.listen(0,'127.0.0.1',()=>{port=s.address().port;launch();});

@@ -1,0 +1,17 @@
+<!doctype html><script src=shader.js></script><script src=models.js></script><script>
+const N=+new URLSearchParams(location.search).get('n')||1400,S=512;const cv=document.createElement('canvas');cv.width=cv.height=N;
+const g=cv.getContext('webgl2',{preserveDrawingBuffer:true,premultipliedAlpha:true});
+const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw Error('sh lost='+g.isContextLost()+g.getShaderInfoLog(o));return o};
+const post=(u,b)=>fetch(u,{method:'POST',body:b});
+(async()=>{const only=new URLSearchParams(location.search).get('only');
+const X=g.getExtension('WEBGL_debug_renderer_info');await post('/log',g.getParameter(X.UNMASKED_RENDERER_WEBGL));
+for(const[k,[y,p,c]]of Object.entries(MODELS)){if(only&&!only.split(',').some(o=>k.includes(o)))continue;if((new URLSearchParams(location.search).get('skip')||'').split(',').includes(k))continue;try{
+const pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}'));g.attachShader(pr,sh(g.FRAGMENT_SHADER,HEAD+c+TAIL));g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw Error('link lost='+g.isContextLost()+g.getProgramInfoLog(pr));
+const t1=performance.now();g.useProgram(pr);g.uniform1f(g.getUniformLocation(pr,'N'),N);g.uniform2f(g.getUniformLocation(pr,'yp'),y,p);g.viewport(0,0,N,N);g.disable(g.SCISSOR_TEST);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.enable(g.SCISSOR_TEST);
+const T=8,q=N/T,px=new Uint8Array(4);for(let i=0;i<T*T;i++){g.scissor((i%T)*q,(i/T|0)*q,q,q);g.drawArrays(g.TRIANGLES,0,3);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);}
+const full=new Uint8Array(N*N*4);g.readPixels(0,0,N,N,g.RGBA,g.UNSIGNED_BYTE,full);let a=N,b=N,d=0,e=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(full[(j*N+i)*4+3]>20){a=Math.min(a,i);d=Math.max(d,i);b=Math.min(b,j);e=Math.max(e,j);}
+const ge=g.getError();if(ge||d<=a)throw Error('empty render, glError '+ge+' '+g.getProgramInfoLog(pr));const w=d-a+1,h=e-b+1,m=30,f=(S-2*m)/Math.max(w,h);const o=document.createElement('canvas');o.width=o.height=S;const x=o.getContext('2d');x.imageSmoothingQuality='high';
+const mid=document.createElement('canvas');mid.width=mid.height=S;const z=mid.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(cv,a,N-1-e,w,h,(S-w*f)/2,(S-h*f)/2,w*f,h*f);
+x.filter='drop-shadow(0 0 2.5px #050b0f) drop-shadow(0 0 2.5px #050b0f) drop-shadow(0 5px 6px rgba(2,8,12,.7))';x.drawImage(mid,0,0);
+await post('/save?n='+k,await new Promise(r=>o.toBlob(r)));const clip=a<3||b<3||d>N-4||e>N-4;await post('/log','ok '+(performance.now()/1000|0)+' gpu'+((performance.now()-t1)/1000|0)+' '+k+(clip?' CLIPPED':''));g.deleteProgram(pr);}catch(E){await post('/log','FAIL '+k+' '+String(E).slice(0,500));if(g.isContextLost()){await post('/lost','');return;}}}
+await post('/done','');})()</script>

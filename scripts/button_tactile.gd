@@ -69,7 +69,20 @@ func _refresh_theme() -> void:
 	visual.add_theme_font_size_override("font_size", target.get_theme_font_size("font_size"))
 	visual.add_theme_font_override("font", target.get_theme_font("font"))
 	visual.add_theme_color_override("font_outline_color", target.get_theme_color("font_outline_color"))
-	focus_ring.add_theme_stylebox_override("panel", preload("res://scenes/ui/copper/button_focus.tres"))
+	# Native dialogue retains its original effective focus ring; other
+	# controls use the dimensional brass focus outline from the new skin.
+	var ancestor:Node=target
+	var dialogue_control:=false
+	while ancestor!=null:
+		if ancestor.get_script()!=null and ancestor.get_script().resource_path=="res://scripts/harbor_dialogue.gd":
+			dialogue_control=true
+			break
+		ancestor=ancestor.get_parent()
+	focus_ring.add_theme_stylebox_override("panel", preload("res://scenes/ui/copper/button_focus.tres") if dialogue_control else preload("res://scenes/ui/brass_r102/button_focus.tres"))
+	# Only the four sculpted shop categories use their own silhouette
+	# navigation halo; other controls (especially dialogue) are untouched.
+	if target.has_meta("r105_sculpted_category") and target.has_theme_stylebox_override("focus"):
+		focus_ring.add_theme_stylebox_override("panel",target.get_theme_stylebox("focus"))
 	sync_visual(true)
 
 func sync_visual(force := false) -> void:
