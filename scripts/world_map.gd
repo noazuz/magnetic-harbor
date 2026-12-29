@@ -6,17 +6,21 @@ signal button_accepted
 signal destination_requested(destination: String)
 signal study_completed
 
+const ROUTE_REGIONS := ["harbor", "wreckwater", "cave"]
+
 @export_group("Переходи")
 @export_range(0.05, 0.6, 0.01) var open_duration: float = 0.24
 @export_range(0.05, 0.6, 0.01) var close_duration: float = 0.18
 
 @onready var _frame: Panel = $"Frame"
 @onready var close_button: Button = $"Frame/Padding/Column/Header/Close"
+@onready var _cave_point: Control = %CavePoint
 var _region_id := "harbor"
 var _navigation_enabled := false
 var _destination_buttons: Array[Button] = []
 var _route_control
 var _boat_owned := false
+var _cave_unlocked := false
 var _study_enabled := false
 var _study_seconds := 3.0
 var _study_elapsed := 0.0
@@ -34,14 +38,14 @@ func _ready() -> void:
 		if is_ancestor_of(node):
 			_route_control=node.get_parent()
 			break
-	_refresh_destinations()
+	set_current_region(_region_id)
 	set_process(false)
 	hide()
 
 func set_current_region(region_id: String) -> void:
 	_region_id=region_id
 	if is_instance_valid(_route_control):
-		_route_control.set_current_index(0 if region_id=="harbor" else 1)
+		_route_control.set_current_index(ROUTE_REGIONS.find(region_id))
 	_refresh_destinations()
 
 func set_navigation_enabled(enabled: bool) -> void:
@@ -57,10 +61,17 @@ func set_boat_access(owned: bool, watch_study: bool, seconds: float) -> void:
 	_study_elapsed=0.0
 	_refresh_destinations()
 
+## The voyage director supplies the saved story unlock when opening the chart.
+func set_cave_unlocked(unlocked: bool) -> void:
+	_cave_unlocked=unlocked
+	_refresh_destinations()
+
 func _destination_unlocked(destination: String) -> bool:
-	return destination=="harbor" or (destination=="wreckwater" and _boat_owned)
+	return destination=="harbor" or (_boat_owned and (destination=="wreckwater" or (destination=="cave" and _cave_unlocked)))
 
 func _refresh_destinations() -> void:
+	if is_instance_valid(_cave_point):
+		_cave_point.visible=_cave_unlocked
 	for button in _destination_buttons:
 		var destination:=String(button.get_meta("destination"))
 		button.visible=destination!=_region_id and _destination_unlocked(destination)
@@ -82,7 +93,7 @@ func _select_destination(origin: Button) -> void:
 	if not ButtonFeedback.begin_activation(origin): return
 	button_accepted.emit()
 	if not await ButtonFeedback.finish_activation(origin): return
-	if not visible or _closing: return
+	if not visible or _closing or not _navigation_enabled or destination==_region_id or not _destination_unlocked(destination): return
 	set_navigation_enabled(false)
 	destination_requested.emit(destination)
 

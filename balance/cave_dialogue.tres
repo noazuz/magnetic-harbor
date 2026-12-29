@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/cave_dialogue.gd" id="dialogue"]
+
+[resource]
+script = ExtResource("dialogue")
+trophy_dialogue = PackedStringArray("That's Ironjaw's tooth, all right. Set it on the deck. I want a good look at it.", "There's a flooded cave under Wreckwater. I once dropped a lantern down the mouth and watched its light vanish before it hit bottom.", "I've marked the entrance on your chart. Let's take the boat over and see what your magnet turns up.")
+arrival_dialogue = PackedStringArray("This is the mouth. Keep your eyes on the magnet. Its light is all we've got down there.")

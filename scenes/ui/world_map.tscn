@@ -139,7 +139,9 @@ offset_right = 4.0
 offset_bottom = 4.0
 mouse_filter = 2
 
-[node name="StopTwo" type="Control" parent="Frame/Padding/Column/AspectRatio/MapImage/Route" groups=["world_map_point"]]
+[node name="CavePoint" type="Control" parent="Frame/Padding/Column/AspectRatio/MapImage/Route" groups=["world_map_point"]]
+unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchor_left = 0.455
 anchor_top = 0.367
@@ -224,3 +226,23 @@ theme_override_constants/icon_max_width = 20
 icon = ExtResource("destination_pin")
 icon_alignment = 1
 metadata/destination = "wreckwater"
+
+[node name="ToCave" type="Button" parent="Frame/Padding/Column/AspectRatio/MapImage/Route/CavePoint" groups=["voyage_destination"]]
+visible = false
+layout_mode = 0
+offset_left = -10.0
+offset_top = -10.0
+offset_right = 18.0
+offset_bottom = 18.0
+tooltip_text = "Wreckwater Cave"
+mouse_default_cursor_shape = 2
+texture_filter = 1
+theme_override_styles/normal = SubResource("pin_empty")
+theme_override_styles/hover = SubResource("pin_empty")
+theme_override_styles/pressed = SubResource("pin_empty")
+theme_override_styles/disabled = SubResource("pin_empty")
+theme_override_styles/focus = SubResource("pin_empty")
+theme_override_constants/icon_max_width = 20
+icon = ExtResource("destination_pin")
+icon_alignment = 1
+metadata/destination = "cave"

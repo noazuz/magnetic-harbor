@@ -23,17 +23,22 @@ func _ready() -> void:
 	for child in get_children():
 		if child is Control:
 			child.item_rect_changed.connect(queue_redraw)
+			child.visibility_changed.connect(queue_redraw)
 	queue_redraw()
 
 func _draw() -> void:
 	var points: Array[Vector2] = []
+	var markers: Array[Control] = []
 	for child in get_children():
 		if child is Control and child.is_in_group("world_map_point"):
 			var marker: Control = child
 			points.append(marker.position + marker.size * 0.5)
+			markers.append(marker)
 	for index in range(1, points.size()):
 		_draw_leg(points[index - 1], points[index], index - 1)
 	for index in points.size():
+		if not markers[index].visible:
+			continue
 		var center: Vector2 = points[index]
 		if index == points.size() - 1:
 			_draw_x(center)
