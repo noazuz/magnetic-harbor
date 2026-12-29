@@ -133,6 +133,9 @@ var water_fx := PixelCanvas.new()
 ## Декоративна фауна дна: маршрути, темп кроків і паузи.
 @onready var distant_shelf: DistantShelf = brasswater_location.get_node("DistantShelf")
 
+## The 3D bay; inactive when the painted one is switched back on.
+@onready var bay_3d = brasswater_location.get_node("Bay3D")
+
 var carried_sheet: ImageTexture
 func bind(state: State) -> void:
 	world_state = state
@@ -142,6 +145,7 @@ func bind(state: State) -> void:
 	active_location=brasswater_location
 	wreckwater_location.deactivate()
 	cave_location.deactivate()
+	bay_3d.bring_to_life(self,state)
 	ocean_life.bind(state)
 	line_hunters.bind(state)
 	expedition.bind(state)
@@ -185,6 +189,19 @@ func bind(state: State) -> void:
 	frame_fx.bind(effects,State.MAP)
 
 ## Switch only the authored geography. Existing sprite/rig/HUD instances survive.
+func lively_bay() -> bool:
+	return bay_3d.life!=null and active_location==brasswater_location
+
+## The 3D bay shows these layers itself; every other place still needs them.
+func _show_flat_layers() -> void:
+	var flat:=not lively_bay()
+	berths.visible=flat
+	effects.visible=flat
+	display.visible=flat and not world_state.is_ocean_region()
+	schools.visible=display.visible
+	treasure_sprite.self_modulate.a=1.0 if flat else 0.0
+	treasure_link.self_modulate.a=treasure_sprite.self_modulate.a
+
 func boat_wave_parameters() -> Vector2:
 	return Vector2(швидкість_поверхневих_хвиль,амплітуда_хвиль*(1.0+expedition.storm*expedition.налаштування.хвилі_шторму))
 
@@ -288,11 +305,11 @@ func _horizontal_stroke(im: PixelCanvas, x: int, y: int, w: int, c: Color) -> vo
 	im.fill_rect(Rect2i(x, y, w, 1), c)
 
 func _draw_water_life(im: PixelCanvas) -> void:
-	_draw_depth_garden(im)
+	if not bay_3d.active: _draw_depth_garden(im)
 	if _raster_origin().y<State.SURFACE+80.0:
 		_draw_surface_reflections(im)
 		_draw_caustics(im)
-	_draw_kelp(im)
+	if not bay_3d.active: _draw_kelp(im)
 	_draw_vent_bubbles(im)
 
 ## Sparse distant spines and little coral/kelp colonies, tucked against the
@@ -365,7 +382,7 @@ func _depth_growth_line(im: PixelCanvas, a: Vector2i, b: Vector2i, tint: Color, 
 ## Move the three rolling wave trains on the GPU. The material never alters
 ## the collision/aim surface or edits the authored ocean pixels.
 func _present_waves(cam: Vector2i) -> void:
-	wave_strip.visible = cam.y < State.SURFACE + wave_strip.size.y and кількість_хвиль > 0
+	wave_strip.visible = cam.y < State.SURFACE + wave_strip.size.y and кількість_хвиль > 0 and not lively_bay()
 	if not wave_strip.visible:
 		return
 	var wave_material := wave_strip.material as ShaderMaterial
@@ -760,7 +777,7 @@ func _draw_actor(im: PixelCanvas) -> void:
 		_horizontal_stroke(im, x-9, roundi(sea_top+1), 5, Color("#e4c997"))
 		_horizontal_stroke(im, x+5, roundi(sea_top+1), 5, Color("#e4c997"))
 	if world_state.mode != State.SURFACE_AIM and not world_state.is_ocean_region():
-		var wheel := Vector2i(90,74)
+		var wheel := Vector2i(bay_3d.WINCH) if bay_3d.active else Vector2i(90,74)
 		var dir := -1 if world_state.lifting else 1
 		var arm := Vector2i(roundi(2*cos(world_state.phase*8*dir)), roundi(2*sin(world_state.phase*8*dir)))
 		_pixel_line(im, wheel, wheel+arm, Color("#c8aa80"))
@@ -772,6 +789,7 @@ func place_camera() -> void:
 	if active_location==wreckwater_location and ocean_environment.is_visible_in_tree():
 		ocean_environment.cover_camera(world_state.camera_offset)
 	if active_location==wreckwater_location: depth_light.cover_camera(world_state.camera_offset)
+	if active_location==brasswater_location: bay_3d.present(world_state.camera_offset,active_location.clock_phase(),world_state.phase)
 	if active_location==cave_location: cave_darkness.set_magnet_position(world_state.hook)
 
 func _raster_origin() -> Vector2i:
@@ -821,6 +839,7 @@ func present_motion(with_vessel: bool = true) -> void:
 		if with_vessel: surface_view.present(world_state.phase,_raster_origin())
 		_present_waves(_raster_origin())
 	_present_treasure()
+	if lively_bay(): return
 	var origin := _raster_origin()
 	frame_fx.begin(origin,State.VIEW)
 	_draw_actor(frame_fx)
@@ -837,6 +856,7 @@ func region_ready(destination:String) -> bool:
 
 func render_frame() -> void:
 	_present_treasure()
+	_show_flat_layers()
 	var cam := _raster_origin()
 	place_camera()
 	_local_dt=clampf(world_state.phase-_last_present_phase,0.0,.08) if _last_present_phase>=0 else 0.0
@@ -846,6 +866,10 @@ func render_frame() -> void:
 	surface_view.present(world_state.phase, cam)
 	surface_view.draw_air()
 	_present_waves(cam)
+	if lively_bay():
+		region_draw_serial+=1
+		last_drawn_region=world_state.current_region_id
+		return
 	if distant_shelf.visible: distant_shelf.animate(world_state.phase)
 	if world_state.is_ocean_region():
 		if world_state.is_wreck_region():

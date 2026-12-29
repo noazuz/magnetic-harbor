@@ -102,7 +102,7 @@ var _foreground_mask: Image
 @onready var water_contact: Marker2D = $WaterContact
 @onready var winch: Marker2D = $Winch
 @onready var spare: Sprite2D = $SpareMagnet
-## Built on the first ocean visit; the harbor keeps its drawn magnet.
+## Built on first use; the drawn magnet returns with the painted harbor.
 var magnet_3d: Magnet3D
 var _shows_3d := false
 var tension := 0.0
@@ -795,10 +795,10 @@ func _visible_rope(state:State) -> PackedVector2Array:
 func _visible_eye(state:State) -> Vector2:
 	return state.hook+magnet_3d.eye_offset() if _shows_3d else painted_eye_cap(state.hook,sprite.frame)
 
-## The 3D magnet accompanies the 3D vessel and is absent everywhere else.
+## The 3D magnet accompanies the 3D vessel and the living 3D bay.
 func _select_magnet(state:State) -> void:
 	var surface=state.renderer.surface_view
-	var wanted:bool=state.is_ocean_region() and surface.uses_boat_3d()
+	var wanted:bool=surface.uses_boat_3d() if state.is_ocean_region() else state.renderer.lively_bay()
 	if wanted and magnet_3d==null:
 		magnet_3d=Magnet3D.new()
 		add_child(magnet_3d)
@@ -928,7 +928,9 @@ func present(state: State) -> void:
 	_split_at_water(physical_visual_path)
 	underwater_cable.visible=underwater_cable.visible and underwater_cable.modulate.a>.001
 	var display_path := PackedVector2Array()
-	if state.is_ocean_region() and not broken:
+	if _shows_3d and not state.is_ocean_region() and not broken:
+		display_path=_visible_rope(state)
+	elif state.is_ocean_region() and not broken:
 		display_path = visible_line_path(state)
 		if not state.line_grips.is_empty(): display_path=_with_grips(display_path,state.line_grips)
 	_present_smooth_cable(state,physical_visual_path,display_path)

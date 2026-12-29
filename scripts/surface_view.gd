@@ -55,6 +55,8 @@ var _harbor_sky_image: Image
 var _harbor_shore_image: Image
 
 var _weather_frame := -1
+## Set by the 3D bay while it stands in for the painted shore and pier.
+var bay_3d: Node2D
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -186,6 +188,9 @@ func _paint_clouds(im: PixelCanvas) -> void:
 		im.stamp(air_sheet, Rect2i(Vector2i(pose*GULL_TILE.x,CLOUD_TILE.y*4),GULL_TILE), Vector2i(x-4,y-2))
 
 func _paint_weather(im: PixelCanvas) -> void:
+	if bay_3d!=null:
+		_paint_smoke(im,bay_3d.CHIMNEY)
+		return
 	if fmod(t, BEACON_PERIOD_SECONDS)<BEACON_ON_SECONDS:
 		im.set_pixelv(Vector2i(526, 63), Color("#e9c99e"))
 	var bx := roundi(570+sin(t*.024)*37)
@@ -198,10 +203,13 @@ func _paint_weather(im: PixelCanvas) -> void:
 			im.fill_rect(Rect2i(bx+1, by-6+j, j/2, 1), Color("#b8a7a4"))
 	im.fill_rect(Rect2i(bx-4, by, 8, 1), Color("#72858b"))
 	im.fill_rect(Rect2i(bx-2, by+1, 5, 1), Color("#859394"))
+	_paint_smoke(im,Vector2(27,40))
+
+func _paint_smoke(im: PixelCanvas, from: Vector2) -> void:
 	for i in range(SMOKE_WISPS):
 		var q := fposmod(t*.22+float(i)/SMOKE_WISPS, 1.0)
-		var xx := roundi(27+q*(8+q*3)+sin(t*.40+q*5.7)*q*1.9)
-		var yy := roundi(40-q*16)
+		var xx := roundi(from.x+q*(8+q*3)+sin(t*.40+q*5.7)*q*1.9)
+		var yy := roundi(from.y-q*16)
 		var v := Color("#ae9faa")
 		v.a = (1.0-q)*.55
 		im.fill_rect(Rect2i(xx, yy, 1+roundi(2*q), 1), v)

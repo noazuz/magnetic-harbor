@@ -12,6 +12,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/distant_shelf.tscn" id="shelf"]
 
+[ext_resource type="Script" path="res://scripts/bay_3d_view.gd" id="bay_3d"]
+
 [ext_resource type="Shader" path="res://scripts/gameplay_waves.gdshader" id="gameplay_waves"]
 
 [ext_resource type="Shader" path="res://scripts/pier_water_contact.gdshader" id="pier_contact"]
@@ -233,3 +235,7 @@ centered = false
 texture = ExtResource("editor_magnet")
 hframes = 19
 frame = 9
+
+[node name="Bay3D" type="Node2D" parent="."]
+script = ExtResource("bay_3d")
+"увімкнено" = true
