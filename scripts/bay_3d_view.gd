@@ -39,6 +39,8 @@ var active := false
 var life: Life
 var _view: SubViewport
 var _camera: Camera3D
+var _title_view: SubViewport
+var _title_camera: Camera3D
 var _sun: DirectionalLight3D
 var _environment: Environment
 var _paints: Array[ShaderMaterial] = []
@@ -196,7 +198,7 @@ func present(camera: Vector2, phase: float, time: float) -> void:
 	elif idle and (cut<=0.0 or time-_drawn_at<1.0/частота_води) and time>=_drawn_at: return
 	_shown=pose
 	_drawn_at=time
-	_aim(camera,view)
+	_aim(camera,view,_camera)
 	_light(phase)
 	for paint in _paints:
 		paint.set_shader_parameter("sea_time",time)
@@ -204,17 +206,66 @@ func present(camera: Vector2, phase: float, time: float) -> void:
 	if life!=null: life.present(Rect2(camera,view),phase)
 	_view.render_target_update_mode=SubViewport.UPDATE_ONCE
 
+## The title screen has a camera and a picture of its own in the same world, so
+## leaving it never disturbs the picture of the game. Null: use the painting.
+func title_picture() -> Texture2D:
+	if life==null: return null
+	if _title_view==null:
+		_title_view=SubViewport.new()
+		_title_view.size=_view.size
+		_title_view.world_3d=_view.find_world_3d()
+		_title_view.msaa_3d=_view.msaa_3d
+		_title_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		add_child(_title_view)
+		_title_camera=Camera3D.new()
+		_title_camera.projection=Camera3D.PROJECTION_FRUSTUM
+		_title_camera.environment=_environment
+		_title_view.add_child(_title_camera)
+	return _title_view.get_texture()
+
+## Draws the title view: `window` is what it shows, in pixels of the scene.
+## Returns the tint which the hour of the day lays over the picture.
+func present_title(window: Rect2, phase: float, sun_at: Vector2, time: float, swing: float) -> Color:
+	var clock=life.day_clock()
+	var hour: float=clock.phase
+	clock.phase=phase
+	clock.sync_current_clock()
+	clock.sun.position=sun_at
+	var tint: Color=clock.world.modulate
+	_aim(window.position,window.size,_title_camera)
+	_light(phase)
+	for paint in _paints:
+		paint.set_shader_parameter("sea_time",time)
+		paint.set_shader_parameter("eye",_title_camera.position)
+	life.present_title(window,_title_camera,phase,time,swing)
+	clock.phase=hour
+	clock.sync_current_clock()
+	_title_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	# The game must draw its own view anew afterwards.
+	_shown=Vector3(INF,INF,INF)
+	_drawn_at=-INF
+	return tint
+
+func rest_title() -> void:
+	if _title_view!=null: _title_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+
+## Where the lamp of the lighthouse stands in the title picture, from 0 to 1.
+func title_beacon() -> Vector2:
+	var lamp:=_view.find_child("LighthouseLamp",true,false) as Node3D
+	if lamp==null: return Vector2(-1,-1)
+	return _title_camera.unproject_position(lamp.global_position)/Vector2(_title_view.size)
+
 ## An off-axis window: whatever lies in the plane of the game lands on its own
 ## pixel, while everything behind it moves with true perspective.
-func _aim(camera: Vector2, view: Vector2) -> void:
+func _aim(camera: Vector2, view: Vector2, eye_of: Camera3D) -> void:
 	var middle:=Vector2(camera.x+view.x*.5,State.SURFACE-camera.y-view.y*.5)*PX
 	var center:=State.MAP.x*.5*PX
 	var eye:=Vector2(lerpf(center,middle.x,паралакс),EYE_HEIGHT)
 	# Under water the eye sinks after the magnet, never above its own horizon.
 	eye.y+=minf(0.0,(State.SURFACE-camera.y)*PX-1.0)*.45
-	_camera.position=Vector3(eye.x,eye.y,DISTANCE)
+	eye_of.position=Vector3(eye.x,eye.y,DISTANCE)
 	var ratio:=NEAR/DISTANCE
-	_camera.set_frustum(view.y*PX*ratio,(middle-eye)*ratio,NEAR,FAR)
+	eye_of.set_frustum(view.y*PX*ratio,(middle-eye)*ratio,NEAR,FAR)
 	_sea.visible=eye.y>.3
 
 func _light(phase: float) -> void:

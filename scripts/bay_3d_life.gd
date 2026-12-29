@@ -13,7 +13,12 @@ const ORB = preload("res://scripts/bay_3d_orb.gdshader")
 const PUFF = preload("res://scripts/bay_3d_puff.gdshader")
 const CLOUD = preload("res://scripts/bay_3d_cloud.gdshader")
 const RING = preload("res://scripts/bay_3d_ring.gdshader")
+const Vessel3D = preload("res://scripts/boat_3d_view.gd")
+const Magnet3D = preload("res://scripts/magnet_3d_view.gd")
 const PX := .1
+## Tip of the crane in pixels, and the short cable seen on the title screen.
+const PULLEY := Vector2(143,64)
+const CABLE := 1.5
 const FIND_SIZE := 1.06
 const CARRIED_SIZE := .86
 const FIND_DEPTH := .7
@@ -53,6 +58,7 @@ var _puff_count := 0
 var _smoke_count := 0
 var _rings: Array[MeshInstance3D] = []
 var _plumb: MeshInstance3D
+var _still_magnet: Node3D
 var _halo: MeshInstance3D
 var _wheel: MeshInstance3D
 var _wheel_turn := 0.0
@@ -212,8 +218,45 @@ func at(px: Vector2, z: float) -> Vector3:
 func grow(z: float) -> float:
 	return (_camera.position.z-z)/_camera.position.z
 
-func present(view: Rect2, phase: float) -> void:
-	var now:=_state.phase
+## The title screen looks at the same harbor through its own camera: no catch,
+## no aim, only scenery and the magnet at rest under the crane.
+func present_title(view: Rect2, camera: Camera3D, phase: float, now: float, swing: float) -> void:
+	var usual:=_camera
+	_camera=camera
+	_start(now)
+	for item in _finds+_crabs+_rings+[_chest,_chain,_plumb,_halo]: item.hide()
+	_present_fish(view,now)
+	for thing in _heaven: thing.show()
+	_present_sky(phase,now)
+	_present_smoke(now)
+	_sea.show()
+	_puffs.visible_instance_count=0
+	_smoke.visible_instance_count=_smoke_count
+	_wheel.transform=Transform3D(Basis(Vector3.BACK,_wheel_turn),at(Vector2(101.5,74.0),1.05))
+	_hang_magnet(swing)
+	_camera=usual
+
+func _hang_magnet(swing: float) -> void:
+	if _still_magnet==null:
+		_still_magnet=Node3D.new()
+		add_child(_still_magnet)
+		var model:=(load(Magnet3D.MODEL_PATH) as PackedScene).instantiate() as Node3D
+		Vessel3D.dress(model)
+		model.position.y=-CABLE-Magnet3D.EYE.y
+		_still_magnet.add_child(model)
+		var rope:=CylinderMesh.new()
+		rope.top_radius=.05
+		rope.bottom_radius=.05
+		rope.height=CABLE
+		var hemp:=StandardMaterial3D.new()
+		hemp.albedo_color=Color("4a4d4c")
+		var line:=_piece(rope,hemp,false)
+		line.reparent(_still_magnet,false)
+		line.position=Vector3(0,-CABLE*.5,0)
+	_still_magnet.show()
+	_still_magnet.transform=Transform3D(Basis(Vector3.BACK,swing),at(PULLEY,0.0))
+
+func _start(now: float) -> void:
 	_step=clampf(now-_last,0.0,.1) if _last>=0.0 else 0.0
 	_last=now
 	for paint in _clocks: paint.set_shader_parameter("sea_time",now)
@@ -221,10 +264,15 @@ func present(view: Rect2, phase: float) -> void:
 	_wall.set_shader_parameter("eye",_camera.position)
 	_puff_count=0
 	_smoke_count=0
+
+func present(view: Rect2, phase: float) -> void:
+	var now:=_state.phase
+	_start(now)
+	if _still_magnet!=null: _still_magnet.hide()
 	var above:=view.position.y<State.SURFACE+20.0
 	_present_finds(view)
 	_present_chest()
-	_present_fish(view)
+	_present_fish(view,now)
 	_present_crabs(view)
 	for thing in _heaven: thing.visible=above
 	if above:
@@ -324,9 +372,8 @@ func _stretch(link: MeshInstance3D, top: Vector3, bottom: Vector3) -> void:
 	link.transform=Transform3D(Basis(Vector3.BACK,angle)*Basis.from_scale(Vector3(1.0,maxf(.05,along.length()),1.0)),(top+bottom)*.5)
 
 # --- Animals ----------------------------------------------------------------
-func _present_fish(view: Rect2) -> void:
+func _present_fish(view: Rect2, now: float) -> void:
 	var filled:=[0,0]
-	var now:=_state.phase
 	var near:=view.grow(40.0)
 	for group in range(_renderer.FISH_GROUP_MEMBERS.size()):
 		var kind:=1 if _slim(group) else 0
@@ -371,8 +418,12 @@ func _present_crabs(view: Rect2) -> void:
 		crab.transform=Transform3D((Basis(Vector3.BACK,slope+jig)*Basis(Vector3.UP,.25*sin(_state.phase*.4+i))).scaled(Vector3.ONE*.92),place)
 
 # --- Sky --------------------------------------------------------------------
+## The clock of whichever location is open now.
+func day_clock() -> Node2D:
+	return _renderer.surface_view.get_node("DayNightCycle")
+
 func _present_sky(phase: float, now: float) -> void:
-	var clock=_renderer.surface_view.get_node("DayNightCycle")
+	var clock=day_clock()
 	var altitude:=sin(TAU*phase)
 	var day:=smoothstep(-.16,.30,altitude)
 	var dusk:=1.0-smoothstep(0.0,.26,absf(altitude))

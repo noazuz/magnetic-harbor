@@ -38,6 +38,7 @@ func setup(director) -> void:
 			buttons.append(button)
 			button.setup(tuning)
 	panorama.configure(tuning)
+	panorama.show_bay(game.renderer.bay_3d)
 	focus_sound.stream = tuning.focus_sound
 	focus_sound.pitch_scale = tuning.focus_pitch
 	accept_sound.stream = tuning.accept_sound
@@ -94,6 +95,7 @@ func open(at_dock: bool) -> void:
 	pause_panel.visible = at_dock
 	show()
 	_set_motion(preferences.reduced)
+	panorama.refresh()
 	if at_dock:
 		$Pause/Resume.grab_focus()
 	else:
@@ -294,12 +296,14 @@ func _dismiss_reserved(origin: Button, audible: bool = true) -> void:
 	# would otherwise wait for an impossible state and lock every pause action.
 	# Keep that barrier only for the initial voyage or a slot changed under Pause.
 	var entering_region: bool = not resuming or game.region_ready_pending
+	panorama.rest()
 	game.show_harbor()
 	if entering_region:
 		if not await game.prepare_region_view():
 			game.region_ready_pending=true
 			game.slot_error="Location could not be presented. Try again."
 			game.cover_harbor_for_menu(resuming)
+			_set_motion(preferences.reduced)
 			leaving=false
 			return
 	var fade := create_tween().set_trans(Tween.TRANS_SINE)
