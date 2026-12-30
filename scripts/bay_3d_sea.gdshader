@@ -14,14 +14,31 @@ varying float lip;
 
 #include "res://scripts/bay_3d_water.gdshaderinc"
 
+#include "res://scripts/tidal_surface.gdshaderinc"
+uniform bool offshore = false;
+uniform vec4 ocean_motion;
+uniform vec2 swell_parameters;
+uniform float lift;
+
+float wave_height(vec2 p) {
+	float h = swell(p,sea_time)*strength;
+	if (offshore) {
+		float tide = ocean_tidal_edge(p.x*10.0, sea_time, swell_parameters.x, swell_parameters.y, ocean_motion);
+		h = mix((92.0-sea_line(tide,lift))*.1, h, smoothstep(0.0,8.0,-p.y));
+	}
+	return h;
+}
+
 void vertex() {
 	float calm=smoothstep(-reach,-reach*.45,VERTEX.z);
-	float h=swell(VERTEX.xz,sea_time)*strength;
+	float h=wave_height(VERTEX.xz);
 	crest=h*calm;
+	if (offshore) crest-=lift*.1*(1.0-smoothstep(0.0,8.0,-VERTEX.z));
 	lip=UV.y;
 	VERTEX.y+=h*calm*(1.0+lip*.35);
+	if (offshore && lip > .0) VERTEX.y = -.74;
 	float e=.15;
-	NORMAL=normalize(vec3(-(swell(VERTEX.xz+vec2(e,0),sea_time)*strength-h)/e*2.2,1.0,-(swell(VERTEX.xz+vec2(0,e),sea_time)*strength-h)/e*2.2));
+	NORMAL=normalize(vec3(-(wave_height(VERTEX.xz+vec2(e,0))-h)/e*2.2,1.0,-(wave_height(VERTEX.xz+vec2(0,e))-h)/e*2.2));
 	place=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 }
 

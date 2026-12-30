@@ -98,9 +98,6 @@ func build(renderer: Node2D, state: State, camera: Camera3D) -> void:
 		_schools.append(_crowd(Models.fish(slim),_object({"swim":.13,"grime":.35}),count,true))
 	var shell:=Models.crab()
 	for i in range(CRABS.size()): _crabs.append(_piece(shell,_solid))
-	_gulls=_crowd(Models.gull(),_object({"flap":.55,"grime":0.0,"drown":0.0}),GULLS,false)
-	_cloud_paint=_paint(CLOUD)
-	for form in range(3): _clouds.append(_crowd(Models.cloud(form),_cloud_paint,CLOUDS/3,false))
 	var ball:=SphereMesh.new()
 	ball.radius=1.0
 	ball.height=2.0
@@ -116,9 +113,16 @@ func build(renderer: Node2D, state: State, camera: Camera3D) -> void:
 	_plumb=_piece(Models.plumb(),_object({"grime":.2,"drown":0.0}),false)
 	_halo=_piece(Shapes._ring(.85,.07),_paint(RING),false)
 	_wheel=_piece(Models.hand_wheel(),_object({"grime":.6,"drown":0.0}))
-	_build_sea()
-	_build_sky()
+	_build_weather()
+	_heaven.append(_hosts[_smoke])
 	_build_far_water()
+
+func _build_weather(width: float = 96.0) -> void:
+	_gulls=_crowd(Models.gull(),_object({"flap":.55,"grime":0.0,"drown":0.0}),GULLS,false)
+	_cloud_paint=_paint(CLOUD)
+	for form in range(3): _clouds.append(_crowd(Models.cloud(form),_cloud_paint,CLOUDS/3,false))
+	_build_sea(width)
+	_build_sky()
 
 static func _slim(group: int) -> bool:
 	return not group in [1,4]
@@ -160,18 +164,18 @@ func _crowd(mesh: Mesh, paint: Material, count: int, shadow: bool) -> MultiMesh:
 	_hosts[crowd]=host
 	return crowd
 
-func _build_sea() -> void:
+func _build_sea(width: float) -> void:
 	_sea_paint=_paint(SEA)
 	var tool:=SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var columns:=230
+	var columns:=ceili((width + 16.0) * 230.0 / 112.0)
 	var depths:=[.0,-.35,-.8,-1.4,-2.1,-3.0,-4.1,-5.4,-7.0,-9.0,-11.5,-14.5,-18.0,-22.0,-26.0]
 	# The first row hangs below the edge: the glassy lip of the cut sea.
 	for row in range(depths.size()+1):
 		for i in range(columns+1):
 			tool.set_uv(Vector2(0,1.0 if row==0 else 0.0))
 			tool.set_normal(Vector3.UP)
-			tool.add_vertex(Vector3(-8.0+112.0*i/columns,-.46 if row==0 else 0.0,depths[maxi(0,row-1)]))
+			tool.add_vertex(Vector3(-8.0+(width+16.0)*i/columns,-.46 if row==0 else 0.0,depths[maxi(0,row-1)]))
 	var wide:=columns+1
 	for row in range(depths.size()):
 		for i in range(columns):
@@ -195,7 +199,7 @@ func _build_sky() -> void:
 	var stone:=_paint(ORB)
 	stone.set_shader_parameter("is_moon",true)
 	_moon=_piece(ball,stone,false)
-	_heaven=[sky,_hosts[_gulls],_hosts[_smoke]]
+	_heaven=[sky,_hosts[_gulls]]
 	for bank in _clouds: _heaven.append(_hosts[bank])
 
 ## Open sea behind the whole bed: it closes the gaps between far slopes.
@@ -442,10 +446,11 @@ func _present_sky(phase: float, now: float) -> void:
 	_cloud_paint.set_shader_parameter("tint",tint.lerp(Color(1.0,.80,.70),dusk*.35))
 	var light_x: float=clock.sun.position.x if day>.5 else clock.moon.position.x
 	_cloud_paint.set_shader_parameter("toward_sun",Vector3((light_x-352.0)/300.0,.55,.55))
+	var span:=maxf(1184.0, float(clock.sky.texture.get_width())+224.0)
 	for i in range(CLOUDS):
 		var family:=i%3
 		var wide:=52.0+13.0*float(i%4)
-		var x:=fposmod(i*131.61+12.0+now*(.83+family*.36),1184.0)-120.0
+		var x:=fposmod(i*131.61*span/1184.0+12.0+now*(.83+family*.36),span)-120.0
 		var y:=float([9,24,4,33,28,14,20,7,36][i])
 		var z:=-700.0-40.0*i
 		var k:=grow(z)*PX

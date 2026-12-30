@@ -5,6 +5,7 @@ render_mode cull_disabled;
 uniform sampler2D grain : source_color, filter_nearest_mipmap, repeat_enable, hint_default_white;
 uniform vec3 eye = vec3(35.0,2.2,65.0);
 uniform float glow = 0.0;
+uniform bool offshore = false;
 uniform bool is_water = false;
 uniform float sea_time = 0.0;
 uniform float sway = 0.0;
@@ -48,6 +49,16 @@ void fragment() {
 	haze*=1.0-exp(-max(0.0,away-1.2)*.085);
 	float veil=is_water?0.0:(1.0-haze)*smoothstep(14.0,85.0,away)*.34*step(0.0,place.y);
 	vec3 far_colour=mix(air,water_colour(-shown*10.0),under);
+	if (offshore && !is_water) {
+		if (under>0.0) {
+			float deep = smoothstep(20.0,125.0,-shown);
+			base *= mix(vec3(.74,.96,1.0),vec3(.56,.77,.90),deep);
+			far_colour = ocean_colour(-shown*10.0);
+			haze = .09 + .91*(1.0-exp(-away*.072));
+		} else {
+			veil = smoothstep(24.0,220.0,away)*.52*(1.0-glow);
+		}
+	}
 	float mist=clamp(haze+veil,0.0,1.0);
 	ALBEDO=base*(1.0-mist)*(1.0-glow);
 	EMISSION=far_colour*mist+base*glow*1.25*(1.0-mist);

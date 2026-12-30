@@ -1105,9 +1105,9 @@ def build_reef():
 
 
 # --- GLB -------------------------------------------------------------------
-def write():
-    J = dict(asset=dict(version='2.0', generator='build_bay.py'), scene=0, scenes=[dict(name='BrasswaterBay', nodes=[0])],
-             nodes=[dict(name='BrasswaterBay', children=[])], meshes=[], materials=[], textures=[], images=[],
+def write(scene_name='BrasswaterBay', shared_tiles=None):
+    J = dict(asset=dict(version='2.0', generator='build_bay.py'), scene=0, scenes=[dict(name=scene_name, nodes=[0])],
+             nodes=[dict(name=scene_name, children=[])], meshes=[], materials=[], textures=[], images=[],
              samplers=[dict(magFilter=9728, minFilter=9986, wrapS=10497, wrapT=10497)], accessors=[], bufferViews=[])
     blob = bytearray()
 
@@ -1127,8 +1127,11 @@ def write():
     for name, fn in TILES.items():
         im = tile(fn)
         level[name] = float((((np.asarray(im)[..., 0] / 255 + .055) / 1.055) ** 2.4).mean())
-        f = io.BytesIO(); im.save(f, 'PNG')
-        J['images'].append(dict(name=name, mimeType='image/png', bufferView=view(f.getvalue())))
+        if shared_tiles:
+            J['images'].append(dict(name=name, uri=f'{shared_tiles}_{name}.png'))
+        else:
+            f = io.BytesIO(); im.save(f, 'PNG')
+            J['images'].append(dict(name=name, mimeType='image/png', bufferView=view(f.getvalue())))
         J['textures'].append(dict(sampler=0, source=len(J['images']) - 1)); tex[name] = len(J['textures']) - 1
     ids = {}
     for name, m in MATS.items():
@@ -1163,8 +1166,9 @@ def write():
         J['nodes'].append(dict(name=name, mesh=len(J['meshes']) - 1))
         J['nodes'][0]['children'].append(len(J['nodes']) - 1)
         print(f'{name:16}', sum(len(v[0]) // 3 for v in part.f.values()))
-    for name, at in (('PulleyAnchor', (14.3, 2.8, NEAR - 5.0)), ('MagnetHome', (14.3, 1.1, NEAR - 5.0)), ('LighthouseLamp', (ISLE[0], height(ISLE[0], ISLE[2]) + 8.1, ISLE[2]))):
-        J['nodes'].append(dict(name=name, translation=[float(v) for v in at])); J['nodes'][0]['children'].append(len(J['nodes']) - 1)
+    if scene_name == 'BrasswaterBay':
+        for name, at in (('PulleyAnchor', (14.3, 2.8, NEAR - 5.0)), ('MagnetHome', (14.3, 1.1, NEAR - 5.0)), ('LighthouseLamp', (ISLE[0], height(ISLE[0], ISLE[2]) + 8.1, ISLE[2]))):
+            J['nodes'].append(dict(name=name, translation=[float(v) for v in at])); J['nodes'][0]['children'].append(len(J['nodes']) - 1)
     while len(blob) % 4: blob.append(0)
     J['buffers'] = [dict(byteLength=len(blob))]
     text = json.dumps(J, separators=(',', ':')).encode()
