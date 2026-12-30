@@ -1,7 +1,10 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/harbor_sound.gd" id="script"]
 [ext_resource type="AudioStream" path="res://assets/audio/harbor_loop.wav" id="loop"]
+[ext_resource type="AudioStream" path="res://assets/audio/wreckwater_loop.ogg" id="wreckwater"]
+[ext_resource type="AudioStream" path="res://assets/audio/ironjaw_loop.ogg" id="ironjaw"]
+[ext_resource type="AudioStream" path="res://assets/audio/dive_danger.wav" id="danger"]
 [ext_resource type="AudioStream" path="res://assets/audio/water_entry.ogg" id="water_entry"]
 [ext_resource type="AudioStream" path="res://assets/audio/pickup.ogg" id="pickup"]
 [ext_resource type="AudioStream" path="res://assets/audio/reel.ogg" id="reel"]
@@ -25,6 +28,22 @@ script = ExtResource("script")
 bus = &"Harbor"
 stream = ExtResource("loop")
 volume_db = -16.5
+
+[node name="WreckwaterMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("wreckwater")
+volume_db = -16.0
+
+[node name="IronjawMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("ironjaw")
+volume_db = -13.5
+
+[node name="DangerSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("danger")
+volume_db = -7.5
+max_polyphony = 1
 
 [node name="MenuMusic" type="AudioStreamPlayer" parent="."]
 bus = &"Harbor"

@@ -1,10 +1,13 @@
 extends Node
 ## Licenses: assets/audio/SOURCES.md, UI-SOURCES.md and MUSIC-SOURCES.md.
-## Each score keeps its playback position while the other one is audible.
-const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound","line_shock": "LineShockSound"}
-const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite","line_shock"]
+## Pause the location score during combat and resume it at the same position.
+enum Score { SILENT = -1, HARBOR, MENU, WRECKWATER, IRONJAW }
+const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound","line_shock": "LineShockSound", "danger": "DangerSound"}
+const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite","line_shock","danger"]
 ## Тривалість м’якого вступу музики, с.
 @export_range(0.05, 5.0, 0.05, "suffix:с") var вступ_музики: float = 1.35
+@export_range(0.05, 3.0, 0.05, "suffix:с") var вступ_бою: float = 0.45
+@export_range(0.05, 1.0, 0.05) var поріг_міцності_ліски: float = 0.25
 const PITCH_VARIATION := [1.0,1.035,.986]
 ## Interface actions share the button click, with a dedicated cue for sales.
 const UI_IDS := ["shop_click","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","sale","purchase"]
@@ -54,16 +57,20 @@ var _water_filter: AudioEffectLowPassFilter
 var voices: Dictionary = {}
 var base_volume: Dictionary = {}
 var music_level := 1.0
-var harbor_gain := 0.0
-var menu_gain := 0.0
-# x is gameplay, y is the title. Slider changes scale both during a transition.
-var mix := Vector2.ZERO
+var _location_score := Score.HARBOR
+var _target := Score.SILENT
+var _warned_time := false
+var _warned_line := false
+# Components follow Score order. Sliders scale the whole mix, even mid-fade.
+var _gains := Vector4.ZERO
+var mix := Vector4.ZERO
 var crossfade: Tween
 var fired: Dictionary = {}
 var base_pitch: Dictionary = {}
 var muted := false
 @onready var music: AudioStreamPlayer = $Music
 @onready var menu_music: AudioStreamPlayer = $MenuMusic
+@onready var _scores: Array[AudioStreamPlayer] = [music, menu_music, $WreckwaterMusic, $IronjawMusic]
 var music_starts := 0
 
 func _ready() -> void:
@@ -88,8 +95,9 @@ func _ready() -> void:
 		track.loop_begin = 0
 		track.loop_end = roundi(track.get_length() * track.mix_rate)
 		track.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	harbor_gain = music.volume_linear
-	_set_mix(Vector2.ZERO)
+	for i in _scores.size():
+		_gains[i] = _scores[i].volume_linear
+	_set_mix(Vector4.ZERO)
 
 func play_menu_music(track: AudioStream, gain_db: float, seconds: float) -> void:
 	if not track:
@@ -97,20 +105,50 @@ func play_menu_music(track: AudioStream, gain_db: float, seconds: float) -> void
 		return
 	if menu_music.stream != track:
 		menu_music.stream = track
-	menu_gain = db_to_linear(gain_db)
-	_transition(menu_music, Vector2(0.0, 1.0), seconds)
+	_gains[Score.MENU] = db_to_linear(gain_db)
+	_transition(Score.MENU, seconds)
+
+func set_region_music(wreckwater: bool) -> void:
+	_location_score = Score.WRECKWATER if wreckwater else Score.HARBOR
+	# Slot selection can change the destination while the title is still open.
+	end_dive()
+	if _target != Score.SILENT and _target != Score.MENU and _target != _location_score:
+		play_harbor_music()
 
 func play_harbor_music(seconds: float = -1.0) -> void:
-	if music.stream:
-		_transition(music, Vector2(1.0, 0.0), вступ_музики if seconds < 0.0 else seconds)
+	_transition(_location_score, вступ_музики if seconds < 0.0 else seconds)
+
+func update_dive(fighting: bool, low_time: bool, integrity: float) -> void:
+	if fighting and _target != Score.IRONJAW:
+		_transition(Score.IRONJAW, вступ_бою)
+	elif not fighting and _target == Score.IRONJAW:
+		play_harbor_music()
+	# Each risk gets one warning per dive. Coincident risks share the same bell.
+	var low_line := integrity <= поріг_міцності_ліски
+	if (low_time and not _warned_time) or (low_line and not _warned_line):
+		if not voices["danger"].playing:
+			cue("danger")
+		_warned_time = _warned_time or low_time
+		_warned_line = _warned_line or low_line
+
+func end_dive() -> void:
+	_warned_time = false
+	_warned_line = false
+	voices["danger"].stop()
+	if _target == Score.IRONJAW:
+		play_harbor_music()
 
 func fade_out(seconds: float) -> void:
-	_transition(null, Vector2.ZERO, seconds)
+	_transition(Score.SILENT, seconds)
 
-func _transition(next: AudioStreamPlayer, target: Vector2, seconds: float) -> void:
+func _transition(score: Score, seconds: float) -> void:
 	if crossfade:
 		crossfade.kill()
-	if next:
+	_target = score
+	var target := Vector4.ZERO
+	if score != Score.SILENT:
+		target[score] = 1.0
+		var next := _scores[score]
 		if not next.has_stream_playback():
 			next.play()
 			if next == music:
@@ -121,15 +159,19 @@ func _transition(next: AudioStreamPlayer, target: Vector2, seconds: float) -> vo
 	crossfade.tween_callback(_pause_silent_tracks)
 
 func _pause_silent_tracks() -> void:
-	if music.has_stream_playback():
-		music.stream_paused = muted or mix.x == 0.0
-	if menu_music.has_stream_playback():
-		menu_music.stream_paused = muted or mix.y == 0.0
+	for i in _scores.size():
+		var player := _scores[i]
+		if not player.has_stream_playback():
+			continue
+		if i == Score.IRONJAW and _target != i and mix[i] == 0.0:
+			player.stop() # The next encounter starts with the opening phrase.
+		else:
+			player.stream_paused = muted or (mix[i] == 0.0 and _target != i)
 
-func _set_mix(levels: Vector2) -> void:
+func _set_mix(levels: Vector4) -> void:
 	mix = levels
-	music.volume_linear = harbor_gain * mix.x * music_level
-	menu_music.volume_linear = menu_gain * mix.y * music_level
+	for i in _scores.size():
+		_scores[i].volume_linear = _gains[i] * mix[i] * music_level
 
 func set_levels(music_volume: float, effects_volume: float) -> void:
 	music_level = music_volume
@@ -197,11 +239,7 @@ func _apply_water_mix(depth: float) -> void:
 
 func set_muted(value: bool) -> void:
 	muted=value
-	if crossfade and crossfade.is_running():
-		music.stream_paused = muted
-		menu_music.stream_paused = muted
-	else:
-		_pause_silent_tracks()
+	_pause_silent_tracks()
 	if muted:
 		reel_loop.stop()
 		_reel_gain=0.0
@@ -222,7 +260,7 @@ func cue(id: String, audible_ui: bool=true) -> void:
 	if is_ui:
 		ui_activations+=1
 		last_ui_activation_usec=Time.get_ticks_usec()
-	if muted or not p.stream or ((is_ui or id=="level_up") and effects_level<=0.0):
+	if muted or not p.stream or ((is_ui or id=="level_up" or id=="danger") and effects_level<=0.0):
 		return
 	p.pitch_scale=PITCH_VARIATION[(int(fired[id])-1)%PITCH_VARIATION.size()] if id=="pickup" else float(base_pitch.get(player_id,1.0))
 	p.play()
@@ -234,10 +272,9 @@ func cue(id: String, audible_ui: bool=true) -> void:
 func _exit_tree() -> void:
 	_apply_water_mix(0.0)
 	if is_instance_valid(reel_loop): reel_loop.stop()
-	if is_instance_valid(music):
-		music.stop()
-	if is_instance_valid(menu_music):
-		menu_music.stop()
+	for player in _scores:
+		if is_instance_valid(player):
+			player.stop()
 	for voice in voices.values():
 		if is_instance_valid(voice):
 			voice.stop()
