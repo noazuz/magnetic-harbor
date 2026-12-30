@@ -34,6 +34,9 @@ func _bind_rows() -> void:
 
 func set_open(value: bool, audible: bool=true) -> void:
 	if value and not is_open and game!=null:
+		if game.ledger.orders.intro!=Orders.Intro.OPEN:
+			if available(): game.request_orders_introduction()
+			return
 		var lines=game.налаштування_замовлень
 		speech.text=lines.pick(lines.готово if game.ledger.orders.any_ready(game.ledger.inventory) else lines.очікування)
 	super.set_open(value,audible)

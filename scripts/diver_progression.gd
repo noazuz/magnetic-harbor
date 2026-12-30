@@ -31,7 +31,7 @@ static func catalog(rules:MetricRules=null) -> Array[Dictionary]:
 		_node("wide_sweep","Wide Sweep","Gain 10% pickup radius per rank while returning.","magnet","Handling",1,1,2,{"steady_hand":2},"waves"),
 		_node("ironheart","Ironheart","Returning magnet ignores all cargo drag.","magnet","Recovery",0,3,1,{"swift_reel":2},"anchor"),
 		_node("deep_breath","Deep Breath","Gain 2 seconds of dive time per rank.","explorer","Endurance",0,0,3,{},"clock"),
-		_node("long_line","Long Line","Extend your line by 8% per rank. Chest lock still requires final shop upgrade.","explorer","Endurance",0,1,3,{"deep_breath":1},"rope"),
+		_node("long_line","Long Line","Extend your line by 8% per rank.","explorer","Endurance",0,1,3,{"deep_breath":1},"rope"),
 		_node("calm_descent","Calm Descent","Boost fast-sink thrust by 15% per rank.","explorer","Descent",1,0,2,{},"arrow"),
 		_node("return_reserve","Return Reserve","Spend 10% less dive time per rank while returning.","explorer","Endurance",0,2,2,{"long_line":2},"clock"),
 		_node("abyss_focus","Abyss Focus","Steer 12% faster per rank below half your cable depth.","explorer","Descent",1,1,2,{"calm_descent":1},"eye"),
