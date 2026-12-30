@@ -1,9 +1,9 @@
 extends Node
 ## Licenses: assets/audio/SOURCES.md, UI-SOURCES.md and MUSIC-SOURCES.md.
 ## Pause the location score during combat and resume it at the same position.
-enum Score { SILENT = -1, HARBOR, MENU, WRECKWATER, IRONJAW }
-const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound","line_shock": "LineShockSound", "danger": "DangerSound"}
-const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite","line_shock","danger"]
+enum Score { SILENT = -1, HARBOR, MENU, WRECKWATER, IRONJAW, OPEN_SEA }
+const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound","line_shock": "LineShockSound", "danger": "DangerSound","thunder": "ThunderSound"}
+const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite","line_shock","danger","thunder"]
 ## Тривалість м’якого вступу музики, с.
 @export_range(0.05, 5.0, 0.05, "suffix:с") var вступ_музики: float = 1.35
 @export_range(0.05, 3.0, 0.05, "suffix:с") var вступ_бою: float = 0.45
@@ -62,15 +62,22 @@ var _target := Score.SILENT
 var _warned_time := false
 var _warned_line := false
 # Components follow Score order. Sliders scale the whole mix, even mid-fade.
-var _gains := Vector4.ZERO
-var mix := Vector4.ZERO
+var _gains := PackedFloat32Array()
+var mix := PackedFloat32Array()
+## 0 — calm open sea, 1 — the storm theme and the wind have taken over.
+var _storm := 0.0
+var _storm_gain := 0.0
+var _wind_gain := 0.0
 var crossfade: Tween
 var fired: Dictionary = {}
 var base_pitch: Dictionary = {}
 var muted := false
 @onready var music: AudioStreamPlayer = $Music
 @onready var menu_music: AudioStreamPlayer = $MenuMusic
-@onready var _scores: Array[AudioStreamPlayer] = [music, menu_music, $WreckwaterMusic, $IronjawMusic]
+@onready var _scores: Array[AudioStreamPlayer] = [music, menu_music, $WreckwaterMusic, $IronjawMusic, $OpenSeaMusic]
+## The second half of the open sea score, always at the same bar as the first.
+@onready var _storm_music: AudioStreamPlayer = $OpenSeaStormMusic
+@onready var _wind: AudioStreamPlayer = $OpenSeaWind
 var music_starts := 0
 
 func _ready() -> void:
@@ -95,9 +102,26 @@ func _ready() -> void:
 		track.loop_begin = 0
 		track.loop_end = roundi(track.get_length() * track.mix_rate)
 		track.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	for i in _scores.size():
-		_gains[i] = _scores[i].volume_linear
-	_set_mix(Vector4.ZERO)
+	for player in [_scores[Score.OPEN_SEA], _storm_music, _wind]:
+		var tape := player.stream as AudioStreamWAV
+		tape.loop_begin = 0
+		tape.loop_end = roundi(tape.get_length() * tape.mix_rate)
+		tape.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	_storm_gain = _storm_music.volume_linear
+	_wind_gain = _wind.volume_linear
+	for player in _scores: _gains.append(player.volume_linear)
+	_set_mix(_silence())
+
+func _silence() -> PackedFloat32Array:
+	var levels := PackedFloat32Array()
+	levels.resize(_scores.size())
+	return levels
+
+## The weather of the open sea turns the calm theme into the storm one.
+func set_storm(level: float) -> void:
+	if is_equal_approx(_storm, level): return
+	_storm = level
+	_set_mix(mix)
 
 func play_menu_music(track: AudioStream, gain_db: float, seconds: float) -> void:
 	if not track:
@@ -108,8 +132,8 @@ func play_menu_music(track: AudioStream, gain_db: float, seconds: float) -> void
 	_gains[Score.MENU] = db_to_linear(gain_db)
 	_transition(Score.MENU, seconds)
 
-func set_region_music(wreckwater: bool) -> void:
-	_location_score = Score.WRECKWATER if wreckwater else Score.HARBOR
+func set_region_music(region: String) -> void:
+	_location_score = {"wreckwater": Score.WRECKWATER, "opensea": Score.OPEN_SEA}.get(region, Score.HARBOR)
 	# Slot selection can change the destination while the title is still open.
 	end_dive()
 	if _target != Score.SILENT and _target != Score.MENU and _target != _location_score:
@@ -145,7 +169,7 @@ func _transition(score: Score, seconds: float) -> void:
 	if crossfade:
 		crossfade.kill()
 	_target = score
-	var target := Vector4.ZERO
+	var target := _silence()
 	if score != Score.SILENT:
 		target[score] = 1.0
 		var next := _scores[score]
@@ -153,9 +177,16 @@ func _transition(score: Score, seconds: float) -> void:
 			next.play()
 			if next == music:
 				music_starts += 1
+			if score == Score.OPEN_SEA:
+				_storm_music.play()
+				_wind.play()
 		next.stream_paused = muted
+		if score == Score.OPEN_SEA:
+			_storm_music.stream_paused = muted
+			_wind.stream_paused = muted
 	crossfade = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	crossfade.tween_method(_set_mix, mix, target, seconds)
+	var from := mix.duplicate()
+	crossfade.tween_method(_blend_mix.bind(from, target), 0.0, 1.0, seconds)
 	crossfade.tween_callback(_pause_silent_tracks)
 
 func _pause_silent_tracks() -> void:
@@ -167,11 +198,25 @@ func _pause_silent_tracks() -> void:
 			player.stop() # The next encounter starts with the opening phrase.
 		else:
 			player.stream_paused = muted or (mix[i] == 0.0 and _target != i)
+			if i == Score.OPEN_SEA:
+				_storm_music.stream_paused = player.stream_paused
+				_wind.stream_paused = player.stream_paused
 
-func _set_mix(levels: Vector4) -> void:
+func _blend_mix(part: float, from: PackedFloat32Array, to: PackedFloat32Array) -> void:
+	var levels := from.duplicate()
+	for i in levels.size(): levels[i] = lerpf(from[i], to[i], part)
+	_set_mix(levels)
+
+func _set_mix(levels: PackedFloat32Array) -> void:
 	mix = levels
 	for i in _scores.size():
 		_scores[i].volume_linear = _gains[i] * mix[i] * music_level
+	var sea := mix[Score.OPEN_SEA]
+	var turn := smoothstep(.1, .85, _storm)
+	_scores[Score.OPEN_SEA].volume_linear *= cos(turn * PI * .5)
+	_storm_music.volume_linear = _storm_gain * sea * sin(turn * PI * .5) * music_level
+	# A breeze never quite dies out here.
+	_wind.volume_linear = _wind_gain * sea * lerpf(.12, 1.0, _storm) * effects_level
 
 func set_levels(music_volume: float, effects_volume: float) -> void:
 	music_level = music_volume
@@ -272,7 +317,7 @@ func cue(id: String, audible_ui: bool=true) -> void:
 func _exit_tree() -> void:
 	_apply_water_mix(0.0)
 	if is_instance_valid(reel_loop): reel_loop.stop()
-	for player in _scores:
+	for player in _scores + [_storm_music, _wind] as Array[AudioStreamPlayer]:
 		if is_instance_valid(player):
 			player.stop()
 	for voice in voices.values():

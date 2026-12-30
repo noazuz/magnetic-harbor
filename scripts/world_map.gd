@@ -6,7 +6,7 @@ signal button_accepted
 signal destination_requested(destination: String)
 signal study_completed
 
-const ROUTE_REGIONS := ["harbor", "wreckwater", "cave"]
+const ROUTE_REGIONS := ["harbor", "wreckwater", "opensea"]
 
 @export_group("Переходи")
 @export_range(0.05, 0.6, 0.01) var open_duration: float = 0.24
@@ -14,13 +14,13 @@ const ROUTE_REGIONS := ["harbor", "wreckwater", "cave"]
 
 @onready var _frame: Panel = $"Frame"
 @onready var close_button: Button = $"Frame/Padding/Column/Header/Close"
-@onready var _cave_point: Control = %CavePoint
+@onready var _sea_point: Control = %OpenSeaPoint
 var _region_id := "harbor"
 var _navigation_enabled := false
 var _destination_buttons: Array[Button] = []
 var _route_control
 var _boat_owned := false
-var _cave_unlocked := false
+var _sea_unlocked := false
 var _study_enabled := false
 var _study_seconds := 3.0
 var _study_elapsed := 0.0
@@ -62,16 +62,16 @@ func set_boat_access(owned: bool, watch_study: bool, seconds: float) -> void:
 	_refresh_destinations()
 
 ## The voyage director supplies the saved story unlock when opening the chart.
-func set_cave_unlocked(unlocked: bool) -> void:
-	_cave_unlocked=unlocked
+func set_open_sea_unlocked(unlocked: bool) -> void:
+	_sea_unlocked=unlocked
 	_refresh_destinations()
 
 func _destination_unlocked(destination: String) -> bool:
-	return destination=="harbor" or (_boat_owned and (destination=="wreckwater" or (destination=="cave" and _cave_unlocked)))
+	return destination=="harbor" or (_boat_owned and (destination=="wreckwater" or (destination=="opensea" and _sea_unlocked)))
 
 func _refresh_destinations() -> void:
-	if is_instance_valid(_cave_point):
-		_cave_point.visible=_cave_unlocked
+	if is_instance_valid(_sea_point):
+		_sea_point.visible=_sea_unlocked
 	for button in _destination_buttons:
 		var destination:=String(button.get_meta("destination"))
 		button.visible=destination!=_region_id and _destination_unlocked(destination)

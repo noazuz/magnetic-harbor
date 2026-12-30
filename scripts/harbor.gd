@@ -7,6 +7,8 @@ const DockInventory = preload("res://scripts/inventory_panel.gd")
 const DockOrders = preload("res://scripts/orders_panel.gd")
 const DockAlbum = preload("res://scripts/album_panel.gd")
 const CaveStory = preload("res://scripts/cave_story.gd")
+const CompassStory = preload("res://scripts/compass_story.gd")
+const CompassDialogue = preload("res://scripts/compass_dialogue.gd")
 const CaveDialogue = preload("res://scripts/cave_dialogue.gd")
 const OrdersTuning = preload("res://scripts/orders_tuning.gd")
 const RepairOrders = preload("res://scripts/repair_orders.gd")
@@ -25,8 +27,11 @@ const TutorialTuning := preload("res://scripts/tutorial_tuning.gd")
 @export_group("Морська подорож")
 @export var місцевість_уламків: Region = preload("res://balance/wreckwater.tres")
 @export var місцевість_печери: Region = preload("res://balance/cave.tres")
+@export var місцевість_відкритого_моря: Region = preload("res://balance/open_sea.tres")
 ## Розмови про печеру: після підняття зуба та після першого прибуття.
 @export var діалоги_печери: CaveDialogue = preload("res://balance/cave_dialogue.tres")
+## Історія штормового компаса, що відкриває відкрите море.
+@export var діалоги_компаса: CompassDialogue = preload("res://balance/compass_dialogue.tres")
 @export_group("")
 @onready var voyage_overlay = $"VoyageLayer/VoyageTransition"
 var voyage_in_progress := false
@@ -90,6 +95,10 @@ signal catch_progressed(xp_gain:int,levels_gained:int)
 signal boss_trophy_raised
 ## The way to the third location, saved with the voyage's water world.
 var cave_story := CaveStory.new()
+var compass_story := CompassStory.new()
+var compass_dialogue_active := false
+## The debug menu may visit the open sea without touching the story.
+var _debug_open_sea := false
 var cave_trophy_dialogue_active := false
 var cave_arrival_dialogue_active := false
 const Progression=preload("res://scripts/diver_progression.gd")
@@ -226,7 +235,7 @@ func _ready() -> void:
 	dialogue.dismissed.connect(_dismiss_dialogue)
 	dialogue.continued.connect(func():sfx.cue("shop_click"))
 	dialogue.page_advanced.connect(_tutorial_page_advanced)
-	boss_trophy_raised.connect(_begin_cave_story)
+	boss_trophy_raised.connect(_begin_compass_story)
 	reveal_ui.reveal_completed.connect(_treasure_opened)
 	reveal_ui.reveal_cue.connect(sfx.cue)
 	map_ui.map_closed.connect(_map_closed)
@@ -294,6 +303,7 @@ func _debug_settle(keep_catch: bool=true) -> void:
 	boat_offer_dialogue_active=false
 	defense_dialogue_active=false
 	orders_dialogue_active=false
+	compass_dialogue_active=false
 	cave_trophy_dialogue_active=false
 	cave_arrival_dialogue_active=false
 	if reveal_ui.visible: reveal_ui.reset_reveal()
@@ -388,6 +398,7 @@ func _debug_take_back(change: Callable, story: Dictionary) -> String:
 		_region_snapshots.clear()
 		_wreckwater_intro_page=-1
 		cave_story.restore(null)
+		compass_story.restore(null)
 		if relocate: _debug_reload_world()
 	_debug_changed()
 	return ""
@@ -418,10 +429,10 @@ func _debug_reload_world() -> void:
 	Engine.time_scale=debug_time_scale
 
 ## Travels through the ordinary map route, including its save and fallback.
-func debug_travel() -> String:
-	var destination:=REGION_HARBOR if is_ocean_region() else REGION_WRECK
+func debug_travel(destination: String=REGION_HARBOR) -> String:
 	if ledger.persistence_blocked: return debug_error()
-	if destination==REGION_WRECK and not boat_owned():
+	_debug_open_sea=_debug_open_sea or destination==REGION_OPEN
+	if destination!=REGION_HARBOR and not boat_owned():
 		var error:=debug_cheat("unlock")
 		if not error.is_empty(): return error
 	_debug_settle()
@@ -509,6 +520,9 @@ func _tutorial_page_advanced(index: int) -> void:
 	if orders_dialogue_active:
 		ledger.advance_orders_intro(RepairOrders.Intro.DIALOGUE,index,налаштування_замовлень,water.snapshot())
 		return
+	if compass_dialogue_active:
+		if compass_story.advance(index): _save_cave_story()
+		return
 	if cave_trophy_dialogue_active:
 		if cave_story.advance(index): _save_cave_story()
 		return
@@ -561,6 +575,8 @@ func tutorial_objective() -> String:
 				var missing: int = price-ledger.coins
 				return "Earn %d more coin%s for an upgrade" % [missing,"" if missing==1 else "s"]
 			return "Buy your first upgrade [U]"
+		Tutorial.Stage.COMPLETE:
+			return _compass_objective()
 	return ""
 
 func _tutorial_check() -> void:
@@ -590,6 +606,8 @@ func _tutorial_check() -> void:
 	if stage==Tutorial.Stage.COMPLETE:
 		if ledger.boat_offer==CatchLedger.BoatOffer.DIALOGUE and not ledger.persistence_blocked and not _treasure_modal():
 			_show_boat_offer_dialogue()
+		elif _compass_story_waiting():
+			_show_compass_dialogue()
 		elif _cave_story_waiting():
 			_show_cave_dialogue()
 		elif progression.defense_story==Progression.DefenseStory.DIALOGUE and not ledger.persistence_blocked and not _treasure_modal() and not _treasure_pending():
@@ -606,15 +624,50 @@ func _tutorial_check() -> void:
 			_open_dialogue(pages,mini(int(ledger.tutorial_progress.page),pages.size()-1))
 
 ## The tooth is on the boat and saved: Pasha has something to say about it.
-func _begin_cave_story() -> void:
-	if cave_story.begin(): _save_cave_story()
+func _begin_compass_story() -> void:
+	if compass_story.begin(): _save_cave_story()
+
+## Ostap and the farewell wait at the pier; the tooth is discussed on the spot.
+func _compass_story_waiting() -> bool:
+	if ledger.persistence_blocked or _treasure_modal() or not boat_owned(): return false
+	if is_open_sea(): return compass_story.is_unlocked() and not compass_story.arrival_seen
+	return compass_story.talking() and (compass_story.stage==CompassStory.Stage.TOOTH or current_region_id==REGION_HARBOR)
+
+func _show_compass_dialogue() -> void:
+	compass_dialogue_active=true
+	var pages:=діалоги_компаса.pages(compass_story.stage)
+	# An intentionally emptied text still opens the way.
+	if pages.is_empty(): _finish_compass_dialogue()
+	else: _open_dialogue(pages,mini(compass_story.page,pages.size()-1),OSTAP if compass_story.stage==CompassStory.Stage.ASSEMBLY else null)
+
+func _finish_compass_dialogue() -> void:
+	compass_dialogue_active=false
+	var changed:=compass_story.finish_arrival() if is_open_sea() else compass_story.finish_talk()
+	# The search starts at once, with the parts already lying in the water.
+	if compass_story.searching() and is_wreck_region(): expedition.place_parts()
+	if changed: _save_cave_story()
+	# Pasha speaks right after Ostap.
+	if compass_story.talking(): call_deferred("_tutorial_check")
+
+## The next step of the compass story for the objective plate.
+func _compass_objective() -> String:
+	if compass_story.stage==CompassStory.Stage.ASSEMBLY: return діалоги_компаса.підказка_остапа
+	if not compass_story.searching(): return ""
+	if not is_wreck_region():
+		return діалоги_компаса.підказка_в_гавані % [compass_story.raised_count(),CompassStory.PARTS] if current_region_id==REGION_HARBOR else ""
+	var part=expedition.nearest_part()
+	if part==null: return ""
+	var from:=hook if mode==DIVING else Vector2(pulley_anchor.x,SURFACE)
+	var aside:=roundi((part.pos.x-from.x)/20.0)
+	var way:="" if aside==0 else ", %d m %s" % [absi(aside),"right" if aside>0 else "left"]
+	return діалоги_компаса.підказка_пошуку % [expedition.part_name(part),maxi(0,roundi((part.pos.y-SURFACE)/20.0)),way]
 
 func _save_cave_story() -> void:
 	ledger.save_water_world(water.snapshot())
 
 func _cave_story_waiting() -> bool:
 	if ledger.persistence_blocked or _treasure_modal() or not boat_owned(): return false
-	return cave_story.stage==CaveStory.Stage.DIALOGUE or (current_region_id==REGION_CAVE and not cave_story.arrival_seen)
+	return current_region_id==REGION_CAVE and cave_story.is_unlocked() and not cave_story.arrival_seen
 
 func _show_cave_dialogue() -> void:
 	cave_trophy_dialogue_active=cave_story.stage==CaveStory.Stage.DIALOGUE
@@ -626,6 +679,7 @@ func _show_cave_dialogue() -> void:
 
 func _finish_cave_dialogue() -> void:
 	var changed:=cave_story.finish() if cave_trophy_dialogue_active else cave_story.finish_arrival()
+	compass_dialogue_active=false
 	cave_trophy_dialogue_active=false
 	cave_arrival_dialogue_active=false
 	if changed: _save_cave_story()
@@ -675,6 +729,10 @@ func _dismiss_dialogue() -> void:
 		treasure_dialogue_active=false
 		ledger.advance_treasure_quest(CatchLedger.TreasureQuest.OPEN_CHEST)
 		_open_treasure_reveal()
+		return
+	if compass_dialogue_active:
+		_finish_compass_dialogue()
+		_resume_after_treasure_modal()
 		return
 	if cave_trophy_dialogue_active or cave_arrival_dialogue_active:
 		_finish_cave_dialogue()
@@ -769,7 +827,7 @@ const FISH_DROP_RATIO:=.30
 ## Drop outermost pieces first; the last retained piece gives a player a
 ## meaningful reason to reel home. A single-item haul can still be lost.
 func _drop_hazard_cargo(ratio:float,flow:float)->int:
-	var valuables:int=expedition.droppable_count() if is_wreck_region() else 0
+	var valuables:int=expedition.droppable_count() if is_hunting_region() else 0
 	var held:=carry.size()+valuables
 	if mode!=DIVING or hook.y<SURFACE or held==0:return 0
 	var count:=clampi(roundi(float(held)*ratio),1,maxi(1,held-1))
@@ -956,7 +1014,7 @@ func _input(event: InputEvent) -> void:
 			renderer.line_hunters.try_shock()
 		get_viewport().set_input_as_handled()
 		return
-	if key in [KEY_Q,KEY_F] and mode==DIVING and is_wreck_region():
+	if key in [KEY_Q,KEY_F] and mode==DIVING and is_hunting_region():
 		if key==KEY_Q: expedition.throw_bait()
 		else: expedition.toggle_lantern()
 		get_viewport().set_input_as_handled()
@@ -1206,9 +1264,13 @@ func _finish(landed: bool) -> void:
 			var previous_xp:=progression.total_xp
 			var previous_rank:=progression.level
 			var haul: Dictionary={}
-			if is_wreck_region():
+			if is_hunting_region():
 				haul=expedition.bank(cargo_types,sale_prices())
 				if not _assisted_dive: progression.award_xp(int(haul.count)*expedition.налаштування.досвід_за_цінність)
+			# The parts belong to the same save as the catch they came up with.
+			for part: int in haul.get("parts",[]):
+				if compass_story.raise_part(part): expedition.part_banked(part)
+			if not haul.get("parts",[]).is_empty(): ledger.water_world=water.snapshot()
 			ledger.land(cargo_types, secured_chest,not _assisted_dive)
 			if cargo_types.is_empty() and valuables>0: ledger.commit()
 			# The story starts only from a trophy that is really on disk.
@@ -1389,7 +1451,7 @@ func _collect_treasure() -> void:
 const HARBOR_PICKUP_MARGIN := 160.0
 func _collect() -> void:
 	_collect_treasure()
-	if is_wreck_region(): expedition.collect()
+	if is_hunting_region(): expedition.collect()
 	# Guard before taking stock or playing any feedback. Even overlapping items
 	# may never exceed the capacity available at this dive.
 	if cargo_count() >= capacity_limit:
@@ -1431,7 +1493,7 @@ func _track_magnet(previous: Vector2, dt: float) -> void:
 	var response := 1.0 - exp(-tuning.camera_follow_response * dt)
 	_camera_lead = _camera_lead.lerp(lead_target, response)
 	var focus := _follow(hook + _camera_lead)
-	focus.y *= smoothstep(SURFACE-8.0,SURFACE+100.0,hook.y)
+	focus.y = lerpf(-sky_room(),focus.y,smoothstep(SURFACE-8.0,SURFACE+100.0,hook.y))
 	var margin := Vector2(tuning.вільна_зона_по_горизонталі, tuning.вільна_зона_по_вертикалі)
 	# Small corrections happen inside the frame instead of moving the whole bay.
 	var nearest_edge := camera_offset.clamp(focus-margin, focus+margin)
@@ -1487,7 +1549,7 @@ func _step(delta: float) -> void:
 		# A starter dive lasts only six seconds. Leave the first two thirds quiet.
 		var warning_seconds := minf(tuning.timer_urgent_seconds, dive_budget / 3.0)
 		var low_time := not debug_time_enabled() and dive_left <= warning_seconds * _charge_drain()
-		var wreck := is_wreck_region()
+		var wreck := is_hunting_region()
 		sfx.update_dive(wreck and expedition.boss.fighting(), low_time, renderer.line_hunters.integrity if wreck else 1.0)
 
 func _advance(dt: float) -> void:
@@ -1522,9 +1584,10 @@ func _advance(dt: float) -> void:
 			_update_dive(dt)
 		SNAPPED:
 			_update_break()
-	if is_wreck_region():
+	if is_hunting_region():
 		renderer.line_hunters.tick(dt,_steer_axis_now if mode==DIVING else 0.0)
 		expedition.tick(dt,_steer_axis_now if mode==DIVING else 0.0)
+	sfx.set_storm(expedition.storm if is_open_sea() else 0.0)
 	sfx.set_reeling(mode == DIVING and lifting)
 	_update_tow_animation(previous, dt)
 
@@ -1815,6 +1878,7 @@ func _enter_saved_run(next_ledger: CatchLedger) -> void:
 	boat_offer_dialogue_active=false
 	defense_dialogue_active=false
 	orders_dialogue_active=false
+	compass_dialogue_active=false
 	cave_trophy_dialogue_active=false
 	cave_arrival_dialogue_active=false
 	_line_bitten_through=false
@@ -1972,7 +2036,7 @@ func _open_world_map(origin: Button=null) -> void:
 	_pause_for_treasure_modal()
 	map_ui.set_current_region(current_region_id)
 	map_ui.set_boat_access(boat_owned(),ledger.boat_offer==CatchLedger.BoatOffer.UNSEEN and not ledger.persistence_blocked and not is_ocean_region(),налаштування_човна.study_seconds())
-	map_ui.set_cave_unlocked(cave_story.is_unlocked())
+	map_ui.set_open_sea_unlocked(compass_story.is_unlocked())
 	map_ui.open_map()
 	_refresh_tutorial_view()
 	_refresh_map_button()
@@ -1982,8 +2046,8 @@ func _open_world_map(origin: Button=null) -> void:
 ## touching inventory, quest, prices, upgrades, or older ledger versions.
 func voyage_snapshot_metadata() -> Dictionary:
 	if current_region_id==REGION_HARBOR and _region_snapshots.is_empty():
-		return {"cave_story":cave_story.snapshot()}
-	var metadata := {"cave_story":cave_story.snapshot(),"region":current_region_id,"other_regions":_region_snapshots.duplicate(true)}
+		return {"cave_story":cave_story.snapshot(),"compass_story":compass_story.snapshot()}
+	var metadata := {"cave_story":cave_story.snapshot(),"compass_story":compass_story.snapshot(),"region":current_region_id,"other_regions":_region_snapshots.duplicate(true)}
 	if _wreckwater_intro_page>=0:
 		metadata.wreckwater_intro_page=_wreckwater_intro_page
 	return metadata
@@ -1997,19 +2061,21 @@ func _plain_region_snapshot(snapshot: Dictionary) -> Dictionary:
 	plain.erase("region")
 	plain.erase("other_regions")
 	plain.erase("cave_story")
+	plain.erase("compass_story")
 	plain.erase("wreckwater_intro_page")
 	return plain
 
 func _restore_region_from_save(snapshot: Dictionary) -> Dictionary:
 	cave_story.restore(snapshot.get("cave_story"))
 	# The game may have closed between saving the tooth and starting the talk.
-	if ledger.logbook.trophy_raised: cave_story.begin()
+	compass_story.restore(snapshot.get("compass_story"))
+	if ledger.logbook.trophy_raised: compass_story.begin()
 	var wanted:=String(snapshot.get("region",REGION_HARBOR))
 	_region_snapshots.clear()
 	var others: Variant=snapshot.get("other_regions",{})
 	var unlocked:=ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED
 	if unlocked and others is Dictionary:
-		for id in [REGION_HARBOR,REGION_WRECK,REGION_CAVE]:
+		for id in [REGION_HARBOR,REGION_WRECK,REGION_CAVE,REGION_OPEN]:
 			if others.get(id) is Dictionary:
 				_region_snapshots[id]=_plain_region_snapshot(others[id])
 	var active: Dictionary=_plain_region_snapshot(snapshot)
@@ -2018,7 +2084,7 @@ func _restore_region_from_save(snapshot: Dictionary) -> Dictionary:
 		wanted=REGION_HARBOR
 	_region_snapshots.erase(wanted)
 	_configure_region(wanted)
-	sfx.set_region_music(is_wreck_region())
+	sfx.set_region_music(current_region_id)
 	_wreckwater_intro_page=-1
 	var intro_page: Variant=snapshot.get("wreckwater_intro_page")
 	if wanted==REGION_WRECK and (intro_page is int or intro_page is float) and intro_page>=0 and intro_page<=Tutorial.MAX_COUNTER:
@@ -2031,11 +2097,14 @@ func _region_profile(id: String) -> Region:
 	match id:
 		REGION_WRECK: return місцевість_уламків
 		REGION_CAVE: return місцевість_печери
+		REGION_OPEN: return місцевість_відкритого_моря
 	return null
 
 func _can_sail_to(id: String) -> bool:
 	if id==REGION_HARBOR: return true
-	return boat_owned() and _region_profile(id)!=null and (id!=REGION_CAVE or cave_story.is_unlocked())
+	if not boat_owned() or _region_profile(id)==null: return false
+	if id==REGION_OPEN: return compass_story.is_unlocked() or _debug_open_sea
+	return id!=REGION_CAVE or cave_story.is_unlocked()
 
 func _configure_region(destination: String) -> void:
 	boat_travel_x=0.0
@@ -2139,7 +2208,7 @@ func prepare_region_view() -> bool:
 	var native:=DisplayServer.get_name()!="headless"
 	var mark:=func():drawn[0]+=1
 	if native:RenderingServer.frame_post_draw.connect(mark)
-	var deadline:=Time.get_ticks_msec()+2200
+	var deadline:=Time.get_ticks_msec()+6000
 	var ready:=false
 	while Time.get_ticks_msec()<deadline:
 		_draw_frame()
@@ -2192,7 +2261,7 @@ func _travel_to_region(destination: String) -> void:
 		map_ui.set_navigation_enabled(true)
 		return
 	map_ui.close_map(false,false)
-	sfx.set_region_music(is_wreck_region())
+	sfx.set_region_music(current_region_id)
 	_sync_outfit()
 	# Map-close must NOT resume rendering/input until the cover is finished.
 	await prepare_region_view()

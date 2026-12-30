@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+"початок_темряви" = 520.0
+"повна_темрява" = 1700.0
+"цінностей_у_воді" = 6
+"шанс_події" = 0.45
+"власна_погода" = true
+"сила_шторму" = 150.0
+"хвилі_шторму" = 1.25
+"затишок_глибини" = 0.75

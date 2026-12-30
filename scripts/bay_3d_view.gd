@@ -69,6 +69,14 @@ func _ready() -> void:
 func _build(model_path: String = MODEL_PATH) -> bool:
 	var scene:=load(model_path) as PackedScene
 	if scene==null: return false
+	_build_stage()
+	var bay:=scene.instantiate()
+	_view.add_child(bay)
+	_paint(bay)
+	return true
+
+## The empty 3D world: its picture, the camera and the sun.
+func _build_stage() -> void:
 	_view=SubViewport.new()
 	_view.size=Vector2i(Vector2(State.VIEW)*деталізація)
 	_view.own_world_3d=true
@@ -89,10 +97,6 @@ func _build(model_path: String = MODEL_PATH) -> bool:
 	_sun.directional_shadow_max_distance=165.0
 	_sun.shadow_bias=.08
 	_view.add_child(_sun)
-	var bay:=scene.instantiate()
-	_view.add_child(bay)
-	_paint(bay)
-	return true
 
 ## One shader for the whole bay keeps haze and light the same everywhere.
 func _paint(bay: Node) -> void:

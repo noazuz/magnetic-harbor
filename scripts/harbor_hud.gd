@@ -184,7 +184,7 @@ func _layout_top_instruments()->void:
 ## The line gauge appears with the first threat and stays while it is worn.
 func _refresh_line_health() -> void:
 	var hunters=game.renderer.line_hunters
-	var active: bool=game.is_wreck_region() and game.mode==game.DIVING
+	var active: bool=game.is_hunting_region() and game.mode==game.DIVING
 	var wanted:=1.0 if active and (hunters.alert>.05 or hunters.integrity<.999 or game.expedition.boss.fighting()) else 0.0
 	var step:=clampf(game.phase-_line_seen_at,0.0,.1)
 	_line_seen_at=game.phase
@@ -203,7 +203,7 @@ func _refresh_limit_notice() -> void:
 	var active: bool = game.mode==game.DIVING and not game.lifting and game.hook.y>=game.SURFACE
 	var taut: bool = active and game.descent_limit_reason()==game.DescentLimit.TETHER
 	var banked: bool = game.mode==game.SURFACE_AIM and game.phase-game.treasure_banked_at<тривалість_попередження
-	var bitten: bool = game.mode==game.DIVING and game.is_wreck_region() and game.renderer.line_hunters.holding()
+	var bitten: bool = game.mode==game.DIVING and game.is_hunting_region() and game.renderer.line_hunters.holding()
 	active=active or bitten
 	var kind := "treasure" if banked else "bite" if bitten else ("heavy" if active and game.chest_locked_nearby() else ("line" if taut else ""))
 	if not active and not banked:

@@ -21,7 +21,7 @@ func bind(owner_game) -> void:
 func _process(_delta: float) -> void:
 	if game==null or not is_instance_valid(game.renderer): return
 	var dive=game.expedition
-	var wreck: bool=game.is_wreck_region() and not game.voyage_in_progress
+	var wreck: bool=game.is_hunting_region() and not game.voyage_in_progress
 	var diving: bool=wreck and game.mode in [game.DESCENDING,game.DIVING]
 	gear.visible=diving
 	streak.visible=diving and dive.streak_multiplier()>1.0
@@ -41,7 +41,7 @@ func _process(_delta: float) -> void:
 	notice.visible=wreck and age<dive.NOTICE_SECONDS and not game.dialogue.visible and not game.dock_panel_open() and not game.title_menu.visible
 	if notice.visible:
 		notice.text=dive.notice
-		notice.position.y=NOTICE_DIVE_Y if diving else NOTICE_SURFACE_Y
+		notice.position.y=NOTICE_DIVE_Y if diving else NOTICE_SURFACE_Y+game.sky_room()*game.WORLD_SCALE
 		notice.modulate.a=smoothstep(0.0,FADE*.6,age)*(1.0-smoothstep(dive.NOTICE_SECONDS-FADE,dive.NOTICE_SECONDS,age))
 
 func _gauge(id: String, text: String, ready: bool) -> void:

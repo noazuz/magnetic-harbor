@@ -5,6 +5,9 @@ const Catalog = preload("res://scripts/salvage_catalog.gd")
 const VALUABLES: Array[String] = ["porcelain_vase","ship_safe","brass_sextant","ship_bell"]
 const VALUABLE_NAMES: Array[String] = ["Porcelain vase","Ship's safe","Brass sextant","Ship's bell"]
 const FISH: Array[String] = ["pike","snapper","angler"]
+## Hunters of the open sea, in the order of line_hunter.gd after Ironjaw.
+const ROVERS: Array[String] = ["barracuda","swordfish","tiger_shark","hammerhead","viperfish"]
+const FIRST_ROVER := 4
 const TOOTH := "ironjaw_tooth"
 const MAX_COUNT := 1000000
 const MAX_PURSE := 1000000000
@@ -13,6 +16,7 @@ const SETS := [
 	{"id":"cargo","name":"Lost cargo","reward":"+150 coins","coins":150},
 	{"id":"captain","name":"Captain's cabin","reward":"+1 bait per dive","coins":0},
 	{"id":"hunters","name":"Line hunters","reward":"+120 coins","coins":120},
+	{"id":"rovers","name":"Open sea hunters","reward":"+300 coins","coins":300},
 	{"id":"legend","name":"Legend of the deep","reward":"+200 coins","coins":200},
 ]
 var found: Dictionary = {}
@@ -30,6 +34,7 @@ static func entries(set_id: String) -> Array[String]:
 		"cargo": ids.assign(Catalog.IDS.slice(Catalog.SCRAP_COUNT))
 		"captain": ids.assign(VALUABLES)
 		"hunters": ids.assign(FISH)
+		"rovers": ids.assign(ROVERS)
 		"legend": ids.append(TOOTH)
 	return ids
 
@@ -37,6 +42,10 @@ static func set_info(set_id: String) -> Dictionary:
 	for info in SETS:
 		if info.id==set_id: return info
 	return {}
+
+static func fish_id(kind: int) -> String:
+	if kind<FISH.size(): return FISH[kind]
+	return ROVERS[kind-FIRST_ROVER] if kind>=FIRST_ROVER and kind-FIRST_ROVER<ROVERS.size() else ""
 
 func has(id: String) -> bool:
 	return found.has(id)

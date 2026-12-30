@@ -26,6 +26,12 @@ const BoatSeaMotion = preload("res://scripts/boat_sea_motion.gd")
 @export_range(0.1,4.0,0.05,"suffix:рад/с") var швидкість: float = 1.4
 @export_range(0.0,1.0,0.1,"suffix: px") var амплітуда_гойдання: float = 1.0
 @export_range(0.1,2.0,0.05,"suffix: рад/с") var частота_гойдання: float = 0.78
+## Висота хвиль у спокійну погоду відносно Wreckwater.
+@export_range(0.5,5.0,0.05) var висота_хвиль: float = 1.0
+## Наскільки середній рівень води піднято, щоб западини не оголювали тло.
+@export_range(1.0,60.0,0.5,"suffix:пкс") var запас_води: float = 4.0
+## На скільки вище стоїть камера над човном, щоб було видно більше неба.
+@export_range(0.0,140.0,1.0,"suffix:пкс") var небо_над_човном: float = 0.0
 @export_group("Side rock contours (world coordinates)")
 @export var left_cliff := PackedVector2Array():
 	set(value):

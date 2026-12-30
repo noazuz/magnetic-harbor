@@ -315,7 +315,7 @@ func _present_smooth_cable(state:State,physical_path:PackedVector2Array,display_
 			_foreground_mask=null
 		_smooth_mask_profile=profile
 		_smooth_mask_source=mask
-		var rock_only: bool = state.is_wreck_region() and state.renderer.wreck_3d.active
+		var rock_only: bool = state.is_hunting_region() and state.renderer.wreck_3d.active
 		_smooth_material.set_shader_parameter("rock_only", rock_only)
 		_smooth_material.set_shader_parameter("clip_foreground",mask!=null and mask.get_size()==Vector2(state.world_extent()))
 		if mask!=null:
@@ -373,7 +373,7 @@ func _ensure_legacy_diagnostics()->void:
 	_build_legacy_raster_diagnostic(_diagnostic_state,_diagnostic_path)
 
 func _build_legacy_raster_diagnostic(state: State, display_path: PackedVector2Array = PackedVector2Array()) -> void:
-	var camera := Vector2i(state.camera_offset.round()).clamp(Vector2i.ZERO, state.world_extent() - State.VIEW)
+	var camera := Vector2i(state.camera_offset.round()).clamp(Vector2i(0,-roundi(state.sky_room())), state.world_extent() - State.VIEW)
 	var clip := Rect2i(camera, State.VIEW)
 	var width_d := maxi(1, roundi(dock_cable.width))
 	var width_w := maxi(1, roundi(underwater_cable.width))
@@ -579,7 +579,7 @@ func _append_ground_safe_span(out:PackedVector2Array,x1:int,x2:int,row:int,origi
 	if state.collision_region==null or row<State.SURFACE:
 		_append_cable_span(out,x1,x2,row,origin)
 		return
-	var rock_only: bool = state.is_wreck_region() and state.renderer.wreck_3d.active
+	var rock_only: bool = state.is_hunting_region() and state.renderer.wreck_3d.active
 	var first:=-1
 	for x in range(x1,x2+1):
 		var in_water:=state.floor_points.is_empty() or row<state._bed(x)

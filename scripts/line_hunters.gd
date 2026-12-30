@@ -1,5 +1,5 @@
 extends Node2D
-## Wreckwater predators. They are solid bodies in the same water as the magnet:
+## Predators of Wreckwater and, with another table and atlas, of the open sea. They are solid bodies in the same water as the magnet:
 ## rock stops them, they push each other and the magnet, and they hunt the line.
 ## The rule of the hunt: any visible part of the line may be attacked, and only
 ## by a fish the player can see. Beyond the screen fish swim, but never bite.
@@ -24,11 +24,20 @@ const KNOCK_SPEED := 42.0
 const NUDGE_SPEED := 48.0
 const KNOCK_LIFT := .35
 ## Species, depth fraction of the open water, side of the corridor, pack size.
-const HABITATS := [
+const WRECK_HABITATS := [
 	[Hunter.Kind.PIKE,.14,.70,1],[Hunter.Kind.SNAPPER,.30,.32,2],[Hunter.Kind.ANGLER,.45,.30,1],
 	[Hunter.Kind.PIKE,.59,.48,1],[Hunter.Kind.SNAPPER,.74,.64,2],[Hunter.Kind.ANGLER,.90,.48,1],
 ]
+## Hunters of the open sea keep to layers of water; there are no walls to hide by.
+const OPEN_HABITATS := [
+	[Hunter.Kind.BARRACUDA,.03,.30,3],[Hunter.Kind.SWORDFISH,.08,.72,1],[Hunter.Kind.HAMMERHEAD,.17,.22,2],
+	[Hunter.Kind.BARRACUDA,.24,.80,3],[Hunter.Kind.TIGER_SHARK,.30,.48,1],[Hunter.Kind.SWORDFISH,.37,.20,1],
+	[Hunter.Kind.HAMMERHEAD,.45,.70,2],[Hunter.Kind.VIPERFISH,.54,.36,1],[Hunter.Kind.TIGER_SHARK,.62,.78,1],
+	[Hunter.Kind.VIPERFISH,.71,.58,2],[Hunter.Kind.VIPERFISH,.80,.22,1],[Hunter.Kind.TIGER_SHARK,.88,.44,1],
+]
 @export var налаштування: HunterTuning = preload("res://balance/line_hunters.tres")
+## Picture with the bodies of this place's hunters.
+@export var атлас: Texture2D = ATLAS
 var game
 var fish: Array[Hunter] = []
 ## Bends of the visible line: back = distance from the magnet, offset = pull.
@@ -62,12 +71,13 @@ func populate() -> void:
 	_bubbles.clear()
 	integrity=1.0
 	alert=0.0
-	if game==null or not game.is_wreck_region(): return
+	if game==null or not game.is_hunting_region(): return
 	_rng.seed=940217
 	var low:float=State.SURFACE+налаштування.безпечна_глибина+60.0
 	var high:float=game.collision_region.floor_height(game.world_extent().x*.5)-60.0
-	for i in range(HABITATS.size()):
-		var entry:Array=HABITATS[i]
+	var habitats:=OPEN_HABITATS if game.is_open_sea() else WRECK_HABITATS
+	for i in range(habitats.size()):
+		var entry:Array=habitats[i]
 		var y:=lerpf(low,high,entry[1])
 		var span:Vector2=game.ocean_water_span(y,30.0)
 		var center:=Vector2(lerpf(span.x,span.y,entry[2]),y)
@@ -117,7 +127,7 @@ func holding() -> bool:
 ## Only a live, held rope can conduct a pulse. No charge is consumed by
 ## an invalid press, a released bend, a paused modal, or an unavailable talent.
 func can_shock() -> bool:
-	if game==null or not game.is_wreck_region() or not _line_exists() or not game.progression.shock_ready() or shock_cooldown>0.0 or game.debug_predators_off():return false
+	if game==null or not game.is_hunting_region() or not _line_exists() or not game.progression.shock_ready() or shock_cooldown>0.0 or game.debug_predators_off():return false
 	if game.voyage_in_progress or game.region_ready_pending or game.title_menu.visible or game.debug_menu.visible or game.dialogue.visible or game.talent_ui.is_open or game.dock_panel_open() or game._treasure_modal() or get_tree().paused:return false
 	if game.expedition.boss.gripping():return true
 	for one in fish:
@@ -169,7 +179,7 @@ func _hunting() -> bool:
 	return налаштування.нападають and _line_exists()
 
 func tick(dt:float,axis:float) -> void:
-	if game==null or dt<=0.0 or not game.is_wreck_region(): return
+	if game==null or dt<=0.0 or not game.is_hunting_region(): return
 	visible=not game.debug_predators_off()
 	if not visible: return
 	_time+=dt
@@ -456,7 +466,7 @@ func _begin_hunt(one:Hunter,wait:float) -> void:
 	one.enter(Hunter.STALK)
 
 func _wander_point(one:Hunter) -> Vector2:
-	var reach:=Vector2(230,70) if one.kind!=Hunter.Kind.ANGLER else Vector2(95,45)
+	var reach:=Vector2(230,70) if not one.data.has("lure") else Vector2(95,45)
 	# During a dive the whole neighbourhood drifts toward the line.
 	var den:=one.home
 	if _hunting() and absf(game.hook.y-den.y)<700.0: den.x=lerpf(den.x,game.hook.x,.55)
@@ -879,13 +889,13 @@ func draw_shock(canvas:CanvasItem)->void:
 		canvas.draw_string(font,at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(.78,.97,1.0))
 
 func _draw() -> void:
-	if game==null or not game.is_wreck_region(): return
+	if game==null or not game.is_hunting_region(): return
 	var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
 	for one in fish:
 		if not view.has_point(one.pos): continue
 		one.pose(_tint(one))
 		var shape:=one.mesh()
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),shape.order,one.points,one.colors,shape.uvs,PackedInt32Array(),PackedFloat32Array(),ATLAS.get_rid())
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),shape.order,one.points,one.colors,shape.uvs,PackedInt32Array(),PackedFloat32Array(),атлас.get_rid())
 	for b in _bubbles:
 		var ink:=Color(.72,.88,.85,clampf(b.life*1.3,0.0,.75))
 		var at:Vector2=b.p.round()
@@ -893,14 +903,14 @@ func _draw() -> void:
 		else: draw_rect(Rect2(at,Vector2.ONE),ink)
 
 func lure_at(one:Hunter) -> Vector2:
-	return one.map(Vector2(72,9))
+	return one.map(one.data.lure)
 
 ## Lures and the flash in an eye before the strike shine through the dark.
 func draw_shine(canvas:CanvasItem) -> void:
 	var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
 	for one in fish:
 		if not view.has_point(one.pos): continue
-		if one.kind==Hunter.Kind.ANGLER:
+		if one.data.has("lure"):
 			var lure:=lure_at(one)
 			var glow:=.75+.25*sin(one.age*3.1+one.seed_phase)+one.jaw*.5
 			for ring in [[15.0,.035],[9.0,.06],[4.5,.13]]:

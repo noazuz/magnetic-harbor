@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/harbor_sound.gd" id="script"]
 [ext_resource type="AudioStream" path="res://assets/audio/harbor_loop.wav" id="loop"]
@@ -20,6 +20,10 @@
 [ext_resource type="AudioStream" path="res://assets/audio/level_chime_r76.wav" id="level_chime"]
 [ext_resource type="AudioStream" path="res://assets/audio/line_bite.wav" id="line_bite"]
 [ext_resource type="AudioStream" path="res://assets/audio/line_shock_r101.wav" id="line_shock"]
+[ext_resource type="AudioStream" path="res://assets/audio/open_sea_calm.wav" id="open_sea_calm"]
+[ext_resource type="AudioStream" path="res://assets/audio/open_sea_storm.wav" id="open_sea_storm"]
+[ext_resource type="AudioStream" path="res://assets/audio/open_sea_wind.wav" id="open_sea_wind"]
+[ext_resource type="AudioStream" path="res://assets/audio/thunder.wav" id="thunder"]
 
 [node name="GameAudio" type="Node"]
 script = ExtResource("script")
@@ -38,6 +42,26 @@ volume_db = -16.0
 bus = &"Harbor"
 stream = ExtResource("ironjaw")
 volume_db = -13.5
+
+[node name="OpenSeaMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("open_sea_calm")
+volume_db = -13.0
+
+[node name="OpenSeaStormMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("open_sea_storm")
+volume_db = -13.0
+
+[node name="OpenSeaWind" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("open_sea_wind")
+volume_db = -20.0
+
+[node name="ThunderSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("thunder")
+volume_db = -11.0
 
 [node name="DangerSound" type="AudioStreamPlayer" parent="."]
 bus = &"Harbor"

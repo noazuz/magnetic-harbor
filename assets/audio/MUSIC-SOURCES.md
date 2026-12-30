@@ -27,6 +27,13 @@ Original instrumental music and warning effect generated for Magnetic Harbor wit
 
 Both tracks use 48 kHz stereo Ogg Vorbis with looping enabled on import. The bell uses 48 kHz mono PCM and plays through the effects control.
 
+## Open Sea
+
+Original music and weather sounds written and synthesised for Magnetic Harbor by `tools/open_sea_score.mjs`; no samples or outside recordings are used.
+
+- `open_sea_calm.wav` and `open_sea_storm.wav`: 83.2-second loops with one harmony and one length, 24 kHz stereo PCM. They play in step and crossfade with the weather.
+- `open_sea_wind.wav`: 18-second wind and rain loop. `thunder.wav`: a single stroke.
+
 ## Current title music
 
 Erik Satie, Gnossienne No. 1. Piano recording by La Pianista, distributed unmodified under CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Satie_-_Gnossienne_1.ogg . License: https://creativecommons.org/licenses/by-sa/3.0/

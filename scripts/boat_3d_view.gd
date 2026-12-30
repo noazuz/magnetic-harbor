@@ -224,12 +224,16 @@ func follow_sea(time: float, center: float, wave: Vector2, heading: float) -> vo
 	var sea:=BoatSeaMotion.field(time)
 	var level:=0.0
 	var slope:=0.0
+	var crown:=INF
 	for i in range(HULL_SAMPLES):
 		var along:=float(i)/float(HULL_SAMPLES-1)*2.0-1.0
 		var y:=_sea_at(center+along*HULL_REACH,time,wave,sea)
 		level+=y/HULL_SAMPLES
+		if absf(along)<.7: crown=minf(crown,y)
 		slope+=y*along
 	slope/=HULL_REACH*SLOPE_WEIGHT
+	# In a heavy sea a crest amidships lifts the hull instead of flooding it.
+	level-=maxf(0.0,level-crown-3.0)*.8*smoothstep(3.4,5.0,wave.y)
 	# The swell also reaches the far side a little later, rolling the hull.
 	var beam:=_sea_at(center-26.0,time-.9,wave,sea)-level
 	var goal:=PackedFloat64Array([level*хід_на_хвилі,atan(slope)*нахил_на_хвилі-.028*heading,deg_to_rad(бортова_хитавиця)*tanh(beam*.4),heading])

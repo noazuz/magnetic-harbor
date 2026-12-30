@@ -55,6 +55,8 @@ var gull_pace := 6.0
 ## How far the sky has gone along with the camera, in pixels. Zero pins the sun,
 ## the clouds and the stars to the map.
 var sky_shift := 0.0
+## Rows by which the gulls fly higher than over the harbor.
+var gull_rise := 0.0
 ## Width of the location in units of the bay.
 var _width := 96.0
 var _cloud_paint: ShaderMaterial
@@ -494,7 +496,7 @@ func _present_gulls(now: float) -> void:
 		var effort:=lerpf(.10,1.0,smoothstep(-.45,.75,sin(now*.52+i*1.9)+.4*sin(now*.21+i*2.6)))
 		# Kept small on purpose: big numbers lose their precision on the way to the GPU.
 		var beat:=fposmod(now*(5.6+i*.33)+i*2.0,TAU)
-		var y: float=GULL_HEIGHTS[i]+5.0*sin(slow)+2.0*sin(quick)+.45*effort*sin(beat)
+		var y: float=GULL_HEIGHTS[i]-gull_rise+5.0*sin(slow)+2.0*sin(quick)+.45*effort*sin(beat)
 		var z:=-14.0-5.0*i
 		var turn:=Basis(Vector3.UP,(0.0 if way>0.0 else PI)-way*(.50+.10*sin(now*.17+i*2.0)))
 		turn*=Basis(Vector3.BACK,-atan(climb))*Basis(Vector3.RIGHT,way*(.28+.10*sin(now*.31+i)))

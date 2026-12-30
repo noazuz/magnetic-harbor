@@ -60,6 +60,10 @@ enum GestureKind { NOD, LEAN_LEFT, LEAN_RIGHT, SHRUG }
 ## Keep the lower coat safely behind the dialogue panel.
 @export_range(0.0, 0.85, 0.05) var torso_max_native_pixels := 0.75
 
+@export_group("3D-портрет")
+## The living bust of the house speaker. Empty: the painted portrait is shown.
+@export var house_model: PackedScene
+
 @export_group("Typing")
 @export_range(8.0, 70.0, 1.0) var letters_per_second := 27.0
 @export_range(0.0, 0.2, 0.005) var glyph_fade_seconds := 0.085
@@ -87,11 +91,13 @@ enum GestureKind { NOD, LEAN_LEFT, LEAN_RIGHT, SHRUG }
 @onready var right_shoulder_view: TextureRect = $Layout/Portrait/RightShoulder
 @onready var portrait_view: TextureRect = $Layout/Portrait/Head
 @onready var collar_view: TextureRect = $Layout/Portrait/Collar
+@onready var bust = $Layout/Bust
 @onready var continue_button: Button = $Layout/Panel/Continue
 @onready var voice: AudioStreamPlayer = $Voice
 
 ## Pasha, as authored in the scene. Other speakers borrow the same card.
 var _house_cast := Cast.new()
+var _cast: Cast = _house_cast
 var _voice_pitch := 1.0
 var _motion_scale := 1.0
 var typing := false
@@ -157,6 +163,7 @@ var _torso_screen_offset := Vector2.ZERO
 
 func _ready() -> void:
 	_house_cast.speaker_name = speaker_name
+	_house_cast.portrait_model = house_model
 	_house_cast.acting_frames = acting_frames
 	_house_cast.body_texture = body_texture
 	_house_cast.collar_texture = collar_texture
@@ -172,6 +179,7 @@ func _ready() -> void:
 func set_cast(cast: Cast = null) -> void:
 	if cast == null:
 		cast = _house_cast
+	_cast = cast
 	speaker_name = cast.speaker_name
 	acting_frames = cast.acting_frames
 	body_texture = cast.body_texture
@@ -193,6 +201,7 @@ func _refresh_text() -> void:
 
 func _refresh_content() -> void:
 	_refresh_text()
+	portrait_root.visible = not bust.show_speaker(_cast)
 	portrait_root.texture = body_texture
 	collar_view.texture = collar_texture
 	left_shoulder_view.texture = left_shoulder_texture
@@ -305,6 +314,7 @@ func _process(delta: float) -> void:
 	if typing and catchup >= 4:
 		_next_letter = maxf(_next_letter,_elapsed+1.0/letters_per_second)
 	_update_portrait()
+	bust.act(delta,_last_mouth_index,_last_eye_index,_head_motion_native,_shoulder_motion_native,_torso_motion_native)
 	_update_continue(delta)
 
 func _reveal_next() -> void:

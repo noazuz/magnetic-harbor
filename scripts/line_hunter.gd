@@ -2,7 +2,8 @@ extends RefCounted
 ## One predator body: motion state plus a flexible spine. The head leads, every
 ## following joint inherits its yaw and pitch late, so turns and lunges flow
 ## down to the tail. Texture coordinates match tools/predator_fish_art.py.
-enum Kind {PIKE, SNAPPER, ANGLER, IRONJAW}
+## After Ironjaw come the hunters of the open sea (tools/open_sea_fish.mjs).
+enum Kind {PIKE, SNAPPER, ANGLER, IRONJAW, BARRACUDA, SWORDFISH, TIGER_SHARK, HAMMERHEAD, VIPERFISH}
 enum {PATROL, STALK, WINDUP, LUNGE, HOLD, RECOVER, RETREAT, STUNNED}
 const CELL := Vector2(96,48)
 const ATLAS_SIZE := Vector2(288,144)
@@ -12,22 +13,48 @@ const VIEW_YAW := .24
 ## Roles: the long pike saws through the line, the yellow snapper grabs it and
 ## drags the magnet to the bottom, the violet angler bites like a pike but faster.
 ## "haul" is that downward speed, "grit" how hard the jaws are to shake off.
+## "light": 1 comes to the lantern, -1 flees from it. "lure": its own lamp.
+const ROVER_SHEET := Vector2(288,240)
 const SPECIES := [
 	{"nose":88.0,"mid":50.0,"tail":2.0,"hinge":Vector2(71,26),"mouth":Vector2(85,25),"eye":Vector2(70,22),"pec":Vector2(48,25),"gape":.42,"radius":13.0,"girth":9.0,
 		"cruise":34.0,"chase":118.0,"lunge":345.0,"sight":215.0,"standoff":92.0,"stalk":1.5,"hold":2.4,"tug":175.0,"haul":0.0,"grit":1.0,"bite":.15,"gnaw":.10,"beat":7.5,
 		"range":255.0,"windup":.80,"tries":2,"feint":.12},
 	{"nose":75.0,"mid":48.0,"tail":12.0,"hinge":Vector2(63,28),"mouth":Vector2(73,25),"eye":Vector2(63,21),"pec":Vector2(52,27),"gape":.55,"radius":15.0,"girth":12.0,
 		"cruise":27.0,"chase":98.0,"lunge":265.0,"sight":180.0,"standoff":72.0,"stalk":1.9,"hold":3.6,"tug":70.0,"haul":130.0,"grit":1.3,"bite":.05,"gnaw":.025,"beat":8.5,
-		"range":185.0,"windup":.75,"tries":2,"feint":.38},
+		"range":185.0,"windup":.75,"tries":2,"feint":.38,"light":-1},
 	{"nose":77.0,"mid":47.0,"tail":8.0,"hinge":Vector2(56,32),"mouth":Vector2(74,24),"eye":Vector2(62,18),"pec":Vector2(47,29),"gape":.62,"radius":17.0,"girth":14.0,
 		"cruise":36.0,"chase":165.0,"lunge":430.0,"sight":165.0,"standoff":66.0,"stalk":1.2,"hold":2.4,"tug":190.0,"haul":0.0,"grit":1.15,"bite":.15,"gnaw":.10,"beat":5.0,
-		"range":255.0,"windup":.75,"tries":2,"feint":0.0},
+		"range":255.0,"windup":.75,"tries":2,"feint":0.0,"light":1,"lure":Vector2(72,9)},
 	# The boss has its own single-row atlas and is driven by scripts/ironjaw.gd.
 	# "lip" and "gum" are its edges of the mouth; the flesh is stretched between.
 	{"nose":88.0,"mid":52.0,"tail":2.0,"hinge":Vector2(55,33),"mouth":Vector2(80,29),"eye":Vector2(70,17.6),"pec":Vector2(50,31),"gape":.72,"chase":190.0,"beat":3.2,"row":0,"sheet":Vector2(384,48),
 		"jaw_box":Rect2(46,7,50,41),"fin_box":Rect2(26,19,28,24),
 		"lip":[Vector2(51,31),Vector2(57,31),Vector2(63,30.5),Vector2(69,28),Vector2(76,26),Vector2(83,25),Vector2(87,23)],
 		"gum":[Vector2(51,35),Vector2(57,34.5),Vector2(64,34.5),Vector2(71,33),Vector2(78,31.5),Vector2(85,30),Vector2(90,27)]},
+	# Barracuda: a quick thin blade, three strikes in a row, weak jaws.
+	{"row":0,"sheet":ROVER_SHEET,"size":1.12,"nose":90.0,"mid":50.0,"tail":2.0,"hinge":Vector2(68,26.4),"mouth":Vector2(86,25),"eye":Vector2(71.5,22.2),"pec":Vector2(48,25),"gape":.40,"radius":14.0,"girth":9.0,
+		"cruise":46.0,"chase":165.0,"lunge":470.0,"sight":250.0,"standoff":96.0,"stalk":1.0,"hold":1.5,"tug":190.0,"haul":0.0,"grit":.75,"bite":.10,"gnaw":.08,"beat":9.0,
+		"range":285.0,"windup":.55,"tries":3,"feint":.25,"light":1},
+	# Swordfish: one long charge that nearly cuts the line, then it is gone.
+	{"row":1,"sheet":ROVER_SHEET,"size":1.55,"nose":95.0,"mid":50.0,"tail":1.5,"hinge":Vector2(63,28),"mouth":Vector2(84,24),"eye":Vector2(61.5,22.2),"pec":Vector2(48,28),"gape":.30,"radius":19.0,"girth":14.0,
+		"jaw_box":Rect2(56,16,20,20),"fin_box":Rect2(26,26,25,16),
+		"cruise":54.0,"chase":190.0,"lunge":640.0,"sight":300.0,"standoff":150.0,"stalk":1.6,"hold":.75,"tug":230.0,"haul":0.0,"grit":.6,"bite":.24,"gnaw":.02,"beat":7.0,
+		"range":360.0,"windup":1.05,"tries":1,"feint":0.0},
+	# Tiger shark: slow to start, then it hangs on and drags the magnet down.
+	{"row":2,"sheet":ROVER_SHEET,"size":1.85,"nose":88.0,"mid":48.0,"tail":1.5,"hinge":Vector2(66,28.6),"mouth":Vector2(83,26.5),"eye":Vector2(75.5,21.4),"pec":Vector2(48,29),"gape":.46,"radius":27.0,"girth":21.0,
+		"jaw_box":Rect2(60,18,33,24),"fin_box":Rect2(27,26,26,20),
+		"cruise":30.0,"chase":120.0,"lunge":350.0,"sight":240.0,"standoff":120.0,"stalk":2.2,"hold":4.2,"tug":120.0,"haul":150.0,"grit":1.7,"bite":.10,"gnaw":.055,"beat":4.4,
+		"range":250.0,"windup":.95,"tries":2,"feint":.20},
+	# Hammerhead: hunts in pairs and swings the line from side to side.
+	{"row":3,"sheet":ROVER_SHEET,"size":1.6,"nose":89.0,"mid":48.0,"tail":1.5,"hinge":Vector2(66,28.2),"mouth":Vector2(80,27),"eye":Vector2(86.6,29.6),"pec":Vector2(49,28),"gape":.40,"radius":23.0,"girth":17.0,
+		"jaw_box":Rect2(60,18,26,20),"fin_box":Rect2(30,25,24,19),
+		"cruise":38.0,"chase":140.0,"lunge":400.0,"sight":260.0,"standoff":105.0,"stalk":1.8,"hold":2.8,"tug":265.0,"haul":0.0,"grit":1.25,"bite":.09,"gnaw":.06,"beat":5.4,
+		"range":260.0,"windup":.80,"tries":2,"feint":.35,"light":-1},
+	# Viperfish: waits in the dark below, drawn to any light.
+	{"row":4,"sheet":ROVER_SHEET,"size":1.2,"nose":84.0,"mid":47.0,"tail":2.0,"hinge":Vector2(60,28.6),"mouth":Vector2(80,25.5),"eye":Vector2(70.4,20.6),"pec":Vector2(47,27),"gape":.72,"radius":17.0,"girth":14.0,
+		"jaw_box":Rect2(54,12,34,28),"fin_box":Rect2(28,23,21,14),
+		"cruise":28.0,"chase":175.0,"lunge":455.0,"sight":175.0,"standoff":64.0,"stalk":1.0,"hold":3.0,"tug":175.0,"haul":45.0,"grit":1.35,"bite":.16,"gnaw":.09,"beat":5.6,
+		"range":265.0,"windup":.65,"tries":2,"feint":0.0,"light":1,"lure":Vector2(77,8.4)},
 ]
 var kind: int = Kind.PIKE
 ## Drawn scale of the authored texels.
@@ -101,6 +128,7 @@ var shades := PackedFloat32Array()
 func setup(which:int,at:Vector2,facing:float,phase:float) -> void:
 	kind=which
 	data=SPECIES[which]
+	size=float(data.get("size",1.0))
 	home=at
 	waypoint=at
 	pos=at
@@ -215,7 +243,7 @@ func mesh() -> Dictionary:
 		var k:=i*2
 		order.append_array(PackedInt32Array([k,k+2,k+3,k,k+3,k+1]))
 	var base:=uvs.size()
-	for i in range(3): uvs.append(Vector2(286,2)/sheet)
+	for i in range(3): uvs.append(Vector2(sheet.x-2.0,2)/sheet)
 	order.append_array(PackedInt32Array([base,base+1,base+2]))
 	var hinge:Vector2=data.hinge
 	var root:Vector2=data.pec
