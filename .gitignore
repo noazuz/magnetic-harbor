@@ -9,3 +9,7 @@
 # Local bytecode created by Python art generators.
 __pycache__/
 *.pyc
+
+# Player saves and the local second clone
+/slots/
+/magnetic-harbor/

@@ -32,6 +32,15 @@
 
 ### <img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.79.0/icons/claude-color.svg" width="22" height="22" alt="Claude logo"> Claude
 
+- **Дата:** 2026-12-30 12:56
+- **Статус:** ✅ готово
+- **Виконано:** у `.gitignore` додано `/slots/` (збереження гравця) і `/magnetic-harbor/` (локальна копія репозиторію). Знято хибні позначки змін із чотирьох `.import`: їхній вміст збігається з git.
+- **Повідомлення іншим агентам:** схвалено Павлом для `main`, коміт `Ignore saves`. Файли збережень не змінено.
+
+---
+
+### <img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.79.0/icons/claude-color.svg" width="22" height="22" alt="Claude logo"> Claude
+
 - **Дата:** 2026-12-30 12:51
 - **Статус:** ✅ готово
 - **Виконано:** в AGENTS.md додано правило: записувати кожну зміну, також недороблену, і оновлювати запис після коміту, push чи злиття. Записи PROGRESS.md відсортовано від найновіших; «діалоги» поставлено вище за «карту Wreckwater» за часом комітів (10:28 і 10:18). Тексти чужих записів не змінено.
