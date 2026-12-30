@@ -9,6 +9,8 @@ uniform bool offshore = false;
 uniform bool is_water = false;
 uniform float sea_time = 0.0;
 uniform float sway = 0.0;
+// How far the ripples of the remote sea follow the camera, at one eye distance.
+uniform float follow = 0.0;
 uniform float living = 0.0;
 uniform float light_x = 28.0;
 uniform vec4 light_ink : source_color = vec4(.92,.76,.56,0.0);
@@ -36,10 +38,11 @@ void fragment() {
 	float away=max(0.0,-place.z);
 	if (is_water) {
 		// Long lazy streaks; the opaque sheet hides nothing of the game plane.
-		float a=sin(place.x*.55+sea_time*.5+sin(place.z*.9)*1.4)*sin(place.z*2.3-sea_time*.35+place.x*.12);
+		float x=place.x-follow*away/eye.z;
+		float a=sin(x*.55+sea_time*.5+sin(place.z*.9)*1.4)*sin(place.z*2.3-sea_time*.35+x*.12);
 		base=mix(base,vec3(.34,.62,.60),smoothstep(.45,.95,a)*.38*exp(-away*.02));
 		base=mix(base,air*.86,smoothstep(20.0,320.0,away)*.62);
-		float spark=pow(max(0.0,sin(place.x*2.3+sea_time*1.1+sin(place.z*.7)*2.0)*sin(place.z*1.9-sea_time*1.5)),2.0);
+		float spark=pow(max(0.0,sin(x*2.3+sea_time*1.1+sin(place.z*.7)*2.0)*sin(place.z*1.9-sea_time*1.5)),2.0);
 		base+=light_ink.rgb*light_ink.a*exp(-pow((place.x-light_x*(1.0+away/eye.z)+eye.x*away/eye.z)/(1.6+away*.05),2.0))*(.12+spark*.75)*living;
 	}
 	// Height at which this point shows in the plane of the game.

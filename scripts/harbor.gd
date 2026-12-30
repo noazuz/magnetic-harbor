@@ -721,6 +721,8 @@ func _clear_steering() -> void:
 	mouse_fresh = false
 
 func _change_mode(next: int) -> void:
+	if mode == DIVING and next != DIVING:
+		sfx.end_dive()
 	if next==DIVING:
 		_current_hazard_inside=false
 		_current_hazard_after=0.0
@@ -1481,6 +1483,12 @@ func _step(delta: float) -> void:
 	var steps := clampi(ceili(delta*SIMULATION_HZ), 1, MAX_SUBSTEPS)
 	for i in range(steps):
 		_advance(delta/steps)
+	if mode == DIVING:
+		# A starter dive lasts only six seconds. Leave the first two thirds quiet.
+		var warning_seconds := minf(tuning.timer_urgent_seconds, dive_budget / 3.0)
+		var low_time := not debug_time_enabled() and dive_left <= warning_seconds * _charge_drain()
+		var wreck := is_wreck_region()
+		sfx.update_dive(wreck and expedition.boss.fighting(), low_time, renderer.line_hunters.integrity if wreck else 1.0)
 
 func _advance(dt: float) -> void:
 	var previous := hook
@@ -1579,13 +1587,17 @@ func _update_dive(dt: float) -> void:
 		if mode != DIVING:
 			break
 
-func _integrate_dive(dt: float, motion_scale: float) -> void:
-	var unlimited:=debug_time_enabled()
-	_assisted_dive=_assisted_dive or _dive_assisted()
+func _charge_drain() -> float:
 	var drain:=1.0-0.1*progression.rank("return_reserve") if lifting else 1.0
 	if deepwater_effect_active():
 		drain*=1.0-clampf(deep_pressure_reduction,0.0,0.8)
 	if is_ocean_region(): drain*=expedition.drain_factor()
+	return drain
+
+func _integrate_dive(dt: float, motion_scale: float) -> void:
+	var unlimited:=debug_time_enabled()
+	_assisted_dive=_assisted_dive or _dive_assisted()
+	var drain := _charge_drain()
 	if dive_left<=0.0 and not unlimited:
 		if not _activate_second_wind():
 			_snap()
@@ -2006,6 +2018,7 @@ func _restore_region_from_save(snapshot: Dictionary) -> Dictionary:
 		wanted=REGION_HARBOR
 	_region_snapshots.erase(wanted)
 	_configure_region(wanted)
+	sfx.set_region_music(is_wreck_region())
 	_wreckwater_intro_page=-1
 	var intro_page: Variant=snapshot.get("wreckwater_intro_page")
 	if wanted==REGION_WRECK and (intro_page is int or intro_page is float) and intro_page>=0 and intro_page<=Tutorial.MAX_COUNTER:
@@ -2179,6 +2192,7 @@ func _travel_to_region(destination: String) -> void:
 		map_ui.set_navigation_enabled(true)
 		return
 	map_ui.close_map(false,false)
+	sfx.set_region_music(is_wreck_region())
 	_sync_outfit()
 	# Map-close must NOT resume rendering/input until the cover is finished.
 	await prepare_region_view()

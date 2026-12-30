@@ -52,6 +52,9 @@ var _crabs: Array[MeshInstance3D] = []
 var _gulls: MultiMesh
 ## How many times faster the gulls fly than those of the painted bay.
 var gull_pace := 6.0
+## How far the sky has gone along with the camera, in pixels. Zero pins the sun,
+## the clouds and the stars to the map.
+var sky_shift := 0.0
 ## Width of the location in units of the bay.
 var _width := 96.0
 var _cloud_paint: ShaderMaterial
@@ -445,8 +448,11 @@ func _present_sky(phase: float, now: float) -> void:
 	var tint: Color=clock.sky.self_modulate
 	var sun_fade: float=clock.sun.self_modulate.a
 	var moon_fade: float=clock.moon.self_modulate.a
-	_orb(_sun,clock.sun.position,13.5,sun_fade)
-	_orb(_moon,clock.moon.position,9.5,moon_fade)
+	var along:=Vector2(sky_shift,0)
+	_orb(_sun,clock.sun.position+along,13.5,sun_fade)
+	_orb(_moon,clock.moon.position+along,9.5,moon_fade)
+	_sky_paint.set_shader_parameter("shift",sky_shift)
+	_cloud_paint.set_shader_parameter("shift",sky_shift)
 	# It only rocks a little: the same lit face always looks at the bay.
 	_moon.rotation.y=.22*sin(now*.01)
 	_sky_paint.set_shader_parameter("tint",tint)
@@ -462,10 +468,10 @@ func _present_sky(phase: float, now: float) -> void:
 	_present_gulls(now)
 	# The lane of light on the sea lies under whichever body is up.
 	var lane:=Color("ffcf94",sun_fade*.85)
-	var lane_x: float=clock.sun.position.x*PX
+	var lane_x: float=(clock.sun.position.x+sky_shift)*PX
 	if moon_fade>sun_fade:
 		lane=Color("b5d3ee",moon_fade*.55)
-		lane_x=clock.moon.position.x*PX
+		lane_x=(clock.moon.position.x+sky_shift)*PX
 	for paint in [_sea_paint]+_far_water:
 		paint.set_shader_parameter("light_x",lane_x)
 		paint.set_shader_parameter("light_ink",lane)
@@ -481,7 +487,7 @@ func _present_gulls(now: float) -> void:
 		var way:=1.0 if i%2==0 else -1.0
 		var pace:=3.5*gull_pace*(.82+.09*float((i*5+1)%6))
 		var along:=fposmod(span*(i*.382+.16)+now*pace,span)-GULL_MARGIN
-		var x:=along if way>0.0 else sky-along
+		var x:=(along if way>0.0 else sky-along)+sky_shift*.5
 		var slow:=now*.23+i*1.7
 		var quick:=now*.41+i*2.9
 		var climb:=(5.0*.23*cos(slow)+2.0*.41*cos(quick))/pace

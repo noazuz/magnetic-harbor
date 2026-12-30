@@ -5,6 +5,8 @@ uniform vec3 eye = vec3(35.0,2.2,65.0);
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float stars = 0.0;
 uniform float sea_time = 0.0;
+// Pixels by which the sky has followed the camera.
+uniform float shift = 0.0;
 uniform vec2 sun_at = vec2(280.0,40.0);
 uniform vec2 moon_at = vec2(280.0,40.0);
 uniform float sun = 1.0;
@@ -21,7 +23,7 @@ void vertex() {
 
 void fragment() {
 	vec2 seen=eye.xy+(place.xy-eye.xy)*eye.z/(eye.z-place.z);
-	vec2 p=vec2(seen.x*10.0,92.0-seen.y*10.0);
+	vec2 p=vec2(seen.x*10.0-shift,92.0-seen.y*10.0);
 	// Under the water line the open sea behind the picture shows instead.
 	if (p.y>92.0) discard;
 	float v=p.y/88.0;

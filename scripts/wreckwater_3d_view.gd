@@ -5,7 +5,17 @@ const MODEL := "res://art/models/wreckwater.glb"
 const SeaMotion = preload("res://scripts/boat_sea_motion.gd")
 const Water = preload("res://scripts/wreckwater_environment.gd")
 
+## Яку частку руху камери вбік видно в кожному шарі тла: 1 — летить разом із
+## картою, 0 — стоїть на екрані. Ігрової карти це не змінює.
+@export_range(0.0, 1.0, .01) var рух_неба: float = .04
+@export_range(0.0, 1.0, .01) var рух_далекого_берега: float = .10
+@export_range(0.0, 1.0, .01) var рух_променів: float = .45
+## Три ряди скель у тлі, від ближнього до далекого.
+@export var рух_скель: Vector3 = Vector3(.40, .29, .20)
+
 var _width: float
+## Pieces of scenery behind the canyon: [node, middle depth, share of movement].
+var _remote: Array = []
 
 # Defer the second viewport and the canyon until the first voyage.
 func _ready() -> void:
@@ -42,11 +52,37 @@ func bring_to_life(renderer: Node2D, state: State) -> void:
 		life.gull_pace = швидкість_чайок
 		life.build(renderer, state, _camera)
 		_animate_materials(.72)
+		_find_remote()
 	# The surface coordinator restores the shore on each arrival.
 	var surface := get_parent().get_node("Surface")
 	for layer in ["Sky", "Shore", "Weather", "ShoreWeather", "SeaSurface", "DayNightCycle/Sun", "DayNightCycle/Moon", "DayNightCycle/Stars"]:
 		surface.get_node(layer).hide()
 	_shown = Vector3(INF, INF, INF)
+
+func _find_remote() -> void:
+	life._wall.set_shader_parameter("centre", (_width - State.VIEW.x) * .5)
+	for row in range(3):
+		for piece in _view.find_children("Basalt_%d_*" % row, "MeshInstance3D", true, false):
+			_remote.append([piece, [30.0, 46.0, 68.0][row], рух_скель[row]])
+	for id in ["Headland", "Lighthouse"]:
+		for piece in _view.find_children(id, "MeshInstance3D", true, false):
+			_remote.append([piece, 192.0, рух_далекого_берега])
+
+## The eye goes only part of the way with the player, for the sake of the
+## canyon. Whatever lies far behind it makes up the rest here, so that distant
+## things hardly stir while the magnet swings from side to side.
+func present(camera: Vector2, phase: float, time: float) -> void:
+	if life != null:
+		var aside := camera.x - (_width - State.VIEW.x) * .5
+		for item in _remote:
+			var shrink: float = DISTANCE / (DISTANCE + item[1])
+			var seen := 1.0 - паралакс * (1.0 - shrink)
+			(item[0] as Node3D).position.x = aside * PX * (seen - item[2]) / shrink
+		life.sky_shift = aside * (1.0 - рух_неба)
+		_shafts.material.set_shader_parameter("shift", aside * (1.0 - рух_променів))
+		for paint in _paints:
+			paint.set_shader_parameter("follow", aside * PX * (1.0 - паралакс))
+	super.present(camera, phase, time)
 
 class OceanWeather extends Life:
 	func build(renderer: Node2D, state: State, camera: Camera3D) -> void:

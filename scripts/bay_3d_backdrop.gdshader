@@ -5,6 +5,8 @@ render_mode unshaded;
 uniform vec2 size = vec2(960.0,528.0);
 uniform float sea_time = 0.0;
 uniform bool shafts_only = false;
+// Pixels by which the shafts have followed the camera.
+uniform float shift = 0.0;
 
 float shaft(float x, float width, float seed) {
 	float cell=x/width+seed;
@@ -15,7 +17,7 @@ float shaft(float x, float width, float seed) {
 
 void fragment() {
 	vec2 p=UV*size;
-	float slant=p.x+p.y*.34;
+	float slant=p.x-shift+p.y*.34;
 	float light=shaft(slant+sin(sea_time*.11)*7.0,74.0,.3)*.7+shaft(slant-sin(sea_time*.08)*9.0,43.0,1.7)*.5;
 	light*=exp(-p.y/210.0)*(.8+.2*sin(sea_time*.4+slant*.02));
 	if (shafts_only) {
