@@ -77,11 +77,11 @@ func open_reveal(target_global: Vector2) -> void:
 	set_process_input(true)
 	shade.modulate.a = 0.0
 	panel.modulate.a = 0.0
-	panel.scale = Vector2.ONE * 0.96
+	panel.scale = Vector2.ONE * .8 * 0.96
 	_entrance = create_tween().set_parallel(true)
 	_entrance.tween_property(shade, "modulate:a", 1.0, поява_за)
 	_entrance.tween_property(panel, "modulate:a", 1.0, поява_за)
-	_entrance.tween_property(panel, "scale", Vector2.ONE, поява_за).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_entrance.tween_property(panel, "scale", Vector2.ONE*.8, поява_за).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 ## Safe to call on a slot reset. Cancels without advancing the quest.
 func reset_reveal() -> void:
@@ -105,7 +105,7 @@ func reset_reveal() -> void:
 	bottle.hide()
 	shade.modulate.a = 1.0
 	panel.modulate.a = 1.0
-	panel.scale = Vector2.ONE
+	panel.scale = Vector2.ONE*.8
 	panel.show()
 	_set_lid(0.0)
 	state = RevealState.CLOSED

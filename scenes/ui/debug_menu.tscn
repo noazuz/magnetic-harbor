@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/debug_menu.gd" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="theme"]
 
+[ext_resource type="Script" path="res://scripts/ui_fit_label_r114.gd" id="R114FitLabel"]
+
 [node name="DebugMenu" type="Control"]
 process_mode = 3
 visible = false
@@ -40,6 +42,8 @@ offset_bottom = 158.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(302.0000, 158.0000)
 
 [node name="Title" type="Label" parent="Panel"]
 offset_left = 16.0
@@ -83,6 +87,7 @@ text = "Dive · this session"
 horizontal_alignment = 0
 vertical_alignment = 1
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Voyage" type="Control" parent="Panel"]
 offset_left = 210.0
@@ -103,6 +108,7 @@ text = "Voyage · saved"
 horizontal_alignment = 0
 vertical_alignment = 1
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Undo" type="Control" parent="Panel"]
 offset_left = 404.0
@@ -123,6 +129,7 @@ text = "Take back"
 horizontal_alignment = 0
 vertical_alignment = 1
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Charge" type="Button" parent="Panel/Dive"]
 offset_left = 0.0
@@ -295,6 +302,7 @@ text = "No saved cheats yet."
 horizontal_alignment = 0
 vertical_alignment = 1
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Log" type="VBoxContainer" parent="Panel/Undo"]
 offset_left = 0.0
@@ -379,6 +387,7 @@ text = "Save point"
 horizontal_alignment = 0
 vertical_alignment = 1
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="LoadPoint" type="Button" parent="Panel/Undo"]
 offset_left = 0.0

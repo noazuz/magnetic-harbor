@@ -9,9 +9,9 @@ const CREAM := Color("#eee0ba")
 const GOLD := Color("#ffe1a0")
 const SALE_TRAIL_SECONDS := 1.10
 const PICKUP_PEAK_SCALE := 0.15
-const DOCK_NUMBER_WIDTH := 34.0
-const STOCK_NUMBER_WIDTH := 22.0
-const DOCK_END_MARGIN := 7.0
+const DOCK_NUMBER_WIDTH := 52.0
+const STOCK_NUMBER_WIDTH := 34.0
+const DOCK_END_MARGIN := 9.0
 var game
 @onready var dock: Control = $Pier
 @onready var dock_plate: Panel = $Pier/Background
@@ -78,16 +78,16 @@ func _ink(label: Label, tint: Color) -> void:
 ## The plaque stays compact for small numbers and grows for long ones.
 var _dock_text := ""
 func _fit_dock() -> void:
-	var shown := wallet.text+"|"+stock.text
-	if shown==_dock_text: return
+	var shown:=wallet.text+"|"+stock.text
+	if shown==_dock_text:return
 	_dock_text=shown
-	wallet.size.x=maxf(DOCK_NUMBER_WIDTH,wallet.get_minimum_size().x)
-	stock.size.x=maxf(STOCK_NUMBER_WIDTH,stock.get_minimum_size().x)
-	dock_plate.size.x=wallet.position.x+wallet.size.x+DOCK_END_MARGIN-dock_plate.position.x
-	stock_plate.position.x=dock_plate.position.x+dock_plate.size.x+3.0
-	dock_bag.position.x=stock_plate.position.x+5.0
-	stock.position.x=dock_bag.position.x+dock_bag.size.x+3.0
-	stock_plate.size.x=stock.position.x+stock.size.x+DOCK_END_MARGIN-stock_plate.position.x
+	# Exact source plate geometry remains fixed. Unusually long real values
+	# fit by smaller font rather than stretching the approved artwork.
+	for label in [wallet,stock]:
+		var font:Font=label.get_theme_font("font")
+		var point:=14
+		while point>7 and font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,point).x>label.size.x-2:point-=1
+		label.add_theme_font_size_override("font_size",point)
 	stock_gain_origin.x=stock.position.x
 
 func refresh() -> void:
@@ -125,12 +125,14 @@ func refresh() -> void:
 		coin_icon.scale = Vector2(1.0-0.07*gain,1.0+0.16*gain)
 		coin_icon.rotation = -0.12 * gain
 		coin_icon.modulate = Color.WHITE.lerp(Color("#fff1c3"), gain)
+		dock_plate.modulate=Color.WHITE.lerp(Color("#fff0bb"),gain*.35)
 		wallet.text = str(game.wallet_shown())
 		_ink(wallet, INK.lerp(GOLD, gain * 0.67))
 		var stock_pulse: float = clampf(game.stock_pop_left / game.tuning.stock_pop_seconds, 0, 1)
 		var settle := sin(stock_pulse*PI)
 		dock_bag.scale = Vector2(1.0+0.13*settle,1.0-0.07*settle)
 		dock_bag.rotation = 0.07*settle
+		stock_plate.modulate=Color.WHITE.lerp(Color("#9eeaea"),settle*.25)
 		stock.text = str(game.ledger.total_quantity())
 		_fit_dock()
 		_layout_top_instruments()
@@ -173,13 +175,14 @@ func _layout_top_instruments()->void:
 	var gauge_x:=clampf(centered_x,left_edge,right_edge-experience_meter.size.x) if fits_top else centered_x
 	if tutorial_plate.visible:
 		var width:=tutorial_plate.size.x
+		tutorial_plate.pivot_offset=Vector2(width*.5,0.0)
 		if left_edge+width<=right_edge:
 			tutorial_plate.position=Vector2(clampf(290.0-width*.5,left_edge,right_edge-width),7.0)
 		else:
 			tutorial_plate.position=Vector2(290.0-width*.5,43.0)
 		experience_meter.position=Vector2(gauge_x,tutorial_plate.position.y+35.0)
 	else:
-		experience_meter.position=Vector2(gauge_x,8.0 if fits_top else 43.0)
+		experience_meter.position=Vector2(gauge_x,2.68 if fits_top else 43.0)
 
 ## The line gauge appears with the first threat and stays while it is worn.
 func _refresh_line_health() -> void:
@@ -267,6 +270,12 @@ func _refresh_progression() -> void:
 	if game==null or game.progression==null:return
 	var model=game.progression
 	var cap:int=model.next_level_xp()
+	var live_level:Label=experience_meter.get_node("LevelText")
+	var live_xp:Label=experience_meter.get_node("XpText")
+	var level_text:="Level %d" % model.level
+	var xp_text:="%d / %d XP" % [model.xp,cap] if cap>0 else "MAX LEVEL"
+	if live_level.text!=level_text:live_level.text=level_text
+	if live_xp.text!=xp_text:live_xp.text=xp_text
 	var target:=clampf(float(model.xp)/float(cap),0.0,1.0) if cap>0 else 1.0
 	# A new slot/load seeds the real ratio silently; it never impersonates gain.
 	if _xp_model!=model or _xp_last_total<0 or model.total_xp<_xp_last_total:
@@ -278,8 +287,14 @@ func _refresh_progression() -> void:
 	_xp_last_total=model.total_xp
 	_xp_last_level=model.level
 	var can_show:bool=is_instance_valid(game.talent_ui) and game.can_open_talents()
-	skills_button.visible=can_show
-	skill_points_badge.visible=can_show and model.points>0
+	var book_open:bool=is_instance_valid(game.talent_ui) and game.talent_ui.is_open
+	var modal_chrome:bool=(book_open or game.dock_panel_open()) and game.mode==game.SURFACE_AIM and game.tutorial_stage()==game.Tutorial.Stage.COMPLETE and not game.title_menu.visible and not game.dialogue.visible and not game.debug_menu.visible
+	skills_button.visible=can_show or modal_chrome
+	skills_button.disabled=not can_show
+	skills_button.mouse_filter=Control.MOUSE_FILTER_STOP if can_show else Control.MOUSE_FILTER_IGNORE
+	skills_button.focus_mode=Control.FOCUS_ALL if can_show else Control.FOCUS_NONE
+	skill_points_badge.visible=skills_button.visible and model.points>0
+	$MapModalArt.visible=modal_chrome and game.ledger.treasure_quest==game.CatchLedger.TreasureQuest.MAP_UNLOCKED and not game.map_button.visible
 	if skill_points_number.text!=str(model.points):skill_points_number.text=str(model.points)
 	skills_button.accessibility_name="Open Talent Chart, %d available skill points" % model.points
 

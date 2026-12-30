@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/ui/fonts/source_serif4/SourceSerif4-Variable.ttf" id="Source"]
+
+[resource]
+base_font = ExtResource("Source")
+variation_opentype = {"opsz": 8.0, "wght": 520.0}
+opentype_features = {"lnum": 1, "tnum": 1}

@@ -10,6 +10,8 @@
 
 [ext_resource type="Shader" path="res://scripts/title_tilt.gdshader" id="tilt"]
 
+[ext_resource type="Script" path="res://scripts/ui_fit_label_r114.gd" id="R114FitLabel"]
+
 [sub_resource type="ShaderMaterial" id="Lettering"]
 resource_local_to_scene = true
 shader = ExtResource("tilt")
@@ -36,6 +38,8 @@ color = Color(0.024, 0.078, 0.108, 0)
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(320.0000, 180.0000)
 
 [node name="Logo" type="Control" parent="MainScreen"]
 offset_right = 640.0
@@ -72,6 +76,8 @@ theme_type_variation = &"Magnetic"
 text = "MAGNETIC"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="HarborTitle" type="Label" parent="MainScreen/Logo/Canvas/LogoText"]
 offset_left = 0.0
@@ -82,6 +88,8 @@ theme_type_variation = &"Harbor"
 text = "HARBOR"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Emblem" type="Node2D" parent="MainScreen/Logo/Canvas/LogoText"]
 position = Vector2(320, 142)
@@ -128,6 +136,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"Primary"
 text = "Start"
 script = ExtResource("button")
+clip_text = true
 
 [node name="Settings" type="Button" parent="MainScreen"]
 offset_left = 235.0
@@ -138,6 +147,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"MenuAction"
 text = "Settings"
 script = ExtResource("button")
+clip_text = true
 
 [node name="Exit" type="Button" parent="MainScreen"]
 offset_left = 235.0
@@ -148,6 +158,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"MenuAction"
 text = "Exit"
 script = ExtResource("button")
+clip_text = true
 
 [node name="Pause" type="Panel" parent="."]
 visible = false
@@ -155,6 +166,8 @@ offset_left = 211.0
 offset_top = 41.0
 offset_right = 429.0
 offset_bottom = 319.0
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(109.0000, 139.0000)
 
 [node name="Header" type="Label" parent="Pause"]
 offset_right = 218.0
@@ -163,6 +176,8 @@ offset_bottom = 46.0
 horizontal_alignment = 1
 theme_type_variation = &"Heading"
 text = "Paused"
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Resume" type="Button" parent="Pause"]
 offset_left = 21.0
@@ -171,6 +186,7 @@ offset_top = 50.0
 offset_bottom = 86.0
 text = "Resume"
 script = ExtResource("button")
+clip_text = true
 
 [node name="Load" type="Button" parent="Pause"]
 offset_left = 21.0
@@ -179,6 +195,7 @@ offset_top = 94.0
 offset_bottom = 130.0
 text = "Load"
 script = ExtResource("button")
+clip_text = true
 
 [node name="Settings" type="Button" parent="Pause"]
 offset_left = 21.0
@@ -187,6 +204,7 @@ offset_top = 138.0
 offset_bottom = 174.0
 text = "Settings"
 script = ExtResource("button")
+clip_text = true
 
 [node name="TitleMenu" type="Button" parent="Pause"]
 offset_left = 21.0
@@ -195,6 +213,7 @@ offset_top = 182.0
 offset_bottom = 218.0
 text = "Exit to menu"
 script = ExtResource("button")
+clip_text = true
 
 [node name="Exit" type="Button" parent="Pause"]
 offset_left = 21.0
@@ -203,6 +222,7 @@ offset_top = 226.0
 offset_bottom = 262.0
 text = "Exit game"
 script = ExtResource("button")
+clip_text = true
 
 [node name="Voyages" type="Panel" parent="."]
 visible = false
@@ -210,6 +230,8 @@ offset_left = 143.0
 offset_top = 47.0
 offset_right = 497.0
 offset_bottom = 313.0
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(177.0000, 133.0000)
 
 [node name="Header" type="Label" parent="Voyages"]
 offset_left = 12.0
@@ -220,6 +242,8 @@ theme_type_variation = &"Heading"
 text = "Choose a save"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Divider" type="TextureRect" parent="Voyages"]
 offset_left = 27.0
@@ -259,6 +283,8 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(1, 0.68235, 0.56471, 1)
 theme_override_font_sizes/font_size = 12
 text_overrun_behavior = 3
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Back" type="Button" parent="Voyages"]
 offset_left = 121.0
@@ -268,6 +294,7 @@ offset_bottom = 248.0
 mouse_default_cursor_shape = 2
 text = "Back"
 script = ExtResource("button")
+clip_text = true
 
 [node name="Settings" type="Panel" parent="."]
 visible = false
@@ -276,6 +303,8 @@ offset_top = 42.0
 offset_right = 497.0
 offset_bottom = 318.0
 script = ExtResource("settings")
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(177.0000, 138.0000)
 
 [node name="Header" type="Label" parent="Settings"]
 offset_left = 12.0
@@ -286,6 +315,8 @@ theme_type_variation = &"Heading"
 text = "Settings"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Divider" type="TextureRect" parent="Settings"]
 offset_left = 27.0
@@ -304,6 +335,8 @@ offset_bottom = 90.0
 text = "Music"
 horizontal_alignment = 0
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Music" type="HSlider" parent="Settings"]
 offset_left = 147.0
@@ -321,6 +354,8 @@ offset_bottom = 90.0
 text = "50%"
 horizontal_alignment = 2
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="EffectsLabel" type="Label" parent="Settings"]
 offset_left = 31.0
@@ -330,6 +365,8 @@ offset_bottom = 126.0
 text = "Sound effects"
 horizontal_alignment = 0
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Effects" type="HSlider" parent="Settings"]
 offset_left = 147.0
@@ -347,6 +384,8 @@ offset_bottom = 126.0
 text = "50%"
 horizontal_alignment = 2
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="FullscreenLabel" type="Label" parent="Settings"]
 offset_left = 31.0
@@ -356,6 +395,8 @@ offset_bottom = 163.0
 text = "Fullscreen"
 horizontal_alignment = 0
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Fullscreen" type="Button" parent="Settings"]
 offset_left = 213.0
@@ -365,6 +406,7 @@ offset_bottom = 163.0
 mouse_default_cursor_shape = 2
 text = "On"
 script = ExtResource("button")
+clip_text = true
 
 [node name="MotionLabel" type="Label" parent="Settings"]
 offset_left = 31.0
@@ -374,6 +416,8 @@ offset_bottom = 201.0
 text = "Menu motion"
 horizontal_alignment = 0
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Motion" type="Button" parent="Settings"]
 offset_left = 213.0
@@ -383,6 +427,7 @@ offset_bottom = 201.0
 mouse_default_cursor_shape = 2
 text = "Full"
 script = ExtResource("button")
+clip_text = true
 
 [node name="Warning" type="Label" parent="Settings"]
 offset_left = 10.0
@@ -395,6 +440,8 @@ vertical_alignment = 1
 visible = false
 theme_override_colors/font_color = Color(1, 0.68235, 0.56471, 1)
 theme_override_font_sizes/font_size = 12
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Back" type="Button" parent="Settings"]
 offset_left = 121.0
@@ -404,6 +451,7 @@ offset_bottom = 255.0
 mouse_default_cursor_shape = 2
 text = "Back"
 script = ExtResource("button")
+clip_text = true
 
 [node name="SaveTimer" type="Timer" parent="Settings"]
 one_shot = true
@@ -415,6 +463,8 @@ offset_left = 143.0
 offset_top = 104.0
 offset_right = 497.0
 offset_bottom = 256.0
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(177.0000, 76.0000)
 
 [node name="Header" type="Label" parent="ExitPrompt"]
 offset_left = 12.0
@@ -425,6 +475,8 @@ theme_type_variation = &"Heading"
 text = "Exit"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Divider" type="TextureRect" parent="ExitPrompt"]
 offset_left = 27.0
@@ -443,6 +495,8 @@ offset_bottom = 85.0
 text = "Exit the game?"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Cancel" type="Button" parent="ExitPrompt"]
 offset_left = 51.0
@@ -452,6 +506,7 @@ offset_bottom = 130.0
 mouse_default_cursor_shape = 2
 text = "Cancel"
 script = ExtResource("button")
+clip_text = true
 
 [node name="QuitGame" type="Button" parent="ExitPrompt"]
 offset_left = 188.0
@@ -461,6 +516,7 @@ offset_bottom = 130.0
 mouse_default_cursor_shape = 2
 text = "Exit"
 script = ExtResource("button")
+clip_text = true
 
 [node name="AudioSettings" type="Node" parent="."]
 

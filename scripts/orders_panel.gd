@@ -45,7 +45,11 @@ func refresh() -> void:
 	if not _refresh_shell(): return
 	var orders=game.ledger.orders
 	# The dock button warms up as soon as something can be handed over.
-	open_button.add_theme_color_override("font_color",GOLD_COLOR if orders.any_ready(game.ledger.inventory) else TEXT_COLOR)
+	var ready:bool=orders.any_ready(game.ledger.inventory)
+	if open_button.has_meta("r110_sculpted_hud"):
+		var caption:Label=open_button.get_node("SculptedCaption")
+		caption.add_theme_color_override("font_color",GOLD_COLOR if ready else TEXT_COLOR)
+	else:open_button.add_theme_color_override("font_color",GOLD_COLOR if ready else TEXT_COLOR)
 	if not is_open: return
 	for index in range(cards.size()):
 		cards[index].visible=index<orders.board.size()

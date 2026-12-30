@@ -111,10 +111,10 @@ func open_map() -> void:
 	set_navigation_enabled(false)
 	modulate.a = 0.0
 	_frame.pivot_offset = _frame.size * 0.5
-	_frame.scale = Vector2(0.975, 0.975)
+	_frame.scale = Vector2.ONE*.8*.975
 	_transition = create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_transition.tween_property(self, "modulate:a", 1.0, open_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_transition.tween_property(_frame, "scale", Vector2.ONE, open_duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_transition.tween_property(_frame, "scale", Vector2.ONE*.8, open_duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_transition.finished.connect(_finish_open, CONNECT_ONE_SHOT)
 
 func close_map(animated: bool = true, notify: bool = true, origin: Button=null) -> void:
@@ -137,7 +137,7 @@ func close_map(animated: bool = true, notify: bool = true, origin: Button=null) 
 	_frame.pivot_offset = _frame.size * 0.5
 	_transition = create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_transition.tween_property(self, "modulate:a", 0.0, close_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_transition.tween_property(_frame, "scale", Vector2(0.985, 0.985), close_duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_transition.tween_property(_frame, "scale", Vector2.ONE*.8*.985, close_duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_transition.finished.connect(_finish_close.bind(notify), CONNECT_ONE_SHOT)
 
 func _cancel_transition() -> void:
@@ -159,7 +159,8 @@ func _finish_close(notify: bool) -> void:
 	_study_elapsed=0.0
 	hide()
 	modulate.a = 1.0
-	_frame.scale = Vector2.ONE
+	_frame.scale = Vector2.ONE*.8
+	_frame.pivot_offset=_frame.size*.5
 	_closing = false
 	if notify:
 		map_closed.emit()

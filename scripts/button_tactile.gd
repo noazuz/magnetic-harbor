@@ -21,6 +21,7 @@ var _icon: Texture2D
 var _focused := false
 var _settling := false
 var _activation_locked := false
+var _dialogue_control:=false
 
 func bind(button: Button, profile: MotionTuning, reduced: bool) -> void:
 	target = button
@@ -78,10 +79,11 @@ func _refresh_theme() -> void:
 			dialogue_control=true
 			break
 		ancestor=ancestor.get_parent()
+	_dialogue_control=dialogue_control
 	focus_ring.add_theme_stylebox_override("panel", preload("res://scenes/ui/copper/button_focus.tres") if dialogue_control else preload("res://scenes/ui/brass_r102/button_focus.tres"))
 	# Only the four sculpted shop categories use their own silhouette
 	# navigation halo; other controls (especially dialogue) are untouched.
-	if target.has_meta("r105_sculpted_category") and target.has_theme_stylebox_override("focus"):
+	if (target.has_meta("r105_sculpted_category") or target.has_meta("r110_sculpted_hud") or target.has_meta("r114_single_surface")) and target.has_theme_stylebox_override("focus"):
 		focus_ring.add_theme_stylebox_override("panel",target.get_theme_stylebox("focus"))
 	sync_visual(true)
 
@@ -100,6 +102,13 @@ func sync_visual(force := false) -> void:
 	_focused = focused
 	visual.text = target.text
 	visual.icon = target.icon
+	if not _dialogue_control and target.clip_text:
+		var font:=target.get_theme_font("font")
+		var fs:=target.get_theme_font_size("font_size")
+		var room:=maxf(2.0,target.size.x-7.0)
+		if target.icon!=null:room=maxf(2.0,room-float(target.get_theme_constant("icon_max_width"))-3.0)
+		while fs>7 and (font.get_string_size(target.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>room or font.get_height(fs)>target.size.y-2.0):fs-=1
+		visual.add_theme_font_size_override("font_size",fs)
 	visual.disabled = target.disabled
 	var style: StringName = &"normal"
 	var font_key: StringName = &"font_color"
@@ -193,6 +202,9 @@ func _restore_parts() -> void:
 func _pose(factor: float, shift: float) -> void:
 	_draw_factor = factor
 	_draw_shift = shift
+	if target.has_meta("r114_single_surface"):
+		factor=lerpf(1.0,factor,.22)
+		shift*=.22
 	visual.scale = Vector2.ONE * factor
 	visual.position = Vector2(0, shift)
 	var center := target.size * 0.5

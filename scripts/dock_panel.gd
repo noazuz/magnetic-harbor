@@ -37,6 +37,7 @@ var opening: Tween
 var pulse: Tween
 var coin_icon: Texture2D
 var panel_rest := Vector2.ZERO
+var panel_rest_scale:=Vector2.ONE
 
 ## The ledger animation paints only; every clickable control stays stationary.
 class LedgerInk extends Control:
@@ -123,6 +124,7 @@ func bind(owner_game) -> void:
 	overlay = $Backing
 	panel = $Backing/Panel
 	panel_rest = panel.position
+	panel_rest_scale=panel.scale
 	balance_label = panel.get_node("Balance")
 	coin_icon = panel.get_node("BalanceIcon").texture
 	close_button = panel.get_node("Close")
@@ -137,7 +139,7 @@ func bind(owner_game) -> void:
 	closing_leaf = Panel.new()
 	closing_leaf.name = "ClosingPage"
 	closing_leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	closing_leaf.add_theme_stylebox_override("panel", preload("res://scenes/ui/brass_r102/panel.tres"))
+	closing_leaf.add_theme_stylebox_override("panel", panel.get_theme_stylebox("panel"))
 	closing_leaf.size = panel.size
 	closing_leaf.position = panel_rest
 	closing_leaf.pivot_offset = panel.size * 0.5
@@ -222,20 +224,21 @@ func _cancel_opening() -> void:
 		opening.kill()
 	if panel != null:
 		panel.position = panel_rest
+		panel.scale=panel_rest_scale
 		panel.modulate.a = 1.0
 	if visual_ink != null:
 		visual_ink.reset()
 
 func _flip_closed() -> void:
-	if closing_leaf == null:
+	if closing_leaf == null or ButtonFeedback.reduced_motion:
 		return
 	if closing_motion != null and closing_motion.is_valid():
 		closing_motion.kill()
 	closing_leaf.show()
-	closing_leaf.scale = Vector2.ONE
+	closing_leaf.scale = panel_rest_scale
 	closing_leaf.modulate = Color(1,1,1,0.55)
 	closing_motion = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	closing_motion.tween_property(closing_leaf, "scale:x", 0.04, open_seconds)
+	closing_motion.tween_property(closing_leaf, "scale", panel_rest_scale*.96, open_seconds)
 	closing_motion.tween_property(closing_leaf, "modulate:a", 0.0, open_seconds)
 	closing_motion.chain().tween_callback(closing_leaf.hide)
 
@@ -245,9 +248,15 @@ func _play_opening() -> void:
 		closing_motion.kill()
 	if closing_leaf != null:
 		closing_leaf.hide()
-	panel.modulate.a = 0.48
-	opening = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	opening.tween_property(panel, "modulate:a", 1.0, open_seconds)
+	if ButtonFeedback.reduced_motion:return
+	panel.pivot_offset=panel.size*.5
+	panel.modulate.a=.25
+	panel.scale=panel_rest_scale*.985
+	panel.position=panel_rest+Vector2(0,4)
+	opening=create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	opening.tween_property(panel,"modulate:a",1.0,open_seconds)
+	opening.tween_property(panel,"scale",panel_rest_scale,open_seconds)
+	opening.tween_property(panel,"position",panel_rest,open_seconds)
 
 func _press_visual(_button: Button) -> void:
 	# The shared native button feedback owns the mechanical press.
@@ -256,13 +265,13 @@ func _press_visual(_button: Button) -> void:
 func _stamp_visual(button: Button, trade: bool = true, payment: bool = false) -> void:
 	if visual_ink == null or not is_open:
 		return
-	var anchor := panel.get_global_rect().position
-	var button_rect := button.get_global_rect()
-	var start := button_rect.get_center() - anchor
+	var to_panel:=panel.get_global_transform().affine_inverse()
+	var start:=to_panel*button.get_global_transform()* (button.size*.5)
 	if trade:
-		var inset := button.get_theme_stylebox("normal").get_margin(SIDE_LEFT)
-		start.x = button_rect.position.x + inset + 6.5 - anchor.x
-	var finish := (panel.get_node("BalanceIcon") as Control).get_global_rect().get_center() - anchor
+		var inset:=button.get_theme_stylebox("normal").get_margin(SIDE_LEFT)
+		start.x=(to_panel*button.get_global_transform()*Vector2(inset+6.5,button.size.y*.5)).x
+	var coin_node:Control=panel.get_node("BalanceIcon")
+	var finish:=to_panel*coin_node.get_global_transform()*(coin_node.size*.5)
 	visual_ink.stamp(start,finish,coin_icon,trade,payment)
 
 
@@ -284,7 +293,14 @@ func _refresh_shell() -> bool:
 	var another_open := false
 	for other in _other_panels():
 		another_open = another_open or other.is_open
-	open_button.visible = at_dock and not is_open and not another_open
+	var book_open: bool=is_instance_valid(game.talent_ui) and game.talent_ui.is_open
+	var usable:=at_dock and not is_open and not another_open
+	var chrome:bool=open_button.has_meta("r110_sculpted_hud") and (is_open or another_open or book_open) and game.mode==game.SURFACE_AIM and not game.title_menu.visible and not game.dialogue.visible and not game.debug_menu.visible and game.tutorial_allows_panel(self)
+	open_button.visible = usable or chrome
+	if open_button.has_meta("r110_sculpted_hud"):
+		open_button.disabled=not usable
+		open_button.mouse_filter=Control.MOUSE_FILTER_STOP if usable else Control.MOUSE_FILTER_IGNORE
+		open_button.focus_mode=Control.FOCUS_ALL if usable else Control.FOCUS_NONE
 	overlay.visible = at_dock and is_open
 	if at_dock:
 		balance_label.text = _wallet_text(game.ledger.coins)

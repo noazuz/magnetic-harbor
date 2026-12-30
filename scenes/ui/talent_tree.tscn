@@ -4,12 +4,25 @@
 [ext_resource type="Script" path="res://scripts/talent_book_opening.gd" id="Opening"]
 [ext_resource type="Script" path="res://scripts/talent_chart_lines.gd" id="Routes"]
 [ext_resource type="Theme" path="res://scenes/ui/brass_enamel_theme.tres" id="Theme"]
-[ext_resource type="Texture2D" path="res://art/ui/talent/captains_log_r69.png" id="Chart"]
-[ext_resource type="Texture2D" path="res://art/ui/talent/captains_log_closed_r83.png" id="Cover"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/book_open.png" id="Chart"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/book_cover.png" id="Cover"]
 
 [ext_resource type="Script" path="res://scripts/nautical_meter.gd" id="NauticalMeter"]
 [ext_resource type="Script" path="res://scripts/experience_meter.gd" id="ExperienceMeter"]
 [ext_resource type="Shader" path="res://scripts/talent_illustration_gray.gdshader" id="Grayscale"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/parchment.tres" id="V2Parchment"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/key.tres" id="V2Key"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/hud_plate.tres" id="V2HudPlate"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/buy_r111.tres" id="R111_buy"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/buy_hover_r111.tres" id="R111_buy_hover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/buy_pressed_r111.tres" id="R111_buy_pressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/buy_locked_r111.tres" id="R111_buy_locked"]
+
+[ext_resource type="FontVariation" path="res://scenes/ui/variant2/heading_r111.tres" id="R111Heading"]
+
+[ext_resource type="Script" path="res://scripts/ui_fit_label_r114.gd" id="R114FitLabel"]
 
 [sub_resource type="ShaderMaterial" id="MonochromeArt"]
 shader = ExtResource("Grayscale")
@@ -27,14 +40,15 @@ visible = false
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 0
-color = Color(0.019, 0.035, 0.068, 0.79)
+color = Color(0.019,0.035,0.068,0.13)
 
 [node name="ChartPanel" type="Control" parent="Backing"]
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 630.0
-offset_bottom = 350.0
+offset_left = 121.6000
+offset_top = 95.2000
+offset_right = 741.6000
+offset_bottom = 435.2000
 mouse_filter = 0
+scale = Vector2(0.64, 0.64)
 
 [node name="ChartArtwork" type="TextureRect" parent="Backing/ChartPanel"]
 offset_right = 620.0
@@ -48,47 +62,62 @@ stretch_mode = 0
 
 
 [node name="LevelWell" type="Panel" parent="Backing/ChartPanel"]
-offset_left = 330.0
-offset_top = 12.0
-offset_right = 475.0
-offset_bottom = 48.0
+offset_left = 337.0
+offset_top = 22.0
+offset_right = 479.0
+offset_bottom = 61.0
 mouse_filter = 2
+theme_override_styles/panel = ExtResource("V2HudPlate")
+
+visible = false
 
 [node name="PointWell" type="Panel" parent="Backing/ChartPanel"]
-offset_left = 477.0
-offset_top = 16.0
-offset_right = 569.0
-offset_bottom = 44.0
+offset_left = 480.0
+offset_top = 25.0
+offset_right = 580.0
+offset_bottom = 57.0
 mouse_filter = 2
+theme_override_styles/panel = ExtResource("V2HudPlate")
 
 [node name="Level" type="Label" parent="Backing/ChartPanel"]
-offset_left = 338.0
-offset_top = 14.0
-offset_right = 390.0
-offset_bottom = 30.0
+offset_left = 351.0
+offset_top = 22.0
+offset_right = 419.0
+offset_bottom = 38.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.94, 0.85, 0.67, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.14,0.08,0.04,1)
 text = "Level 1"
-horizontal_alignment = 0
+horizontal_alignment = 1
+theme_override_styles/normal = ExtResource("V2Parchment")
+
+z_index = 2
+
+theme_override_fonts/font = ExtResource("R111Heading")
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Experience" type="Label" parent="Backing/ChartPanel"]
-offset_left = 338.0
-offset_top = 32.0
-offset_right = 390.0
-offset_bottom = 45.0
+offset_left = 420.0
+offset_top = 22.0
+offset_right = 476.0
+offset_bottom = 38.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 8
-theme_override_colors/font_color = Color(0.83,0.89,0.83,1)
+theme_override_colors/font_color = Color(0.24,0.14,0.08,1)
 text = "0 / 24 XP"
-horizontal_alignment = 0
+horizontal_alignment = 1
 
+
+z_index = 2
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="HeaderExperienceBar" type="ProgressBar" parent="Backing/ChartPanel"]
-offset_left = 393.0
-offset_top = 19.0
-offset_right = 470.0
-offset_bottom = 41.0
+offset_left = 337.0
+offset_top = 36.0
+offset_right = 477.0
+offset_bottom = 61.0
 mouse_filter = 2
 max_value = 1.0
 step = 0.0
@@ -97,32 +126,46 @@ script = ExtResource("ExperienceMeter")
 texture_filter = 1
 
 [node name="Points" type="Label" parent="Backing/ChartPanel"]
-offset_left = 479.0
-offset_top = 17.0
-offset_right = 568.0
-offset_bottom = 43.0
+offset_left = 486.0
+offset_top = 26.0
+offset_right = 577.0
+offset_bottom = 55.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.99, 0.87, 0.60, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.97,0.87,0.68,1)
 vertical_alignment = 1
 text = "0 skill points"
 horizontal_alignment = 1
 
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("R111Heading")
+script = ExtResource("R114FitLabel")
+clip_text = true
+
 [node name="Close" type="Button" parent="Backing/ChartPanel"]
-offset_left = 575.0
-offset_top = 17.0
-offset_right = 604.0
-offset_bottom = 43.0
+offset_left = 578.0
+offset_top = 14.0
+offset_right = 617.0
+offset_bottom = 53.0
 mouse_default_cursor_shape = 2
 text = "X"
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 21
 accessibility_name = "Close Talent Chart"
+theme_override_styles/normal = ExtResource("V2Key")
+theme_override_styles/hover = ExtResource("V2Key")
+theme_override_styles/pressed = ExtResource("V2Key")
+theme_override_styles/hover_pressed = ExtResource("V2Key")
+theme_override_styles/disabled = ExtResource("V2Key")
+clip_text = true
 
 [node name="TreeViewport" type="Control" parent="Backing/ChartPanel"]
-offset_left = 54.0
-offset_top = 96.0
-offset_right = 336.0
-offset_bottom = 272.0
+offset_left = 41.0
+offset_top = 61.0
+offset_right = 288.0
+offset_bottom = 290.0
 clip_contents = true
 mouse_filter = 0
 
@@ -140,15 +183,17 @@ mouse_filter = 2
 mouse_filter = 2
 
 [node name="TreeControlsHint" type="Label" parent="Backing/ChartPanel"]
-offset_left = 54.0
-offset_top = 273.0
-offset_right = 336.0
-offset_bottom = 285.0
+offset_left = 41.0
+offset_top = 292.0
+offset_right = 288.0
+offset_bottom = 306.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 9
 theme_override_colors/font_color = Color(0.36, 0.25, 0.16, 1)
 text = "RMB drag  |  Scroll zoom  |  Double RMB fit"
 horizontal_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="BranchHeaders" type="Control" parent="Backing/ChartPanel"]
 offset_right = 335.0
@@ -164,71 +209,83 @@ offset_bottom = 340.0
 mouse_filter = 2
 
 [node name="Inspector" type="Control" parent="Backing/ChartPanel"]
-offset_left = 375.0
-offset_top = 66.0
-offset_right = 569.0
-offset_bottom = 289.0
+offset_left = 333.0
+offset_top = 65.0
+offset_right = 586.0
+offset_bottom = 309.0
 mouse_filter = 2
 
 [node name="Branch" type="Label" parent="Backing/ChartPanel/Inspector"]
-offset_left = 48.0
-offset_top = 23.0
-offset_right = 190.0
-offset_bottom = 35.0
+offset_left = 54.0
+offset_top = 24.0
+offset_right = 246.0
+offset_bottom = 37.0
 mouse_filter = 2
 text = "MAGNET PATH"
 theme_override_font_sizes/font_size = 10
 theme_override_colors/font_color = Color(0.51,0.33,0.21,1)
 horizontal_alignment = 0
 
+visible = false
+script = ExtResource("R114FitLabel")
+clip_text = true
+
 [node name="Medallion" type="TextureRect" parent="Backing/ChartPanel/Inspector"]
-offset_left = 7.0
-offset_top = 3.0
-offset_right = 41.0
-offset_bottom = 37.0
-texture_filter = 1
+offset_left = 2.0
+offset_top = 1.0
+offset_right = 46.0
+offset_bottom = 45.0
+texture_filter = 2
 expand_mode = 1
 stretch_mode = 0
 mouse_filter = 2
 
 [node name="Icon" type="TextureRect" parent="Backing/ChartPanel/Inspector"]
-offset_left = 12.0
-offset_top = 8.0
-offset_right = 36.0
-offset_bottom = 32.0
-texture_filter = 1
+offset_left = 10.0
+offset_top = 7.0
+offset_right = 42.0
+offset_bottom = 39.0
+texture_filter = 2
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
 [node name="TalentName" type="Label" parent="Backing/ChartPanel/Inspector"]
-offset_left = 48.0
+offset_left = 52.0
 offset_top = 0.0
 offset_right = 190.0
-offset_bottom = 24.0
+offset_bottom = 29.0
 mouse_filter = 2
 theme_type_variation = &"LedgerHeading"
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.22,0.12,0.07,1)
 autowrap_mode = 3
 vertical_alignment = 1
 text = "Magnet Pull"
 
+theme_override_fonts/font = ExtResource("R111Heading")
+
 [node name="Rank" type="Label" parent="Backing/ChartPanel/Inspector"]
-offset_left = 7.0
-offset_top = 39.0
-offset_right = 81.0
-offset_bottom = 54.0
+offset_left = 187.0
+offset_top = 4.0
+offset_right = 246.0
+offset_bottom = 25.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.36,0.24,0.16,1)
+theme_override_colors/font_color = Color(0.17,0.10,0.05,1)
 text = "Rank 0 / 3"
+theme_override_styles/normal = ExtResource("V2Parchment")
+horizontal_alignment = 1
+
+vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="RankMeter" type="ProgressBar" parent="Backing/ChartPanel/Inspector"]
-offset_left = 86.0
-offset_top = 38.0
-offset_right = 186.0
-offset_bottom = 54.0
+offset_left = 52.0
+offset_top = 30.0
+offset_right = 246.0
+offset_bottom = 47.0
 mouse_filter = 2
 step = 0.0
 max_value = 3.0
@@ -237,24 +294,26 @@ show_percentage = false
 script = ExtResource("NauticalMeter")
 texture_filter = 2
 
+luminous_cells = true
+
 [node name="Description" type="Label" parent="Backing/ChartPanel/Inspector"]
-offset_left = 7.0
-offset_top = 57.0
-offset_right = 187.0
-offset_bottom = 95.0
+offset_left = 5.0
+offset_top = 145.0
+offset_right = 247.0
+offset_bottom = 179.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.30,0.19,0.12,1)
 autowrap_mode = 3
 text = "Pull nearby scrap towards your magnet."
 vertical_alignment = 1
-
+horizontal_alignment = 1
 
 [node name="Illustration" type="TextureRect" parent="Backing/ChartPanel/Inspector"]
-offset_left = 9.0
-offset_top = 99.0
-offset_right = 185.0
-offset_bottom = 151.0
+offset_left = 5.0
+offset_top = 50.0
+offset_right = 248.0
+offset_bottom = 143.0
 mouse_filter = 2
 texture_filter = 2
 expand_mode = 1
@@ -262,20 +321,29 @@ stretch_mode = 5
 material = SubResource("MonochromeArt")
 
 [node name="RequirementHeading" type="Label" parent="Backing/ChartPanel/Inspector"]
-offset_left = 7.0
-offset_top = 153.0
-offset_right = 187.0
-offset_bottom = 167.0
+offset_left = 63.0
+offset_top = 181.0
+offset_right = 190.0
+offset_bottom = 197.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.46,0.30,0.19,1)
 text = "PREREQUISITES"
+theme_override_styles/normal = ExtResource("V2Parchment")
+
+vertical_alignment = 1
+
+horizontal_alignment = 1
+
+theme_override_fonts/font = ExtResource("R111Heading")
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Requirements" type="RichTextLabel" parent="Backing/ChartPanel/Inspector"]
 offset_left = 7.0
-offset_top = 168.0
-offset_right = 187.0
-offset_bottom = 184.0
+offset_top = 200.0
+offset_right = 247.0
+offset_bottom = 217.0
 mouse_filter = 2
 bbcode_enabled = true
 scroll_active = false
@@ -284,20 +352,39 @@ theme_override_colors/default_color = Color(0.37,0.25,0.16,1)
 text = "No prerequisites"
 
 [node name="Unlock" type="Button" parent="Backing/ChartPanel/Inspector"]
-offset_left = 7.0
-offset_top = 185.0
-offset_right = 187.0
-offset_bottom = 208.0
+offset_left = 18.0
+offset_top = 218.0
+offset_right = 235.0
+offset_bottom = 245.0
 mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 16
 text = "Unlock  |  1 point"
 accessibility_name = "Unlock or upgrade selected talent"
 
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("R111_buy")
+
+theme_override_styles/hover = ExtResource("R111_buy_hover")
+
+theme_override_styles/pressed = ExtResource("R111_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("R111_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("R111_buy_locked")
+
+theme_override_fonts/font = ExtResource("R111Heading")
+clip_text = true
+
 [node name="Status" type="Label" parent="Backing/ChartPanel/Inspector"]
-offset_left = 7.0
-offset_top = 209.0
-offset_right = 187.0
-offset_bottom = 223.0
+offset_left = 6.0
+offset_top = 245.0
+offset_right = 247.0
+offset_bottom = 258.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 9
 theme_override_colors/font_color = Color(0.42,0.28,0.17,1)
@@ -321,16 +408,41 @@ theme_override_colors/font_color = Color(0.47,0.58,0.61,1)
 horizontal_alignment = 0
 text = "ESC / K  |  Return to harbor"
 visible = false
-
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="OpeningPages" type="Control" parent="Backing"]
 visible = false
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 630.0
-offset_bottom = 350.0
+offset_left = 121.6000
+offset_top = 95.2000
+offset_right = 741.6000
+offset_bottom = 435.2000
 mouse_filter = 0
 texture_filter = 2
 script = ExtResource("Opening")
 artwork = ExtResource("Chart")
 closed_cover = ExtResource("Cover")
+scale = Vector2(0.64, 0.64)
+
+[node name="OverviewPlaque" type="Panel" parent="Backing/ChartPanel/CategorySpread"]
+offset_left = 94.0
+offset_top = 22.0
+offset_right = 238.0
+offset_bottom = 55.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("V2HudPlate")
+
+[node name="OverviewHeading" type="Label" parent="Backing/ChartPanel/CategorySpread"]
+offset_left = 104.0
+offset_top = 23.0
+offset_right = 228.0
+offset_bottom = 52.0
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Skills"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.98,0.90,0.75,1)
+theme_override_fonts/font = ExtResource("R111Heading")
+script = ExtResource("R114FitLabel")
+clip_text = true

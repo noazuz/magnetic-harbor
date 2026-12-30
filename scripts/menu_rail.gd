@@ -19,6 +19,7 @@ func arrange() -> void:
 	# An old shared plate would visibly stack a second rim behind them.
 	plate.hide()
 	for divider in dividers:divider.hide()
+	if not _buttons.is_empty() and _buttons[0].has_meta("r112_exact_hud"):return
 	var shown:Array[Button]=[]
 	var width:=0.0
 	var gap:=maxf(5.0,button_inset)

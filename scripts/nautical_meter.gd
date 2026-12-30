@@ -4,6 +4,11 @@ extends ProgressBar
 ## purchased rank has its own inset framed cell; compact timer/line gauges
 ## are continuous. Real Range values and all existing animation are unchanged.
 const CASING:StyleBox=preload("res://scenes/ui/brass_r102/meter_track.tres")
+const CELL:Texture2D=preload("res://art/ui/brass_r102/rank_cell.png")
+const GLASS:Texture2D=preload("res://art/ui/brass_r102/rank_fill.png")
+const V2_CELL:Texture2D=preload("res://art/ui/variant2/rank_empty_r111.png")
+const V2_FILL:Texture2D=preload("res://art/ui/variant2/rank_filled_r111.png")
+@export var luminous_cells:bool=false
 @export var compact:bool=false:
 	set(value):
 		compact=value
@@ -26,6 +31,7 @@ func _ready()->void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	value_changed.connect(_value_moved)
 	resized.connect(queue_redraw)
+	visibility_changed.connect(queue_redraw)
 	queue_redraw()
 
 ## Continuous gauges move far less than a visible step per frame. Redraw the
@@ -84,9 +90,9 @@ func meter_rect()->Rect2:
 
 func section_rects()->Array[Rect2]:
 	var outer:=meter_rect()
-	var rail:=Rect2(3,2,outer.size.x-6,outer.size.y-4) if compact else Rect2(5,3,outer.size.x-10,outer.size.y-6)
+	var rail:=Rect2(2,2,outer.size.x-4,outer.size.y-4) if compact else Rect2(3,2,outer.size.x-6,outer.size.y-4)
 	var count:=section_count()
-	var gap:=minf(3.0,maxf(0.5,(rail.size.x-float(count)*3.0)/float(count-1))) if count>1 else 0.0
+	var gap:=minf(1.4,maxf(0.5,(rail.size.x-float(count)*3.0)/float(count-1))) if count>1 else 0.0
 	var usable:=rail.size.x-gap*(count-1)
 	var cells:Array[Rect2]=[]
 	if usable<=float(count)*1.2 or rail.size.y<=0.0:return cells
@@ -97,37 +103,60 @@ func section_rects()->Array[Rect2]:
 	return cells
 
 func inner_rect(cell:Rect2)->Rect2:
-	return cell.grow(-.55 if compact else -1.5)
+	return cell.grow(-.55 if compact else -minf(1.5,maxf(.24,minf(cell.size.x,cell.size.y)*.18)))
+
+const CLEAN_GLASS:Texture2D=preload("res://art/ui/variant2/clean_r114/liquid.png")
+var _outer_style:StyleBoxFlat
+var _inner_style:StyleBoxFlat
+var _cell_style:StyleBoxFlat
+
+func _new_style(bg:Color,edge:Color,corner:int,border:int)->StyleBoxFlat:
+	var base:=StyleBoxFlat.new()
+	base.bg_color=bg
+	base.border_color=edge
+	base.set_border_width_all(border)
+	base.set_corner_radius_all(corner)
+	base.anti_aliasing=true
+	base.anti_aliasing_size=.8
+	base.corner_detail=8
+	return base
+
+func _styles()->void:
+	if _outer_style!=null:return
+	_outer_style=_new_style(Color("#181f21"),Color("#a17a50"),4,1)
+	_inner_style=_new_style(Color("#132427"),Color("#353e3c"),3,1)
+	_cell_style=_new_style(Color("#1c2a2c"),Color("#695c49"),2,1)
+
+func _rounded_fill(cell:Rect2,fraction:float)->void:
+	var w:=cell.size.x*clampf(fraction,0.0,1.0)
+	if w<=0.03 or cell.size.y<=0.03:return
+	var destination:=Rect2(cell.position,Vector2(w,cell.size.y))
+	var cut:=minf(minf(w,cell.size.y)*.32,1.8)
+	var points:=_octagon(destination,cut)
+	var uv:=PackedVector2Array()
+	for point in points:
+		uv.append((point-cell.position)/cell.size)
+	if compact:
+		draw_colored_polygon(points,accent)
+	else:draw_polygon(points,PackedColorArray([Color.WHITE]),uv,CLEAN_GLASS)
 
 func _draw()->void:
 	var outer:=meter_rect()
-	if outer.size.x<12.0 or outer.size.y<6.0:return
-	draw_style_box(CASING,outer)
+	if outer.size.x<5.0 or outer.size.y<3.0:return
+	_styles()
+	draw_style_box(_outer_style,outer)
+	var interior:=outer.grow(-1.0)
+	if interior.size.x<1 or interior.size.y<1:return
+	draw_style_box(_inner_style,interior)
+	if compact:
+		var f:=clampf((value-min_value)/maxf(.000001,max_value-min_value),0.0,1.0)
+		_rounded_fill(interior.grow(-.6),f)
+		return
 	var cells:=section_rects()
 	for i in range(cells.size()):
 		var cell:=cells[i]
+		if cell.size.x<0.7 or cell.size.y<1:continue
+		draw_style_box(_cell_style,cell)
 		var inner:=inner_rect(cell)
-		if inner.size.x<=.3 or inner.size.y<=.3:continue
-		# Independent burnished copper surroundings and raised brass lip.
-		# The continuous narrow gauges already have the outer metal casing.
-		if not compact:
-			draw_colored_polygon(_octagon(cell,2.0),Color("#55301d"))
-			var bevel:=cell.grow(-.55)
-			draw_colored_polygon(_octagon(bevel,1.5),Color("#bc8b56"))
-			draw_line(Vector2(bevel.position.x+2,bevel.position.y+.3),Vector2(bevel.end.x-2,bevel.position.y+.3),Color("#ffe0a0"),.5,true)
-			draw_line(Vector2(bevel.position.x+2,bevel.end.y-.3),Vector2(bevel.end.x-2,bevel.end.y-.3),Color("#674329"),.6,true)
-		draw_colored_polygon(_octagon(inner,.8),Color("#0d242f"))
-		var progress:=section_fraction(i)
-		if progress*inner.size.x<=.03:continue
-		var end_x:=lerpf(inner.position.x,inner.end.x,progress)
-		var fill:=_clip_right(_octagon(inner,.8),end_x)
-		if fill.size()<3:continue
-		var top:=accent.lerp(Color("#fff0c0"),.47)
-		var bottom:=accent.darkened(.40)
-		var shades:=PackedColorArray()
-		for point in fill:
-			shades.append(top.lerp(bottom,clampf((point.y-inner.position.y)/inner.size.y,0.0,1.0)))
-		draw_polygon(fill,shades)
-		if end_x-inner.position.x>2.5:
-			var highlight_y:=inner.position.y+minf(.8,inner.size.y*.27)
-			draw_line(Vector2(inner.position.x+.8,highlight_y),Vector2(end_x-.6,highlight_y),accent.lerp(Color("#fff0c8"),.63),.45,true)
+		if inner.size.x>0.3 and inner.size.y>0.3:
+			_rounded_fill(inner,section_fraction(i))

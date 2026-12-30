@@ -1,7 +1,7 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" uid="uid://0kq6bppws51g" path="res://assets/ui/fonts/alegreya/Alegreya-Variable.ttf" id="Alegreya"]
-[ext_resource type="FontVariation" path="res://scenes/ui/ledger_body.tres" id="Body"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/source_serif4/SourceSerif4-Variable.ttf" id="Alegreya"]
+[ext_resource type="FontVariation" path="res://scenes/ui/variant2/clean_r114/font_body.tres" id="Body"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button.tres" id="CopperButton"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_disabled.tres" id="CopperDisabled"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_focus.tres" id="CopperFocus"]
@@ -9,8 +9,8 @@
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/panel.tres" id="CopperPanel"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_pressed.tres" id="CopperPressed"]
 
-[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/meter_track.tres" id="MeterTrack"]
-[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/meter_fill.tres" id="MeterFill"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/meter_track.tres" id="MeterTrack"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/meter_fill.tres" id="MeterFill"]
 [ext_resource type="Texture2D" path="res://art/ui/brass_r102/slider_knob.png" id="BrassKnob"]
 
 [sub_resource type="FontVariation" id="Semibold"]
