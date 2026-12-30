@@ -3,7 +3,7 @@ extends RefCounted
 ## them into the turning atlases used under water; the boat shows the same
 ## models as trophies. One model fits a sphere with a radius of about 1.
 const SURFACE_SHADER := preload("res://scripts/find_surface.gdshader")
-enum Kind {VASE, SAFE, SEXTANT, BELL, TOOTH, BAIT, LANTERN, WRECK}
+enum Kind {VASE, SAFE, SEXTANT, BELL, TOOTH, BAIT, LANTERN, WRECK, CARD, GIMBAL, BOWL}
 enum Pattern {PLAIN, PORCELAIN, WOOD, GLOW}
 ## Frames in one full turn, shared by the baking tool and the game.
 const FRAMES := 120
@@ -41,6 +41,9 @@ static func build(kind: int) -> Node3D:
 		Kind.BAIT: _bait(root)
 		Kind.LANTERN: _lantern(root)
 		Kind.WRECK: _wreck(root)
+		Kind.CARD: _card(root)
+		Kind.GIMBAL: _gimbal(root)
+		Kind.BOWL: _bowl(root)
 	return root
 
 # --- Models ---------------------------------------------------------------
@@ -156,6 +159,48 @@ static func _lantern(root: Node3D) -> void:
 		_add(root,_tube([Vector3(cos(a)*.48,-.78,sin(a)*.48),Vector3(cos(a)*.52,-.20,sin(a)*.52),Vector3(cos(a)*.46,.26,sin(a)*.46)],[.032,.032,.032],8),iron)
 	for y in [-.42,-.02]: _add(root,_ring(.515,.026),iron,Vector3(0,y,0))
 	_add(root,_ring(.13,.035),iron,Vector3(0,.88,0),Vector3(PI*.5,0,0))
+
+## The dial of the storm compass: an ivory disc with the eight-pointed rose.
+static func _card(root: Node3D) -> void:
+	var ivory:=_finish(Color("#e3d6b0"),Color("#a08a5c"),.55,.55)
+	var navy:=_finish(Color("#27485c"),Color("#4d6a6a"),.35,.5)
+	var red:=_finish(Color("#a8402f"),Color("#6f3a2c"),.35,.5)
+	var flat:=Vector3(PI*.5,0,0)
+	_add(root,_drum(.88,.88,.10),ivory,Vector3.ZERO,flat)
+	_add(root,_ring(.90,.075),_brass(),Vector3.ZERO,flat)
+	for face in [-1.0,1.0]:
+		_add(root,_ring(.66,.022),navy,Vector3(0,0,face*.055),flat)
+		for i in range(8):
+			var ray:=PrismMesh.new()
+			ray.size=Vector3(.20 if i%2==0 else .13,.60 if i%2==0 else .40,.05)
+			var a:=TAU*i/8.0
+			_add(root,ray,red if i==0 else navy,Vector3(-sin(a),cos(a),0)*ray.size.y*.5+Vector3(0,0,face*.065),Vector3(0,0,a))
+		_add(root,_ball(.10),_brass(),Vector3(0,0,face*.07))
+
+## Three nested rings on crossed pivots: they keep the compass level.
+static func _gimbal(root: Node3D) -> void:
+	var brass:=_brass()
+	var bright:=_finish(Color("#d3ab62"),Color("#6b7f5c"),.35,.35,.35)
+	_add(root,_ring(.92,.085),brass,Vector3.ZERO,Vector3(PI*.5,0,0))
+	_add(root,_ring(.68,.07),bright,Vector3.ZERO,Vector3(PI*.5-.55,0,0))
+	_add(root,_ring(.45,.06),brass,Vector3.ZERO,Vector3(PI*.5-.55,.75,0))
+	for side in [-1.0,1.0]:
+		_add(root,_drum(.06,.06,.30),bright,Vector3(side*.80,0,0),Vector3(0,0,PI*.5))
+		_add(root,_ball(.095),bright,Vector3(side*1.01,0,0))
+		_add(root,_drum(.05,.05,.26),brass,Vector3(0,side*.49,side*.30),Vector3(.55,0,0))
+
+## The round housing with its thick glass.
+static func _bowl(root: Node3D) -> void:
+	var brass:=_brass()
+	_add(root,_lathe([Vector2(0,-.72),Vector2(.30,-.70),Vector2(.58,-.52),Vector2(.76,-.22),Vector2(.82,.06),Vector2(.90,.08),Vector2(.90,.20),Vector2(.80,.22),Vector2(.74,.10),Vector2(0,.02)],28),brass)
+	var glass:=_finish(Color("#a9d6d2"),Color("#dff3ec"),.35,.08,.15)
+	_add(root,_lathe([Vector2(.78,.18),Vector2(.70,.34),Vector2(.52,.48),Vector2(.28,.57),Vector2(0,.60)],28),glass)
+	for i in range(6):
+		var a:=TAU*i/6.0
+		_add(root,_ball(.07),_finish(Color("#d3ab62"),Color("#6b7f5c"),.35,.35,.35),Vector3(cos(a)*.87,.17,sin(a)*.87))
+	_add(root,_drum(.16,.22,.16),brass,Vector3(0,-.76,0))
+	# A bright fleck of sky on the dome keeps it reading as glass.
+	_add(root,_ball(.10),_finish(Color("#f2fff8"),Color("#f2fff8"),0.0,.2),Vector3(-.30,.44,.34),Vector3.ZERO,Vector3(1.4,.6,.6))
 
 ## An iron arm bolted to the magnet's neck; the lantern hangs from its tip.
 const BRACKET_TIP := Vector3(1.38,1.02,0)

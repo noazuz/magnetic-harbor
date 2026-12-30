@@ -6,6 +6,7 @@ const SurfaceView = preload("res://scripts/surface_view.gd")
 const DistantShelf = preload("res://scripts/distant_shelf.gd")
 const PixelCanvas = preload("res://scripts/pixel_canvas.gd")
 const OceanLife = preload("res://scripts/ocean_life.gd")
+const SeaMotion = preload("res://scripts/boat_sea_motion.gd")
 const Region = preload("res://scripts/voyage_region.gd")
 const LocationScene = preload("res://scripts/location_scene.gd")
 const BG = preload("res://art/brasswater.png")
@@ -50,6 +51,7 @@ var legacy_loose_texture:Texture2D
 @onready var brasswater_location: LocationScene = $"BrasswaterHarbor"
 @onready var wreckwater_location: LocationScene = $"Wreckwater"
 @onready var cave_location: LocationScene = $"Cave"
+@onready var open_sea_location: LocationScene = $"OpenSea"
 @onready var cave_darkness = cave_location.get_node("CaveDarkness")
 var active_location: LocationScene
 @onready var display: Sprite2D = $SeaweedAndBubbles
@@ -143,13 +145,17 @@ func bind(state: State) -> void:
 	brasswater_location.bind(self,state)
 	wreckwater_location.bind(self,state)
 	cave_location.bind(self,state)
+	open_sea_location.bind(self,state)
 	active_location=brasswater_location
 	wreckwater_location.deactivate()
 	cave_location.deactivate()
+	open_sea_location.deactivate()
 	bay_3d.bring_to_life(self,state)
-	ocean_life.bind(state)
-	line_hunters.bind(state)
-	expedition.bind(state)
+	for location in [open_sea_location,wreckwater_location]:
+		_use_waters(location)
+		ocean_life.bind(state)
+		line_hunters.bind(state)
+		expedition.bind(state)
 	var bundle := _read_art(BG)
 	chart = bundle.get_region(Rect2i(0, 0, State.MAP.x, State.MAP.y))
 	world_state.floor_points.resize(State.MAP.x)
@@ -189,6 +195,15 @@ func bind(state: State) -> void:
 	water_fx.bind(display,State.MAP)
 	frame_fx.bind(effects,State.MAP)
 
+## Predators, gear, light and the 3D view belong to the hunting water in use.
+## The harbor and the cave keep the last one, which then stands idle.
+func _use_waters(location: LocationScene) -> void:
+	ocean_life=location.get_node("OceanLife")
+	line_hunters=location.get_node("LineHunters")
+	expedition=location.get_node("Expedition")
+	depth_light=location.get_node("DepthLight")
+	wreck_3d=location.get_node("OpenSea3D" if location==open_sea_location else "Wreckwater3D")
+
 ## Switch only the authored geography. Existing sprite/rig/HUD instances survive.
 func lively_bay() -> bool:
 	return bay_3d.life!=null and active_location==brasswater_location
@@ -204,7 +219,7 @@ func _show_flat_layers() -> void:
 	treasure_link.self_modulate.a=treasure_sprite.self_modulate.a
 
 func boat_wave_parameters() -> Vector2:
-	return Vector2(швидкість_поверхневих_хвиль,амплітуда_хвиль*(1.0+expedition.storm*expedition.налаштування.хвилі_шторму))
+	return Vector2(швидкість_поверхневих_хвиль,амплітуда_хвиль*(_region.висота_хвиль if _region!=null else 1.0)*(1.0+expedition.storm*expedition.налаштування.хвилі_шторму))
 
 func set_voyage_region(profile: Region) -> void:
 	last_drawn_region=""
@@ -214,9 +229,12 @@ func set_voyage_region(profile: Region) -> void:
 	var phase:float=active_location.clock_phase() if is_instance_valid(active_location) else brasswater_location.clock_phase()
 	_region=profile
 	var in_cave:=profile!=null and world_state.current_region_id==State.REGION_CAVE
+	# Both hunting waters are built alike.
 	var in_wreck:=profile!=null and not in_cave
-	active_location=cave_location if in_cave else (wreckwater_location if in_wreck else brasswater_location)
-	for location in [brasswater_location,wreckwater_location,cave_location]:
+	if in_wreck: _use_waters(open_sea_location if world_state.is_open_sea() else wreckwater_location)
+	else: _use_waters(wreckwater_location)
+	active_location=cave_location if in_cave else (wreck_3d.get_parent() if in_wreck else brasswater_location)
+	for location in [brasswater_location,wreckwater_location,cave_location,open_sea_location]:
 		if location!=active_location: location.deactivate()
 	surface_view=active_location.surface_view
 	wave_strip=active_location.wave_strip
@@ -384,7 +402,7 @@ func _depth_growth_line(im: PixelCanvas, a: Vector2i, b: Vector2i, tint: Color, 
 ## Move the three rolling wave trains on the GPU. The material never alters
 ## the collision/aim surface or edits the authored ocean pixels.
 func _present_waves(cam: Vector2i) -> void:
-	var sea_mesh: bool = active_location == wreckwater_location and wreck_3d.active
+	var sea_mesh: bool = world_state.is_hunting_region() and wreck_3d.active
 	wave_strip.visible = cam.y < State.SURFACE + wave_strip.size.y and кількість_хвиль > 0 and not lively_bay() and not sea_mesh
 	if not wave_strip.visible:
 		return
@@ -772,6 +790,10 @@ func _draw_actor(im: PixelCanvas) -> void:
 	if world_state.mode == State.SURFACE_AIM:
 		# Copper plumb marker sits on the actual ripple being chosen, not on a bottom item.
 		var x := roundi(world_state.aim_marker_x)
+		# On the open sea the mark rides the waves instead of a level line.
+		if world_state.is_open_sea():
+			var wave := boat_wave_parameters()
+			sea_top=State.SURFACE+SeaMotion.sea_line(SeaMotion.height(x,world_state.phase,wave.x,wave.y,SeaMotion.field(world_state.phase)),surface_view.sea_lift())
 		var y := roundi(sea_top-7+sin(world_state.phase*3)*1.2)
 		for j in range(4):
 			_horizontal_stroke(im, x-3+j, y+j, 7-2*j, Color("#59686a"))
@@ -789,7 +811,7 @@ func _draw_actor(im: PixelCanvas) -> void:
 func place_camera() -> void:
 	position = -world_state.camera_offset * State.WORLD_SCALE
 	if distant_shelf.is_visible_in_tree():distant_shelf.place_camera(world_state.camera_offset)
-	if active_location==wreckwater_location:
+	if active_location==wreck_3d.get_parent():
 		if wreck_3d.active:
 			wreck_3d.present(world_state.camera_offset,active_location.clock_phase(),world_state.phase)
 		else:
@@ -799,7 +821,7 @@ func place_camera() -> void:
 	if active_location==cave_location: cave_darkness.set_magnet_position(world_state.hook)
 
 func _raster_origin() -> Vector2i:
-	return Vector2i(world_state.camera_offset.round()).clamp(Vector2i.ZERO, world_state.world_extent()-State.VIEW)
+	return Vector2i(world_state.camera_offset.round()).clamp(Vector2i(0,-roundi(world_state.sky_room())), world_state.world_extent()-State.VIEW)
 
 ## A held item, its magnet, and their trail are presented at the same cadence.
 ## Do not repaint the seafloor, bubbles, fauna or weather just to move the rig.
@@ -836,7 +858,7 @@ func present_vessel() -> void:
 	surface_view.present(world_state.phase,_raster_origin())
 
 func present_motion(with_vessel: bool = true) -> void:
-	if world_state.is_wreck_region():
+	if world_state.is_hunting_region():
 		line_hunters.present()
 		expedition.present()
 	# At 60Hz the same pixel pose, cable anchor, wave contact and spool
@@ -856,7 +878,7 @@ func region_ready(destination:String) -> bool:
 	if world_state==null or world_state.current_region_id!=destination or last_drawn_region!=destination:return false
 	if active_location==null or not active_location.is_visible_in_tree() or not surface_view.region_ready(_region) or water_sprite.texture==null or world_state.water.sites.is_empty():return false
 	if _region==null and water_sprite.texture!=_harbor_water_texture:return false
-	if ocean_life.visible!=world_state.is_wreck_region() or distant_shelf.visible!=(_region==null):return false
+	if ocean_life.visible!=world_state.is_hunting_region() or distant_shelf.visible!=(_region==null):return false
 	if wave_strip.visible and wave_strip.material.get_shader_parameter("pier_mask")!=surface_view.pier_sprite.texture:return false
 	return world_state.camera_offset.distance_to(world_state.surface_camera_offset())<.5
 
@@ -878,7 +900,7 @@ func render_frame() -> void:
 		return
 	if distant_shelf.visible: distant_shelf.animate(world_state.phase)
 	if world_state.is_ocean_region():
-		if world_state.is_wreck_region():
+		if world_state.is_hunting_region():
 			if not wreck_3d.active: ocean_environment.present(world_state.phase, Vector2(cam), Vector2(State.VIEW))
 			ocean_life.present(world_state.phase, cam)
 			line_hunters.present()

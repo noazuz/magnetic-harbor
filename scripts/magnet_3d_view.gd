@@ -194,7 +194,7 @@ func present(state: State, clock_phase: float, main_alpha: float, spare_alpha: f
 	_mount.basis=posture*Basis(Vector3.UP,.30*sin(_turn))
 	_lantern.position=_mount.basis*Models.BRACKET_TIP
 	_lantern.basis=Basis(Vector3.BACK,_swing)*Basis(Vector3.UP,_turn*.5)
-	var fitted: bool=state.is_wreck_region()
+	var fitted: bool=state.is_hunting_region()
 	_mount.visible=fitted
 	_lantern.visible=fitted
 	var glow: float=state.expedition.lantern_glow() if fitted else 0.0

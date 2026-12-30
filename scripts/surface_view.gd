@@ -105,7 +105,7 @@ func set_voyage_region(profile: Region) -> void:
 
 ## How far the visible sea stands above the painted waterline.
 func sea_lift() -> float:
-	return boat_3d.рівень_води if uses_boat_3d() and sea_surface!=null else 0.0
+	return (_region.запас_води if _region!=null and _region.запас_води>4.0 else boat_3d.рівень_води) if uses_boat_3d() and sea_surface!=null else 0.0
 
 func uses_boat_3d() -> bool:
 	return boat_3d!=null and boat_3d.active

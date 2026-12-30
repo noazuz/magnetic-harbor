@@ -17,10 +17,16 @@ float sea_line(float height, float lift) {
 }
 
 float ocean_tidal_edge(float x, float seconds, float speed, float amplitude, vec4 wave) {
-    return amplitude * (
+    // Heavy seas grow long rather than steep: past this height the short waves
+    // hold back and the rollers take over. Wreckwater never gets there.
+    float heavy = max(0.0,amplitude-3.4);
+    float chop = amplitude-heavy;
+    return chop * (
         .80 * wave.y * sin((x-seconds*speed*1.95-wave.x)*.057)
-        + .43 * sin((x+seconds*speed*.88)*.131+1.6+wave.z)
-        + 1.45 * sin((x-seconds*speed*1.45)*.013+wave.w)
+        + .43 * sin((x+seconds*speed*.88)*.131+1.6+wave.z))
+        + (amplitude+heavy*.45) * (
+        1.45 * sin((x-seconds*speed*1.45)*.013+wave.w)
         + .48 * sin((x-seconds*speed*1.7)*.031+3.1+wave.z*.4)
-        + ocean_swell(x,seconds) * wave.y * .72);
+        + 1.55*sin(x*.034-seconds*1.25) * wave.y * .72)
+        + chop * (.72*sin(x*.058-seconds*1.9+.8)+.24*sin(x*.115+seconds*2.3)) * wave.y * .72;
 }

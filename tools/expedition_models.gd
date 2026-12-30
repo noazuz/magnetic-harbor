@@ -1,6 +1,7 @@
 extends SceneTree
 ## Bakes the expedition's 3D finds into turning atlases, like the r100 salvage.
 ## godot --path . --windowed --resolution 320x180 --script tools/expedition_models.gd
+## Add "-- compass" to bake only the three parts of the storm compass.
 const Models = preload("res://scripts/find_models.gd")
 const COUNT := 7
 const TILE := 32
@@ -13,6 +14,20 @@ var camera: Camera3D
 
 func _initialize() -> void:
 	bake()
+
+func _bake_compass() -> void:
+	var kinds:=[Models.Kind.CARD,Models.Kind.GIMBAL,Models.Kind.BOWL]
+	var motion:=Image.create_empty(Models.FRAMES*TILE,kinds.size()*TILE,false,Image.FORMAT_RGBA8)
+	var carried:=Image.create_empty(Models.FRAMES*CARRIED,kinds.size()*CARRIED,false,Image.FORMAT_RGBA8)
+	for row in range(kinds.size()):
+		var model:=_stage(kinds[row])
+		await _sheet(model,kinds[row],motion,Vector2i(TILE,TILE),Models.FRAMES,Models.FRAMES,2.30,Vector2i(0,row*TILE))
+		await _sheet(model,kinds[row],carried,Vector2i(CARRIED,CARRIED),Models.FRAMES,Models.FRAMES,2.30,Vector2i(0,row*CARRIED))
+		model.free()
+	motion.save_png("res://art/storm-compass-motion.png")
+	carried.save_png("res://art/storm-compass-carry.png")
+	print("baked")
+	quit()
 
 func bake() -> void:
 	view=SubViewport.new()
@@ -34,6 +49,9 @@ func bake() -> void:
 	camera.environment=air
 	_light(Vector3(-.95,-.55,0),Color("#fff0d6"),.86,true)
 	_light(Vector3(.35,2.3,0),Color("#7fb4c0"),.30,false)
+	if "compass" in OS.get_cmdline_user_args():
+		_bake_compass()
+		return
 	var motion:=Image.create_empty(Models.FRAMES*TILE,COUNT*TILE,false,Image.FORMAT_RGBA8)
 	var carried:=Image.create_empty(Models.FRAMES*CARRIED,COUNT*CARRIED,false,Image.FORMAT_RGBA8)
 	var icons:=Image.create_empty(COUNT*TILE,TILE,false,Image.FORMAT_RGBA8)

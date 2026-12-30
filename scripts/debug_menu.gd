@@ -39,7 +39,8 @@ func _ready() -> void:
 		_buttons[pair[0]].pressed.connect(_cheat.bind(pair[1]))
 	_buttons.Upgrades.pressed.connect(_toggle_saved.bind("upgrades"))
 	_buttons.Talents.pressed.connect(_toggle_saved.bind("talents"))
-	_buttons.Travel.pressed.connect(_travel)
+	_buttons.Travel.pressed.connect(func(): _travel(game.REGION_WRECK if not game.is_wreck_region() else game.REGION_HARBOR))
+	_buttons.TravelSea.pressed.connect(func(): _travel(game.REGION_OPEN if not game.is_open_sea() else game.REGION_HARBOR))
 	_buttons.UndoAll.pressed.connect(_undo_all)
 	_buttons.LoadPoint.pressed.connect(_load_point)
 	_buttons.NewPoint.pressed.connect(_new_point)
@@ -150,7 +151,8 @@ func refresh() -> void:
 	var talented: bool=ledger.debug_talents_maxed()
 	_state_text(_buttons.Upgrades,"Max upgrades","ON" if upgraded else "OFF",upgraded)
 	_state_text(_buttons.Talents,"All talents","ON" if talented else "OFF",talented)
-	_buttons.Travel.text="Sail to Brasswater" if game.is_ocean_region() else "Sail to Wreckwater"
+	_buttons.Travel.text="To harbor" if game.is_wreck_region() else "To wrecks"
+	_buttons.TravelSea.text="To harbor" if game.is_open_sea() else "To open sea"
 	_refresh_log()
 	if ledger.has_save_point():
 		var zone:=int(Time.get_time_zone_from_system().bias)*60
@@ -230,9 +232,9 @@ func _new_point() -> void:
 	if game.ledger.has_save_point() and not _confirmed(_buttons.NewPoint,"Press again: the older save point is replaced."): return
 	_report(game.debug_new_save_point(),"New save point made from this moment.")
 
-func _travel() -> void:
+func _travel(destination: String) -> void:
 	game.sfx.cue("shop_click")
-	var error: String=await game.debug_travel()
+	var error: String=await game.debug_travel(destination)
 	if not error.is_empty() and visible: _report(error,"")
 
 func _confirmed(button: Button, question: String) -> bool:

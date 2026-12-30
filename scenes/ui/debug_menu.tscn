@@ -187,11 +187,21 @@ clip_text = true
 [node name="Travel" type="Button" parent="Panel/Dive"]
 offset_left = 0.0
 offset_top = 204.0
+offset_right = 88.0
+offset_bottom = 228.0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 12
+text = "To wrecks"
+clip_text = true
+
+[node name="TravelSea" type="Button" parent="Panel/Dive"]
+offset_left = 92.0
+offset_top = 204.0
 offset_right = 184.0
 offset_bottom = 228.0
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 12
-text = "Sail to Wreckwater"
+text = "To open sea"
 clip_text = true
 
 [node name="Coins1000" type="Button" parent="Panel/Voyage"]

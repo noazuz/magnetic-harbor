@@ -12,16 +12,19 @@ const Models = preload("res://scripts/find_models.gd")
 ## Turning atlases baked from find_models.gd: a column per frame, a row per kind.
 const MOTION := preload("res://art/expedition-finds-motion.png")
 const CARRIED := preload("res://art/expedition-finds-carry.png")
+const PART_MOTION := preload("res://art/storm-compass-motion.png")
+const PART_CARRIED := preload("res://art/storm-compass-carry.png")
 const WRECK_SHEET := preload("res://art/expedition-wreck.png")
 const TILE := 32
 const CARRIED_TILE := 24
 const SHEET_COLUMNS := 10
 ## Seconds for one full turn of each find; heavy things turn slower.
-const TURN_SECONDS := [14.5,20.0,15.5,17.5,16.5,6.0,9.0]
+const TURN_SECONDS := [14.5,20.0,15.5,17.5,16.5,6.0,9.0,17.0,14.0,18.5]
 const WRECK_ROCK_SECONDS := 9.0
 ## Where the wreck's valuables sit on the model, in its own units.
 const WRECK_BERTHS := [Vector3(-.78,.86,.62),Vector3(-.02,.86,.66),Vector3(.66,-.10,.12)]
-enum Kind {VASE, SAFE, SEXTANT, BELL, TOOTH, BAIT, LANTERN}
+## From CARD on: the parts of the storm compass, in the order of the story.
+enum Kind {VASE, SAFE, SEXTANT, BELL, TOOTH, BAIT, LANTERN, CARD, GIMBAL, BOWL}
 enum Event {NONE, SHOAL, STORM, WRECK}
 const AMBUSH_DISTANCE := 185.0
 const WRECK_LIMIT := 11.0
@@ -109,6 +112,7 @@ func populate() -> void:
 	shoal.clear()
 	reset()
 	refresh_trophies()
+	place_parts()
 
 func reset() -> void:
 	if game==null: return
@@ -117,7 +121,7 @@ func reset() -> void:
 	boss.dismiss()
 	event=Event.NONE
 	_event_at=-1.0
-	storm=0.0
+	if not налаштування.власна_погода: storm=0.0
 	streak=0.0
 	bait_left=0.0
 	baits=0
@@ -134,23 +138,25 @@ func refresh_trophies() -> void:
 
 func begin_dive() -> void:
 	reset()
-	if not game.is_wreck_region(): return
+	if not game.is_hunting_region(): return
 	baits=налаштування.приманок_на_занурення+int(game.ledger.logbook.claimed.has("captain"))
 	_boss_rolled=false
 	_dive_age=0.0
 	if _rng.randf()<налаштування.шанс_події:
 		_event_at=game.dive_budget*_rng.randf_range(налаштування.початок_події.x,налаштування.початок_події.y)
 	_scatter_valuables()
+	place_parts()
 
 func diving() -> bool:
 	return game.mode==State.DIVING and game.hook.y>=State.SURFACE
 
 func tick(dt: float, axis: float) -> void:
-	if game==null or not game.is_wreck_region(): return
+	if game==null or not game.is_hunting_region(): return
 	_time+=dt
 	notice_age=minf(NOTICE_SECONDS,notice_age+dt)
 	_lantern_glow=move_toward(_lantern_glow,float(lantern and game.mode==State.DIVING),dt*4.0)
-	storm=move_toward(storm,float(event==Event.STORM and event_age<налаштування.тривалість_шторму),dt*.55)
+	if налаштування.власна_погода: _advance_weather(dt)
+	else: storm=move_toward(storm,float(event==Event.STORM and event_age<налаштування.тривалість_шторму),dt*.55)
 	_move_bubbles(dt)
 	for item in valuables:
 		# Finds lie still on the wreck and start tumbling once they are free.
@@ -164,21 +170,58 @@ func tick(dt: float, axis: float) -> void:
 	shoal.advance(dt,_shoal_pos,Vector2(_shoal_side*налаштування.швидкість_косяка,0),game.hook,game.vel,game.collision_region,event!=Event.SHOAL)
 	boss.tick(dt,axis)
 
+## The open sea has weather of its own: long calm, a warning, then a storm that
+## goes on above the boat and below it whatever the player is doing.
+var _weather_left := -1.0
+var _stormy := false
+const BOLT_EVERY := 7.3
+var _last_stroke := 0
+
+## Where along the horizon this stroke falls, from 0 to 1.
+func bolt_place() -> float:
+	return fposmod(sin(floorf(_time/BOLT_EVERY)*12.9898)*437.585,1.0)
+
+func _advance_weather(dt: float) -> void:
+	if _weather_left<0.0: _weather_left=_rng.randf_range(налаштування.перший_шторм.x,налаштування.перший_шторм.y)
+	# The story and the books hold the weather, not the waves.
+	if not game.dialogue.visible and not game.dock_panel_open(): _weather_left-=dt
+	if _weather_left<=0.0: set_weather(not _stormy)
+	storm=move_toward(storm,float(_stormy),dt/налаштування.наростання_шторму)
+	# Thunder follows its flash across the water.
+	var stroke:=int((_time-1.4)/BOLT_EVERY)
+	if stroke!=_last_stroke and storm>.55: game.sfx.cue("thunder")
+	_last_stroke=stroke
+
+func set_weather(stormy: bool) -> void:
+	_stormy=stormy
+	var span: Vector2=налаштування.шторм_триває if stormy else налаштування.штиль_триває
+	_weather_left=_rng.randf_range(span.x,span.y)
+	announce("A storm is coming up! Big waves ahead" if stormy else "The storm is passing")
+	if stormy: game.sfx.cue("line_limit")
+
+## 0..1: the flash of lightning now, shared by the sky, the sea and the thunder.
+func lightning() -> float:
+	if storm<.35: return 0.0
+	var beat:=fposmod(_time,BOLT_EVERY)
+	var second:=fposmod(_time,11.9)
+	return smoothstep(.35,.8,storm)*maxf(exp(-beat*9.0)+.7*exp(-absf(beat-.17)*22.0),exp(-second*7.0)*.8)
+
 func _dive(dt: float) -> void:
 	_dive_age+=dt
 	var depth: float=game.hook.y-State.SURFACE
 	if depth>=налаштування.глибина_серії and not game.lifting: streak+=dt
-	if event==Event.STORM:
+	if storm>0.0 and (event==Event.STORM or налаштування.власна_погода):
 		# Swell runs down the line and swings the magnet from side to side.
 		var push:=sin(_time*1.75)+.45*sin(_time*3.1+1.2)
-		game.vel+=Vector2(push,.30*sin(_time*2.3))*налаштування.сила_шторму*storm*dt
+		game.vel+=Vector2(push,.30*sin(_time*2.3))*налаштування.сила_шторму*storm*dt*(1.0-налаштування.затишок_глибини*smoothstep(0.0,900.0,depth))
 	if boss.active(): return
-	if not _boss_rolled and depth>=налаштування.глибина_боса and event==Event.NONE and not game.debug_predators_off():
+	if not _boss_rolled and game.is_wreck_region() and depth>=налаштування.глибина_боса and event==Event.NONE and not game.debug_predators_off():
 		_boss_rolled=true
 		_roll_boss()
 	elif _event_at>=0.0 and _dive_age>=_event_at and depth>40.0 and not game.lifting:
 		_event_at=-1.0
-		start_event(_rng.randi_range(Event.SHOAL,Event.WRECK))
+		# Out at sea the storm keeps its own hours and there is nothing to sink.
+		start_event(Event.SHOAL if налаштування.власна_погода else _rng.randi_range(Event.SHOAL,Event.WRECK))
 
 func _roll_boss() -> void:
 	var book=game.ledger.logbook
@@ -225,10 +268,10 @@ func lures(one: Hunter) -> bool:
 	return bait_active() and one.pos.distance_to(bait_pos)<налаштування.радіус_приманки
 
 func scares(one: Hunter) -> bool:
-	return lantern and one.kind==Hunter.Kind.SNAPPER and diving() and one.pos.distance_to(game.hook)<налаштування.радіус_ліхтаря
+	return lantern and int(one.data.get("light",0))<0 and diving() and one.pos.distance_to(game.hook)<налаштування.радіус_ліхтаря
 
 func attracts(one: Hunter) -> bool:
-	return lantern and one.kind==Hunter.Kind.ANGLER and diving()
+	return lantern and int(one.data.get("light",0))>0 and diving()
 
 ## Porcelain survives a fall into the water, but not a blow against the rock.
 func break_fragile() -> void:
@@ -255,23 +298,73 @@ func drain_factor() -> float:
 	return налаштування.витрата_заряду_в_бою if boss.fighting() else 1.0
 
 func drove_off(kind: int) -> void:
-	if kind<Log.FISH.size() and not game.ledger.logbook.has(Log.FISH[kind]): announce("New in the log: "+Log.FISH[kind].capitalize())
-	if kind<Log.FISH.size(): game.ledger.logbook.discover(Log.FISH[kind])
+	var id:=Log.fish_id(kind)
+	if id.is_empty(): return
+	if not game.ledger.logbook.has(id): announce("New in the log: "+id.capitalize())
+	game.ledger.logbook.discover(id)
 
 # --- Special finds --------------------------------------------------------
 func _scatter_valuables() -> void:
 	var boat: Vector2=game.pulley_anchor
 	for i in range(valuables.size()-1,-1,-1):
+		if _is_part(valuables[i]) and not valuables[i].lost: continue
 		if valuables[i].lost or absf(valuables[i].pos.x-boat.x)>NEARBY: valuables.remove_at(i)
 	var top: float=State.SURFACE+130.0
 	var bottom:=minf(State.SURFACE+game.cable_limit*.95,game.collision_region.shallowest_floor()-30.0)
 	for attempt in range(80):
-		if valuables.size()>=налаштування.цінностей_у_воді: return
+		if valuables.size()-_parts_in_water()>=налаштування.цінностей_у_воді: return
 		var at:=Vector2(boat.x+_rng.randf_range(-NEARBY,NEARBY)*.8,_rng.randf_range(top,maxf(top,bottom)))
 		if not game.collision_region.contains_water(at,18.0) or not game.collision_region.decor_clear(at,Vector2(16,16)): continue
 		var clear:=true
 		for other in valuables: clear=clear and other.pos.distance_to(at)>90.0
 		if clear: _place(_rng.randi_range(Kind.VASE,Kind.BELL),at)
+
+# --- Parts of the storm compass --------------------------------------------
+func _is_part(item: Valuable) -> bool:
+	return item.kind>=Kind.CARD
+
+func _parts_in_water() -> int:
+	var count:=0
+	for item in valuables: count+=int(_is_part(item))
+	return count
+
+func part_name(item: Valuable) -> String:
+	return game.діалоги_компаса.назви_деталей[item.kind-Kind.CARD]
+
+## Every part not yet raised lies at its own depth. A line still too short for
+## it lifts the part within reach, so the story can never lock itself.
+func place_parts() -> void:
+	if not game.is_wreck_region() or not game.compass_story.searching(): return
+	var text=game.діалоги_компаса
+	for index in range(game.compass_story.PARTS):
+		if game.compass_story.raised[index] or _has_part(index): continue
+		var deepest:=minf(State.SURFACE+game.cable_limit*text.частка_ліски[index],game.collision_region.shallowest_floor()-40.0)
+		var y: float=minf(State.SURFACE+text.глибини_деталей[index],deepest)
+		for attempt in range(120):
+			# Look around the chosen place in ever wider steps.
+			var step:=float(attempt)*(1.0 if attempt%2 else -1.0)
+			var level:=y-float(attempt/8)*9.0
+			var span: Vector2=game.ocean_water_span(level,24.0)
+			var at:=Vector2(clampf(lerpf(span.x,span.y,text.місця_деталей[index])+step*7.0,span.x,span.y),level)
+			if game.collision_region.contains_water(at,22.0) and game.collision_region.decor_clear(at,Vector2(20,20)):
+				_place(Kind.CARD+index,at)
+				break
+
+func _has_part(index: int) -> bool:
+	for item in valuables+game.special_cargo:
+		if item.kind==Kind.CARD+index and not item.lost: return true
+	return false
+
+## The highest part still in the water, which the objective plate describes.
+func nearest_part() -> Valuable:
+	var best: Valuable=null
+	for item in valuables:
+		if _is_part(item) and not item.lost and (best==null or item.pos.y<best.pos.y): best=item
+	return best
+
+func part_banked(index: int) -> void:
+	var text=game.діалоги_компаса
+	announce(text.деталь_на_борту % [text.назви_деталей[index],game.compass_story.raised_count(),game.compass_story.PARTS])
 
 func _place(kind: int, at: Vector2) -> Valuable:
 	var item:=Valuable.new()
@@ -297,15 +390,19 @@ func _loose_at(item: Valuable) -> Vector2:
 	# A fallen find starts exactly where it hung and only then begins to sway.
 	return item.pos+Vector2(sin(_time*.7+item.phase)*2.0,sin(_time*1.1+item.phase)*2.6)*smoothstep(0.0,1.2,game.phase-item.loose_at)
 
-## Newest find the magnet may lose, or -1. The boss's tooth is wedged in tight.
+## Newest find the magnet may lose, or -1. The boss's tooth and the parts of
+## the compass are wedged in tight.
+func _held_fast(item: Valuable) -> bool:
+	return item.kind==Kind.TOOTH or _is_part(item)
+
 func droppable() -> int:
 	for i in range(game.special_cargo.size()-1,-1,-1):
-		if game.special_cargo[i].kind!=Kind.TOOTH: return i
+		if not _held_fast(game.special_cargo[i]): return i
 	return -1
 
 func droppable_count() -> int:
 	var count:=0
-	for item in game.special_cargo: count+=int(item.kind!=Kind.TOOTH)
+	for item in game.special_cargo: count+=int(not _held_fast(item))
 	return count
 
 ## A bite or a strong current shakes a find off, exactly like ordinary salvage.
@@ -348,6 +445,9 @@ func collect() -> void:
 		valuables.remove_at(i)
 		_attach(item)
 		if item.kind==Kind.VASE: announce("Porcelain vase: keep it off the rocks")
+		elif _is_part(item):
+			announce(game.діалоги_компаса.деталь_на_магніті % part_name(item))
+			game.sfx.cue("level_up")
 		elif item.kind==Kind.SAFE: announce("Heavy safe: the reel is slow")
 
 func _attach(item: Valuable) -> void:
@@ -383,6 +483,7 @@ func lose_cargo() -> void:
 		if game.special_cargo[i].kind==Kind.TOOTH:
 			game.ledger.logbook.boss_misses=налаштування.гарантія_боса
 			announce("The tooth sank. Ironjaw will be back")
+		elif _is_part(game.special_cargo[i]): announce(game.діалоги_компаса.деталь_втрачено % part_name(game.special_cargo[i]))
 	game.special_cargo.clear()
 
 ## Everything that came home. Changes only the album; harbor.gd saves it.
@@ -391,6 +492,7 @@ func bank(cargo: Array[int], prices: PackedInt64Array) -> Dictionary:
 	var multiplier:=streak_multiplier()
 	var income:=0.0
 	var tooth:=false
+	var parts: Array[int]=[]
 	for kind in cargo: income+=float(prices[kind])*(multiplier-1.0)
 	var value:=maxi(1,int(game.rules.effective("value",game.ledger.upgrade_level("value"))))
 	var count: int=game.special_cargo.size()
@@ -401,13 +503,16 @@ func bank(cargo: Array[int], prices: PackedInt64Array) -> Dictionary:
 			book.trophy_raised=true
 			income+=налаштування.нагорода_за_боса
 			continue
+		if _is_part(item):
+			parts.append(item.kind-Kind.CARD)
+			continue
 		book.discover(Log.VALUABLES[item.kind])
 		income+=float(налаштування.ціни_цінностей[item.kind]*value)*multiplier
 	var gained:=roundi(income)
 	book.add_to_purse(gained)
 	game.special_cargo.clear()
 	if gained>0: announce("+%d coins in the Log  [L]" % gained)
-	return {"count":count,"income":gained,"tooth":tooth}
+	return {"count":count,"income":gained,"tooth":tooth,"parts":parts}
 
 # --- Boss outcomes --------------------------------------------------------
 func boss_phase_won(phase: int) -> void:
@@ -573,14 +678,14 @@ func _present_light() -> void:
 			if view.grow(60.0).has_point(at): light.add_light(at,44.0,.95*_sparkle(at)*_fade(item),GOLD)
 		var hunters=game.renderer.line_hunters
 		for one in hunters.fish:
-			if one.kind==Hunter.Kind.ANGLER and view.grow(60.0).has_point(one.pos): light.add_light(hunters.lure_at(one),58.0,.6,Color(.50,1.0,.86))
+			if one.data.has("lure") and view.grow(60.0).has_point(one.pos): light.add_light(hunters.lure_at(one),58.0,.6,Color(.50,1.0,.86))
 			if one.shock_flash>0.0: light.add_light(one.pos,110.0,one.shock_flash*1.6,Color(.45,.85,1.0))
 	light.present(wanted,_time)
 	light.cover_camera(game.camera_offset)
 
 ## Called by the Shine node above the darkness.
 func draw_shine(canvas: CanvasItem) -> void:
-	if game==null or not game.is_wreck_region(): return
+	if game==null or not game.is_hunting_region(): return
 	var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
 	for item in valuables:
 		var at:=_loose_at(item)
@@ -612,6 +717,9 @@ func _water_tint(y: float) -> Color:
 
 func _draw_find(sheet: Texture2D, tile: int, kind: int, at: Vector2, turn: float, opacity: float=1.0) -> void:
 	var frame:=floori(fposmod(turn,1.0)*Models.FRAMES)
+	if kind>=Kind.CARD:
+		sheet=PART_MOTION if sheet==MOTION else PART_CARRIED
+		kind-=Kind.CARD
 	draw_texture_rect_region(sheet,Rect2(at-Vector2.ONE*tile*.5,Vector2.ONE*tile),Rect2(frame*tile,kind*tile,tile,tile),Color(_water_tint(at.y),opacity))
 
 func _draw_cell(sheet: Texture2D, cell: Vector2, frame: int, at: Vector2) -> void:
@@ -621,9 +729,9 @@ func _draw_glow(canvas: CanvasItem, at: Vector2, radius: float, ink: Color) -> v
 	canvas.draw_texture_rect(_glow,Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2.0),false,ink)
 
 func _draw() -> void:
-	if game==null or not game.is_wreck_region(): return
+	if game==null or not game.is_hunting_region(): return
 	var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
-	if storm>0.0: _draw_storm(view)
+	if storm>0.0 and not налаштування.власна_погода: _draw_storm(view)
 	shoal.draw(self,_water_tint)
 	if event==Event.WRECK:
 		_draw_cell(WRECK_SHEET,Vector2(176,128),_wreck_frame(),_wreck_pos)

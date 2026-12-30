@@ -22,6 +22,7 @@ var home_anchor := HOME
 const REGION_HARBOR := "harbor"
 const REGION_WRECK := "wreckwater"
 const REGION_CAVE := "cave"
+const REGION_OPEN := "opensea"
 const OceanProfile = preload("res://scripts/voyage_region.gd")
 var collision_region: OceanProfile
 var current_region_id: String = REGION_HARBOR
@@ -34,7 +35,10 @@ var boat_travel_velocity := 0.0
 func world_extent() -> Vector2i:
 	return world_dimensions
 func surface_camera_offset() -> Vector2:
-	return Vector2(clampf(float(world_dimensions.x-VIEW.x)*.5+boat_travel_x,0.0,maxf(0.0,float(world_dimensions.x-VIEW.x))),0.0) if is_ocean_region() else Vector2.ZERO
+	return Vector2(clampf(float(world_dimensions.x-VIEW.x)*.5+boat_travel_x,0.0,maxf(0.0,float(world_dimensions.x-VIEW.x))),-sky_room()) if is_ocean_region() else Vector2.ZERO
+## Extra sky above the boat, in pixels: the camera rests that much higher.
+func sky_room() -> float:
+	return collision_region.небо_над_човном if is_ocean_region() and collision_region!=null else 0.0
 func default_cast_x() -> float:
 	return home_anchor.x+110.0 if is_ocean_region() else CAST_DEFAULT_X
 func min_cast_x_for(cable: float) -> float:
@@ -55,11 +59,19 @@ func normalize_cast_x(x: float) -> float:
 	return clampf(target,min_cast_x(),max_cast_x())
 
 func is_ocean_region() -> bool:
-	return current_region_id in [REGION_WRECK,REGION_CAVE]
+	return current_region_id in [REGION_WRECK,REGION_CAVE,REGION_OPEN]
 
-## Predators, expedition gear, dive events and Ironjaw live only here.
+## Wreckwater alone: Ironjaw, falling wrecks and the parts of the compass.
 func is_wreck_region() -> bool:
 	return current_region_id==REGION_WRECK
+
+## No land in sight: its own weather and its own hunters.
+func is_open_sea() -> bool:
+	return current_region_id==REGION_OPEN
+
+## Waters with predators, expedition gear, dive events and a lantern.
+func is_hunting_region() -> bool:
+	return current_region_id in [REGION_WRECK,REGION_OPEN]
 
 var lifting := false
 var cargo_attachment_offset := Vector2(0,10)

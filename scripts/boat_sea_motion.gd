@@ -27,12 +27,16 @@ static func field(time: float) -> Vector4:
 
 ## Exact CPU twin of ocean_tidal_edge in tidal_surface.gdshaderinc.
 static func height(x:float,time:float,speed:float,amplitude:float,wave:Vector4) -> float:
-	return amplitude*(
+	var heavy:=maxf(0.0,amplitude-3.4)
+	var chop:=amplitude-heavy
+	return chop*(
 		.80*wave.y*sin((x-time*speed*1.95-wave.x)*.057)
-		+ .43*sin((x+time*speed*.88)*.131+1.6+wave.z)
-		+ 1.45*sin((x-time*speed*1.45)*.013+wave.w)
+		+ .43*sin((x+time*speed*.88)*.131+1.6+wave.z))\
+		+ (amplitude+heavy*.45)*(
+		1.45*sin((x-time*speed*1.45)*.013+wave.w)
 		+ .48*sin((x-time*speed*1.7)*.031+3.1+wave.z*.4)
-		+ swell(x,time)*wave.y*.72)
+		+ 1.55*sin(x*.034-time*1.25)*wave.y*.72)\
+		+ chop*(.72*sin(x*.058-time*1.9+.8)+.24*sin(x*.115+time*2.3))*wave.y*.72
 
 ## Rolling swell with a 3-5 second beat: what a small boat visibly rides.
 static func swell(x:float,time:float) -> float:
