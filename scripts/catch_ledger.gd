@@ -675,8 +675,12 @@ func file_revision(path: String) -> String:
 func snapshot() -> Dictionary:
 	return {"coins": coins, "inventory": inventory.duplicate(), "upgrades": upgrades.duplicate(true), "water_world": water_world.duplicate(true), "tutorial_progress": tutorial_progress.duplicate(true), "treasure_recovered": treasure_recovered, "treasure_quest": treasure_quest, "treasure_page": treasure_page, "boat_offer": boat_offer, "boat_page": boat_page, "progression": progression.snapshot(), "orders": orders.snapshot(), "expedition": logbook.snapshot(), "cheats": cheats.duplicate(true)}
 
+## This talent becomes available only after the durable first Wreckwater visit.
+func talent_available(id:String) -> bool:
+	return id!="long_line" or deepwater_unlocked()
+
 func unlock_talent(id:String) -> bool:
-	if persistence_blocked: return false
+	if persistence_blocked or not talent_available(id): return false
 	var before:=progression.snapshot()
 	if not progression.unlock(id): return false
 	if storage_path.is_empty() or commit(): return true

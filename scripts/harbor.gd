@@ -479,7 +479,7 @@ func tutorial_allows_panel(panel: Control) -> bool:
 	if panel==shop_ui:
 		return stage>=Tutorial.Stage.BUY
 	if panel==orders_ui:
-		return stage==Tutorial.Stage.COMPLETE and ledger.orders.intro==RepairOrders.Intro.OPEN
+		return stage==Tutorial.Stage.COMPLETE and not ledger.persistence_blocked
 	if panel==album_ui:
 		return stage==Tutorial.Stage.COMPLETE and is_ocean_region()
 	return true
@@ -594,8 +594,6 @@ func _tutorial_check() -> void:
 			_show_cave_dialogue()
 		elif progression.defense_story==Progression.DefenseStory.DIALOGUE and not ledger.persistence_blocked and not _treasure_modal() and not _treasure_pending():
 			_show_defense_dialogue()
-		elif _ostap_waiting():
-			_show_ostap_introduction()
 		else:
 			_treasure_check()
 		return
@@ -2244,9 +2242,12 @@ func _open_defense_discipline() -> void:
 		progression_changed.emit()
 	_resume_after_treasure_modal()
 
-## Ostap walks down to the home pier at the first quiet moment after training.
-func _ostap_waiting() -> bool:
-	return ledger.orders.intro!=RepairOrders.Intro.OPEN and not is_ocean_region() and not ledger.persistence_blocked and not dock_panel_open() and not _treasure_modal() and not _treasure_pending()
+## Ostap speaks only after the player explicitly opens Orders.
+func request_orders_introduction() -> void:
+	if ledger.orders.intro==RepairOrders.Intro.OPEN or not dock_controls_available() or not tutorial_allows_panel(orders_ui) or _treasure_pending():
+		return
+	close_dock_panels()
+	_show_ostap_introduction()
 
 func _show_ostap_introduction() -> void:
 	if ledger.orders.intro==RepairOrders.Intro.LOCKED and not ledger.advance_orders_intro(RepairOrders.Intro.DIALOGUE,0,налаштування_замовлень,water.snapshot()):
@@ -2259,8 +2260,10 @@ func _show_ostap_introduction() -> void:
 	_open_dialogue(pages,mini(ledger.orders.page,pages.size()-1),OSTAP)
 
 func _open_orders_board() -> void:
-	ledger.advance_orders_intro(RepairOrders.Intro.OPEN,0,налаштування_замовлень,water.snapshot())
+	var completed:bool=ledger.advance_orders_intro(RepairOrders.Intro.OPEN,0,налаштування_замовлень,water.snapshot())
 	_resume_after_treasure_modal()
+	if completed: orders_ui.set_open(true,false)
+
 
 func boat_category_available() -> bool:
 	return ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED and ledger.boat_offer>=CatchLedger.BoatOffer.AVAILABLE

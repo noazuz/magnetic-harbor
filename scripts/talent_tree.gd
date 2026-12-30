@@ -504,7 +504,7 @@ func _apply_page() -> void:
 		card.focus_mode=Control.FOCUS_ALL if category else Control.FOCUS_NONE
 	for id in node_buttons:
 		var button:Button=node_buttons[id]
-		var allowed:bool=not category and str(talent_by_id[id].branch)==current_branch
+		var allowed:bool=not category and str(talent_by_id[id].branch)==current_branch and game.ledger.talent_available(id)
 		button.visible=allowed
 		button.disabled=not allowed
 		button.focus_mode=Control.FOCUS_ALL if allowed else Control.FOCUS_NONE
@@ -536,6 +536,7 @@ func _request_branch(branch:String,origin:Button=null) -> void:
 	current_branch=branch
 	var index:=BRANCH_IDS.find(branch)
 	selected_id=str(_last_branch_selection.get(branch,ROOT_IDS[index]))
+	if not game.ledger.talent_available(selected_id): selected_id=ROOT_IDS[index]
 	_reset_meter_presentation()
 	_apply_page()
 	refresh()
@@ -587,19 +588,24 @@ func _build_nodes() -> void:
 			button.add_child(pip)
 			pips.append(pip)
 		rank_pips[id]=pips
-	# Native focus navigation follows authored chart geometry instead of insertion order.
+	_relink_talent_focus()
+
+var _focus_line_available := -1
+func _relink_talent_focus() -> void:
+	# Skip hidden Long Line in native keyboard navigation, restoring links after travel.
+	_focus_line_available=int(game.ledger.talent_available("long_line"))
 	for id in node_buttons:
 		var button:Button=node_buttons[id]
 		for pair in [["focus_neighbor_left",Vector2.LEFT],["focus_neighbor_right",Vector2.RIGHT],["focus_neighbor_top",Vector2.UP],["focus_neighbor_bottom",Vector2.DOWN]]:
 			var neighbor := _nearest_direction(id,pair[1])
-			if neighbor!="":button.set(pair[0],button.get_path_to(node_buttons[neighbor]))
+			button.set(pair[0],button.get_path_to(node_buttons[neighbor]) if neighbor!="" else NodePath(""))
 
 func _nearest_direction(id:String, axis:Vector2) -> String:
 	var origin:Vector2=centers[id]
 	var best:=INF
 	var target:=""
 	for other in centers:
-		if other==id or not talent_by_id.has(other) or str(talent_by_id[other].branch)!=str(talent_by_id[id].branch):continue
+		if other==id or not talent_by_id.has(other) or str(talent_by_id[other].branch)!=str(talent_by_id[id].branch) or not game.ledger.talent_available(str(other)):continue
 		var delta:Vector2=centers[other]-origin
 		var forward:=delta.dot(axis)
 		if forward<5.0:continue
@@ -628,6 +634,15 @@ func _on_progression_changed() -> void:
 func refresh() -> void:
 	if game==null or catalog.is_empty():return
 	var model = game.progression
+	if _focus_line_available!=int(game.ledger.talent_available("long_line")): _relink_talent_focus()
+	if not current_branch.is_empty() and not game.ledger.talent_available(selected_id):
+		selected_id=ROOT_IDS[BRANCH_IDS.find(current_branch)]
+	for id in node_buttons:
+		var button:Button=node_buttons[id]
+		var available:bool=not current_branch.is_empty() and str(talent_by_id[id].branch)==current_branch and game.ledger.talent_available(id)
+		button.visible=available
+		button.disabled=not available
+		button.focus_mode=Control.FOCUS_ALL if available else Control.FOCUS_NONE
 	var xp_cap:int=model.next_level_xp()
 	level_label.text="Level %d" % model.level
 	experience_label.text="%d / %d XP" % [model.xp,xp_cap] if xp_cap>0 else "MAX LEVEL"
@@ -644,6 +659,9 @@ func refresh() -> void:
 		var rank:int=model.rank(id)
 		var cap:int=item.max_rank
 		var unlocked:=_prereq_met(item)
+		if not game.ledger.talent_available(id):
+			states.erase(id)
+			continue
 		states[id]={"rank":rank,"available":unlocked,"can_buy":model.can_unlock(id)}
 		reached[branch]=int(reached.get(branch,0))+rank
 		capacity[branch]=int(capacity.get(branch,0))+cap
@@ -684,9 +702,11 @@ func refresh() -> void:
 		branch_heading.add_theme_color_override("font_color",BRANCH_COLORS[index].lightened(.2))
 		branch_heading_count.text="%d / %d" % [int(reached.get(current_branch,0)),int(capacity.get(current_branch,0))]
 		for item in catalog:
-			if str(item.branch)==current_branch:active_catalog.append(item)
+			if str(item.branch)==current_branch and game.ledger.talent_available(str(item.id)):active_catalog.append(item)
 		if current_branch=="defense":active_catalog.append_array(MYSTERY_TALENTS)
-	routes.present(active_catalog,centers,states,selected_id)
+	var visible_centers:=centers.duplicate()
+	if not game.ledger.talent_available("long_line"): visible_centers.erase("long_line")
+	routes.present(active_catalog,visible_centers,states,selected_id)
 	if not current_branch.is_empty():_refresh_inspector()
 
 func _present_header_xp(model, xp_cap:int) -> void:
@@ -736,7 +756,7 @@ func _reset_meter_presentation() -> void:
 	_header_xp_target=-1.0
 
 func _refresh_inspector() -> void:
-	if not talent_by_id.has(selected_id):return
+	if not talent_by_id.has(selected_id) or not game.ledger.talent_available(selected_id):return
 	var item:Dictionary=talent_by_id[selected_id]
 	var model=game.progression
 	var branch:=maxi(0,BRANCH_IDS.find(str(item.branch)))
@@ -769,11 +789,14 @@ func _refresh_inspector() -> void:
 		for previous in req.keys():
 			var needed:int=req[previous]
 			var met:bool=model.rank(str(previous))>=needed
+			if not game.ledger.talent_available(str(previous)):
+				rows.append("[color=#91492e]Reach Wreckwater[/color]")
+				continue
 			var req_title:String=str(talent_by_id.get(previous,{}).get("name",previous))
 			rows.append("[color=%s]%s %s  R%d[/color]" % ["#37634b" if met else "#91492e","+" if met else "-",req_title,needed])
 		requirements.text="
 ".join(rows)
-	unlock_button.disabled=not model.can_unlock(selected_id) or game.ledger.persistence_blocked
+	unlock_button.disabled=not model.can_unlock(selected_id) or game.ledger.persistence_blocked or not game.ledger.talent_available(selected_id)
 	status_label.add_theme_color_override("font_color",MUTED_COLOR if unlock_button.disabled else INK_ACCENT)
 	if rank>=cap:
 		unlock_button.text="Mastered"
@@ -793,7 +816,7 @@ func _refresh_inspector() -> void:
 	unlock_button.accessibility_name="%s, %s" % [unlock_button.text,str(item.name)]
 
 func _request_selection(id:String,origin:Button) -> void:
-	if not is_open or opening or closing or current_branch.is_empty() or not talent_by_id.has(id) or str(talent_by_id[id].branch)!=current_branch:return
+	if not is_open or opening or closing or current_branch.is_empty() or not talent_by_id.has(id) or str(talent_by_id[id].branch)!=current_branch or not game.ledger.talent_available(id):return
 	if not _in_place_feedback(origin):return
 	game.sfx.cue("shop_click")
 	selected_id=id
@@ -806,7 +829,7 @@ func _request_selection(id:String,origin:Button) -> void:
 		_flash.parallel().tween_property(detail_illustration,"modulate:a",1.0,.18).from(.25)
 
 func _request_unlock(origin:Button) -> void:
-	if not is_open or opening or closing or current_branch.is_empty() or str(talent_by_id.get(selected_id,{}).get("branch",""))!=current_branch or not game.progression.can_unlock(selected_id) or game.ledger.persistence_blocked:return
+	if not is_open or opening or closing or current_branch.is_empty() or str(talent_by_id.get(selected_id,{}).get("branch",""))!=current_branch or not game.progression.can_unlock(selected_id) or game.ledger.persistence_blocked or not game.ledger.talent_available(selected_id):return
 	var id:=selected_id
 	if not _in_place_feedback(origin):return
 	# Spend the actual saved point now, in the native pressed callback.
