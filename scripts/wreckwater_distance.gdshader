@@ -6,6 +6,11 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 // playing plane, so the island never appears below it during a descent.
 uniform vec3 eye;
 uniform vec2 camera;
+// Camera of the middle of the map: there nothing is displaced sideways.
+uniform float centre = 352.0;
+// Share of the camera movement still seen in the remote rocks and shoals.
+uniform vec2 rocks = vec2(.14,.34);
+uniform vec2 shoals = vec2(.24,.45);
 uniform float sea_time;
 uniform sampler2D far_life : filter_linear, repeat_enable;
 uniform sampler2D far_landscape : filter_linear, repeat_disable;
@@ -27,10 +32,12 @@ void fragment() {
 	float depth = -seen.y * 10.0;
 	if (depth < 0.0) discard;
 	vec2 p = vec2(seen.x*10.0, depth + 92.0);
-	vec2 uv = (p-camera*vec2(.66,.42)+vec2(330.0,30.0))/vec2(1228.8,1843.2);
+	vec2 off = vec2(camera.x-centre,camera.y);
+	vec2 uv = (p-off*(1.0-rocks)+vec2(330.0-centre*.66,30.0))/vec2(1228.8,1843.2);
 	float rock = texture(far_landscape,uv).r-.502;
-	vec3 left = shoal(p-camera*.45,1.85,1.4);
-	vec3 right = shoal(p-camera*.45,-2.35,.2);
+	vec2 q = p-off*(1.0-shoals);
+	vec3 left = shoal(q,1.85,1.4);
+	vec3 right = shoal(q,-2.35,.2);
 	float giants = max(floor(round(right.b*255.0)/16.0),mod(round(left.b*255.0),16.0))/15.0;
 	float fish = max(giants,max(left.g,right.r));
 	float fade = smoothstep(12.0,145.0,depth);

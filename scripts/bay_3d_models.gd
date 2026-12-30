@@ -365,17 +365,6 @@ static func crab() -> ArrayMesh:
 		b.add(Shapes._ball(.055),Color("16201f"),1.0,Vector3(side*.14,.36,.24))
 	return b.finish()
 
-## A long low bank of round puffs, two units wide.
-static func cloud(form: int) -> ArrayMesh:
-	var b:=Builder.new()
-	var seed:=form*17+5
-	for i in range(11):
-		var u:=(i+.5)/11.0*2.0-1.0
-		var h:=1.0-u*u
-		var n:=fposmod(sin(float(seed+i)*12.9898)*43758.5,1.0)
-		b.add(Shapes._ball(.11+.13*h*(.55+n*.6)),Color.WHITE,1.0,Vector3(u,.05*h+.05*n*h,(n-.5)*.22),Vector3.ZERO,Vector3(1.75,.72,1.0))
-	return b.finish()
-
 # --- Fittings ---------------------------------------------------------------
 ## The mark that shows where the magnet will be cast.
 static func plumb() -> ArrayMesh:

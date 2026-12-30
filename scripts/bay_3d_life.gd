@@ -5,6 +5,7 @@ extends Node3D
 const State = preload("res://scripts/dive_state.gd")
 const Models = preload("res://scripts/bay_3d_models.gd")
 const Shapes = preload("res://scripts/find_models.gd")
+const Schools = preload("res://scripts/bay_3d_fish.gd")
 const Catalog = preload("res://scripts/salvage_catalog.gd")
 const OBJECT = preload("res://scripts/bay_3d_object.gdshader")
 const SEA = preload("res://scripts/bay_3d_sea.gdshader")
@@ -23,11 +24,11 @@ const FIND_SIZE := 1.06
 const CARRIED_SIZE := .86
 const FIND_DEPTH := .7
 const FISH_LENGTH := [2.3,1.45]
-## Schools swim on their own planes, in front of and behind the magnet.
-const SCHOOL_DEPTH := [-1.6,1.4,-.9,1.1,-1.3,.6]
+const STOUT_SCHOOLS := [1,4]
 const CRABS := [Vector2(318,338),Vector2(566,588),Vector2(622,650)]
-const CLOUDS := 9
-const GULLS := 4
+const GULLS := 6
+const GULL_MARGIN := 60.0
+const GULL_HEIGHTS := [38.0,30.0,45.0,40.0,27.0,49.0]
 const PUFFS := 220
 const SEA_TOP := .16
 const CLEAR := Color(0,0,0,0)
@@ -46,11 +47,16 @@ var _chest: MeshInstance3D
 var _chest_paint: ShaderMaterial
 var _chain: MeshInstance3D
 var _schools: Array[MultiMesh] = []
-var _fish_yaw: Dictionary = {}
-var _fish_spot: Dictionary = {}
+var _shoals := Schools.new()
 var _crabs: Array[MeshInstance3D] = []
 var _gulls: MultiMesh
-var _clouds: Array[MultiMesh] = []
+## How many times faster the gulls fly than those of the painted bay.
+var gull_pace := 6.0
+## How far the sky has gone along with the camera, in pixels. Zero pins the sun,
+## the clouds and the stars to the map.
+var sky_shift := 0.0
+## Width of the location in units of the bay.
+var _width := 96.0
 var _cloud_paint: ShaderMaterial
 var _puffs: MultiMesh
 var _smoke: MultiMesh
@@ -94,8 +100,9 @@ func build(renderer: Node2D, state: State, camera: Camera3D) -> void:
 	for slim in [false,true]:
 		var count:=0
 		for group in range(_renderer.FISH_GROUP_MEMBERS.size()):
-			if _slim(group)==slim: count+=_renderer.FISH_GROUP_MEMBERS[group]
+			if (group in STOUT_SCHOOLS)!=slim: count+=_renderer.FISH_GROUP_MEMBERS[group]
 		_schools.append(_crowd(Models.fish(slim),_object({"swim":.13,"grime":.35}),count,true))
+	_shoals.setup(state,_renderer.FISH_GROUP_MEMBERS,STOUT_SCHOOLS)
 	var shell:=Models.crab()
 	for i in range(CRABS.size()): _crabs.append(_piece(shell,_solid))
 	var ball:=SphereMesh.new()
@@ -117,20 +124,17 @@ func build(renderer: Node2D, state: State, camera: Camera3D) -> void:
 	_heaven.append(_hosts[_smoke])
 	_build_far_water()
 
+## Sea, sky, clouds and gulls: everything both open locations share.
 func _build_weather(width: float = 96.0) -> void:
+	_width=width
 	_gulls=_crowd(Models.gull(),_object({"flap":.55,"grime":0.0,"drown":0.0}),GULLS,false)
-	_cloud_paint=_paint(CLOUD)
-	for form in range(3): _clouds.append(_crowd(Models.cloud(form),_cloud_paint,CLOUDS/3,false))
 	_build_sea(width)
 	_build_sky()
-
-static func _slim(group: int) -> bool:
-	return not group in [1,4]
 
 func _paint(shader: Shader) -> ShaderMaterial:
 	var paint:=ShaderMaterial.new()
 	paint.shader=shader
-	if shader in [OBJECT,SEA,SKY]: _clocks.append(paint)
+	if shader in [OBJECT,SEA,SKY,CLOUD]: _clocks.append(paint)
 	return paint
 
 func _object(settings: Dictionary) -> ShaderMaterial:
@@ -200,7 +204,24 @@ func _build_sky() -> void:
 	stone.set_shader_parameter("is_moon",true)
 	_moon=_piece(ball,stone,false)
 	_heaven=[sky,_hosts[_gulls]]
-	for bank in _clouds: _heaven.append(_hosts[bank])
+	_cloud_paint=_paint(CLOUD)
+	_cloud_paint.set_shader_parameter("billows",_billows())
+	var veil:=QuadMesh.new()
+	veil.size=Vector2(maxf(3400.0,_width*13.0+800.0),1700)
+	var clouds:=_piece(veil,_cloud_paint,false)
+	# It ends at the horizon, so a dive never pays for it.
+	clouds.position=Vector3(_width*.5,829,-700)
+	_heaven.append(clouds)
+
+## Seamless cloudy noise, the raw matter of every cloud.
+func _billows() -> Texture2D:
+	var noise:=FastNoiseLite.new()
+	noise.seed=41
+	noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency=.012
+	noise.fractal_octaves=5
+	noise.fractal_gain=.52
+	return ImageTexture.create_from_image(noise.get_seamless_image(384,384))
 
 ## Open sea behind the whole bed: it closes the gaps between far slopes.
 func _build_far_water() -> void:
@@ -229,7 +250,7 @@ func present_title(view: Rect2, camera: Camera3D, phase: float, now: float, swin
 	_camera=camera
 	_start(now)
 	for item in _finds+_crabs+_rings+[_chest,_chain,_plumb,_halo]: item.hide()
-	_present_fish(view,now)
+	_present_fish(view)
 	for thing in _heaven: thing.show()
 	_present_sky(phase,now)
 	_present_smoke(now)
@@ -265,6 +286,7 @@ func _start(now: float) -> void:
 	_last=now
 	for paint in _clocks: paint.set_shader_parameter("sea_time",now)
 	_sky_paint.set_shader_parameter("eye",_camera.position)
+	_cloud_paint.set_shader_parameter("eye",_camera.position)
 	_wall.set_shader_parameter("eye",_camera.position)
 	_puff_count=0
 	_smoke_count=0
@@ -276,7 +298,7 @@ func present(view: Rect2, phase: float) -> void:
 	var above:=view.position.y<State.SURFACE+20.0
 	_present_finds(view)
 	_present_chest()
-	_present_fish(view,now)
+	_present_fish(view)
 	_present_crabs(view)
 	for thing in _heaven: thing.visible=above
 	if above:
@@ -376,31 +398,23 @@ func _stretch(link: MeshInstance3D, top: Vector3, bottom: Vector3) -> void:
 	link.transform=Transform3D(Basis(Vector3.BACK,angle)*Basis.from_scale(Vector3(1.0,maxf(.05,along.length()),1.0)),(top+bottom)*.5)
 
 # --- Animals ----------------------------------------------------------------
-func _present_fish(view: Rect2, now: float) -> void:
+func _present_fish(view: Rect2) -> void:
+	# The same moment may be drawn twice; then no time has passed for them.
+	_shoals.advance(_step)
 	var filled:=[0,0]
 	var near:=view.grow(40.0)
-	for group in range(_renderer.FISH_GROUP_MEMBERS.size()):
-		var kind:=1 if _slim(group) else 0
-		for member in range(_renderer.FISH_GROUP_MEMBERS[group]):
-			var index: int=filled[kind]
-			filled[kind]+=1
-			var spot: Vector2=_renderer._fish_center(group,member,now)
-			var key:=Vector2i(group,member)
-			var ahead: Vector2=spot-_fish_spot.get(key,spot)
-			_fish_spot[key]=spot
-			var goal:=0.0 if ahead.x>=0.0 else PI
-			# A fish turns round through its own body, towards the viewer.
-			var yaw: float=lerpf(float(_fish_yaw.get(key,goal)),goal,1.0-exp(-3.2*_step))
-			_fish_yaw[key]=yaw
-			if not near.has_point(spot):
-				_schools[kind].set_instance_transform(index,Transform3D(Basis.from_scale(Vector3.ONE*.001),Vector3(0,-90,0)))
-				continue
-			var z: float=SCHOOL_DEPTH[group]+.45*(member%3-1)
-			var pitch:=clampf(-ahead.y/maxf(.05,absf(ahead.x)),-.35,.35)
-			var size: float=FISH_LENGTH[kind]*grow(z)*(.92+.05*(member%4))
-			var turn:=Basis(Vector3.UP,yaw+.16*sin(now*.7+member*1.9))*Basis(Vector3.BACK,pitch)
-			_schools[kind].set_instance_transform(index,Transform3D(turn.scaled(Vector3.ONE*size),at(spot,z)))
-			_schools[kind].set_instance_custom_data(index,Color(now*(7.5+member*.35)+member*1.7+group,0,0,0))
+	for fish in _shoals.all:
+		var kind:=0 if fish.stout else 1
+		var index: int=filled[kind]
+		filled[kind]+=1
+		var spot:=Vector2(fish.at.x,fish.at.y)
+		if not near.has_point(spot):
+			_schools[kind].set_instance_transform(index,Transform3D(Basis.from_scale(Vector3.ONE*.001),Vector3(0,-90,0)))
+			continue
+		var z:=fish.at.z/Schools.DEPTH
+		var turn:=Basis(Vector3.UP,fish.yaw)*Basis(Vector3.BACK,fish.pitch)*Basis(Vector3.RIGHT,fish.spin*.10)
+		_schools[kind].set_instance_transform(index,Transform3D(turn.scaled(Vector3.ONE*FISH_LENGTH[kind]*fish.size*grow(z)),at(spot,z)))
+		_schools[kind].set_instance_custom_data(index,Color(fish.beat,fish.effort,fish.spin*.20,0))
 
 func _present_crabs(view: Rect2) -> void:
 	for i in range(_crabs.size()):
@@ -434,48 +448,58 @@ func _present_sky(phase: float, now: float) -> void:
 	var tint: Color=clock.sky.self_modulate
 	var sun_fade: float=clock.sun.self_modulate.a
 	var moon_fade: float=clock.moon.self_modulate.a
-	_orb(_sun,clock.sun.position,13.5,sun_fade)
-	_orb(_moon,clock.moon.position,9.5,moon_fade)
-	_moon.rotation.y=now*.01
+	var along:=Vector2(sky_shift,0)
+	_orb(_sun,clock.sun.position+along,13.5,sun_fade)
+	_orb(_moon,clock.moon.position+along,9.5,moon_fade)
+	_sky_paint.set_shader_parameter("shift",sky_shift)
+	_cloud_paint.set_shader_parameter("shift",sky_shift)
+	# It only rocks a little: the same lit face always looks at the bay.
+	_moon.rotation.y=.22*sin(now*.01)
 	_sky_paint.set_shader_parameter("tint",tint)
 	_sky_paint.set_shader_parameter("stars",clock.stars.self_modulate.a)
 	_sky_paint.set_shader_parameter("sun_at",clock.sun.position)
 	_sky_paint.set_shader_parameter("moon_at",clock.moon.position)
 	_sky_paint.set_shader_parameter("sun",sun_fade)
 	_sky_paint.set_shader_parameter("moon",moon_fade)
+	var by_sun:=sun_fade>=moon_fade
 	_cloud_paint.set_shader_parameter("tint",tint.lerp(Color(1.0,.80,.70),dusk*.35))
-	var light_x: float=clock.sun.position.x if day>.5 else clock.moon.position.x
-	_cloud_paint.set_shader_parameter("toward_sun",Vector3((light_x-352.0)/300.0,.55,.55))
-	var span:=maxf(1184.0, float(clock.sky.texture.get_width())+224.0)
-	for i in range(CLOUDS):
-		var family:=i%3
-		var wide:=52.0+13.0*float(i%4)
-		var x:=fposmod(i*131.61*span/1184.0+12.0+now*(.83+family*.36),span)-120.0
-		var y:=float([9,24,4,33,28,14,20,7,36][i])
-		var z:=-700.0-40.0*i
-		var k:=grow(z)*PX
-		var pose:=Transform3D(Basis.from_scale(Vector3(wide*k,26.0*k,40.0*k)),at(Vector2(x,y),z))
-		_clouds[family].set_instance_transform(i/3,pose)
-	for i in range(GULLS):
-		var x: float=_renderer.surface_view._bird_x(i,now)
-		var y:=36.0+i%3*4.0+sin(now*.64+i*1.7)*2.2
-		var z:=-14.0-6.0*i
-		var turn:=Basis(Vector3.UP,-.85+.25*sin(now*.3+i*2.0))*Basis(Vector3.RIGHT,.35+.12*sin(now*.5+i))
-		_gulls.set_instance_transform(i,Transform3D(turn.scaled(Vector3.ONE*.78*grow(z)),at(Vector2(x,y),z)))
-		# A few beats, then a glide.
-		var beat:=now*(5.4+i*.35)+i*2.0
-		_gulls.set_instance_custom_data(i,Color(beat+1.2*sin(now*.8+i),0,0,0))
+	_cloud_paint.set_shader_parameter("light_at",clock.sun.position if by_sun else clock.moon.position)
+	_cloud_paint.set_shader_parameter("glow",sun_fade if by_sun else moon_fade*.25)
+	_present_gulls(now)
 	# The lane of light on the sea lies under whichever body is up.
 	var lane:=Color("ffcf94",sun_fade*.85)
-	var lane_x: float=clock.sun.position.x*PX
+	var lane_x: float=(clock.sun.position.x+sky_shift)*PX
 	if moon_fade>sun_fade:
 		lane=Color("b5d3ee",moon_fade*.55)
-		lane_x=clock.moon.position.x*PX
+		lane_x=(clock.moon.position.x+sky_shift)*PX
 	for paint in [_sea_paint]+_far_water:
 		paint.set_shader_parameter("light_x",lane_x)
 		paint.set_shader_parameter("light_ink",lane)
 	var waves:=clampf(_renderer.амплітуда_хвиль/1.2,0.0,2.5) if _renderer.кількість_хвиль>0 else 0.0
 	_sea_paint.set_shader_parameter("strength",waves)
+
+## Half of the gulls cross the bay one way, half the other. Each has its own
+## pace and height; strokes swell and fade into a glide without a jolt.
+func _present_gulls(now: float) -> void:
+	var sky:=_width/PX
+	var span:=sky+2.0*GULL_MARGIN
+	for i in range(GULLS):
+		var way:=1.0 if i%2==0 else -1.0
+		var pace:=3.5*gull_pace*(.82+.09*float((i*5+1)%6))
+		var along:=fposmod(span*(i*.382+.16)+now*pace,span)-GULL_MARGIN
+		var x:=(along if way>0.0 else sky-along)+sky_shift*.5
+		var slow:=now*.23+i*1.7
+		var quick:=now*.41+i*2.9
+		var climb:=(5.0*.23*cos(slow)+2.0*.41*cos(quick))/pace
+		var effort:=lerpf(.10,1.0,smoothstep(-.45,.75,sin(now*.52+i*1.9)+.4*sin(now*.21+i*2.6)))
+		# Kept small on purpose: big numbers lose their precision on the way to the GPU.
+		var beat:=fposmod(now*(5.6+i*.33)+i*2.0,TAU)
+		var y: float=GULL_HEIGHTS[i]+5.0*sin(slow)+2.0*sin(quick)+.45*effort*sin(beat)
+		var z:=-14.0-5.0*i
+		var turn:=Basis(Vector3.UP,(0.0 if way>0.0 else PI)-way*(.50+.10*sin(now*.17+i*2.0)))
+		turn*=Basis(Vector3.BACK,-atan(climb))*Basis(Vector3.RIGHT,way*(.28+.10*sin(now*.31+i)))
+		_gulls.set_instance_transform(i,Transform3D(turn.scaled(Vector3.ONE*.78*grow(z)),at(Vector2(x,y),z)))
+		_gulls.set_instance_custom_data(i,Color(beat,effort,.16*(1.0-effort),0))
 
 ## Materials of the far flat sea, owned by the bay itself.
 var _far_water: Array = []

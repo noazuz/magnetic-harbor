@@ -14,6 +14,9 @@ const DISTANCE := 65.0
 const NEAR := 40.0
 const FAR := 1700.0
 const EYE_HEIGHT := 2.2
+## The eye stands here, across the pier, wherever the player looks.
+const EYE_X := 40.96
+const TITLE_PARALLAX := .55
 ## Top of the roof chimney and hub of the winch, in pixels of the scene.
 const CHIMNEY := Vector2(35,39)
 const WINCH := Vector2(101,74)
@@ -22,8 +25,11 @@ const WINCH := Vector2(101,74)
 @export var увімкнено: bool = true
 ## Скільки точок 3D-картинки припадає на піксель сцени. Менше — швидше.
 @export_range(1.0,3.0,.25) var деталізація: float = 2.0
-## Наскільки далекі плани зсуваються, коли камера йде вбік.
-@export_range(0.0,1.0,.05) var паралакс: float = .55
+## 0 — берег і далеке дно нерухомі відносно карти. Більше — вони дужче тягнуться
+## за камерою гравця.
+@export_range(0.0,1.0,.05) var паралакс: float = 0.0
+## У скільки разів чайки швидші за намальованих.
+@export_range(1.0,15.0,.5) var швидкість_чайок: float = 6.0
 ## Як часто оновлюється вода, поки камера стоїть.
 @export_range(2.0,30.0,1.0,"suffix:кадр/с") var частота_води: float = 12.0
 @export var тіні: bool = true
@@ -168,6 +174,7 @@ func bring_to_life(renderer: Node2D, state: State) -> void:
 	if not active or not усе_в_3d or life!=null: return
 	life=Life.new()
 	_view.add_child(life)
+	life.gull_pace=швидкість_чайок
 	life.build(renderer,state,_camera)
 	_animate_materials(1.0)
 	var surface:=get_parent().get_node("Surface")
@@ -202,7 +209,7 @@ func present(camera: Vector2, phase: float, time: float) -> void:
 	elif idle and (cut<=0.0 or time-_drawn_at<1.0/частота_води) and time>=_drawn_at: return
 	_shown=pose
 	_drawn_at=time
-	_aim(camera,view,_camera)
+	_aim(camera,view,_camera,_eye_home(),паралакс)
 	_light(phase)
 	for paint in _paints:
 		paint.set_shader_parameter("sea_time",time)
@@ -236,7 +243,7 @@ func present_title(window: Rect2, phase: float, sun_at: Vector2, time: float, sw
 	clock.sync_current_clock()
 	clock.sun.position=sun_at
 	var tint: Color=clock.world.modulate
-	_aim(window.position,window.size,_title_camera)
+	_aim(window.position,window.size,_title_camera,State.MAP.x*.5*PX,TITLE_PARALLAX)
 	_light(phase)
 	for paint in _paints:
 		paint.set_shader_parameter("sea_time",time)
@@ -261,22 +268,21 @@ func title_beacon() -> Vector2:
 
 ## An off-axis window: whatever lies in the plane of the game lands on its own
 ## pixel, while everything behind it moves with true perspective.
-func _aim(camera: Vector2, view: Vector2, eye_of: Camera3D) -> void:
+func _aim(camera: Vector2, view: Vector2, eye_of: Camera3D, home: float, follow: float) -> void:
 	var middle:=Vector2(camera.x+view.x*.5,State.SURFACE-camera.y-view.y*.5)*PX
-	var center:=_map_width()*.5*PX
-	var eye:=Vector2(lerpf(center,middle.x,паралакс),EYE_HEIGHT)
-	# Under water the eye sinks after the magnet, never above its own horizon.
-	eye.y=_eye_y(camera.y)
+	var eye:=Vector2(lerpf(home,middle.x,follow),_eye_y(camera.y))
 	eye_of.position=Vector3(eye.x,eye.y,DISTANCE)
 	var ratio:=NEAR/DISTANCE
 	eye_of.set_frustum(view.y*PX*ratio,(middle-eye)*ratio,NEAR,FAR)
 	_sea.visible=eye.y>.3
 
-func _map_width() -> float:
-	return State.MAP.x
+## Where the eye stands when it does not follow the player.
+func _eye_home() -> float:
+	return EYE_X
 
+## A following eye also sinks after the magnet, never above its own horizon.
 func _eye_y(camera_y: float) -> float:
-	return EYE_HEIGHT+minf(0.0,(State.SURFACE-camera_y)*PX-1.0)*.45
+	return EYE_HEIGHT+minf(0.0,(State.SURFACE-camera_y)*PX-1.0)*.8*паралакс
 
 func _light(phase: float) -> void:
 	var altitude:=sin(TAU*phase)

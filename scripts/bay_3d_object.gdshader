@@ -31,11 +31,14 @@ void vertex() {
 	if (swim>0.0) {
 		// A wave runs from the still head to the beating tail.
 		float tail=smoothstep(.30,-.50,VERTEX.x);
-		VERTEX.z+=sin(INSTANCE_CUSTOM.x-VERTEX.x*5.5)*swim*tail*tail;
+		float along=VERTEX.x;
+		VERTEX.z+=sin(INSTANCE_CUSTOM.x+along*5.5)*swim*INSTANCE_CUSTOM.y*tail*tail;
+		// In a turn the whole body bends towards it.
+		VERTEX.z-=INSTANCE_CUSTOM.z*along*along;
 	}
 	if (flap>0.0) {
 		float wing=abs(VERTEX.z);
-		VERTEX.y+=sin(INSTANCE_CUSTOM.x-wing*.9)*flap*wing;
+		VERTEX.y+=(sin(INSTANCE_CUSTOM.x-wing*.9)*flap*INSTANCE_CUSTOM.y+INSTANCE_CUSTOM.z)*wing;
 		VERTEX.z*=1.0-.12*wing;
 	}
 	place=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
