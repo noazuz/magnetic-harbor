@@ -1,32 +1,37 @@
 extends "res://scripts/dock_panel.gd"
 ## Scene nodes and row graphics are editable in the Godot editor.
 const UPGRADE_IDS := ["line", "time", "speed", "capacity", "value", "spawn", "reel", "ballast", "pressure", "flux"]
-const UPGRADE_TITLES := ["Reinforced line", "Longer dives", "Faster steering", "Magnet capacity", "Salvage value", "More scrap", "Reel speed", "Deepwater ballast", "Pressure seal", "Flux coil"]
-const UPGRADE_UNITS := ["m", "s", "m/s", "items", "", "", "m/s", "%", "%", "px"]
+const UPGRADE_TITLES := ["Line Length", "Dive Time", "Steering", "Magnet", "Salvage value", "More scrap", "Retrieval Speed", "Deepwater ballast", "Pressure seal", "Flux coil"]
+const UPGRADE_UNITS := ["m", "s", "m/s", "items", "", "", "m/s", "%", "%", "m"]
 const DISPLAY_MAGNITUDES := [1000000000000000, 1000000000000, 1000000000, 1000000, 1000]
 const DISPLAY_SUFFIXES := ["Q", "T", "B", "M", "k"]
 var row_values: Array[Label] = []
 var row_levels: Array[Label] = []
+var row_prices:Array[Label]=[]
+var rank_gauges:Array[ProgressBar]=[]
+var rank_motion:Dictionary={}
+var rank_targets:Dictionary={}
+var rank_model=null
 var receipt := ""
 enum Category { MAGNET, DIVING, TRADE, BOATS }
 # Stable row IDs and prices are unchanged; only their visible category changes.
 # Entries are indexes into UPGRADE_IDS, in the order the rows are authored.
 const CATEGORY_ROWS := {
-	Category.MAGNET: [0, 6, 3, 9],
-	Category.DIVING: [1, 2, 7, 8],
+	Category.MAGNET: [0, 1, 2, 3, 6],
+	Category.DIVING: [7, 8, 9],
 	Category.TRADE: [4, 5],
 	Category.BOATS: [],
 }
 const CATEGORY_TITLES := {
-	Category.MAGNET: "Magnet",
-	Category.DIVING: "Diving",
+	Category.MAGNET: "Equipment",
+	Category.DIVING: "Protection",
 	Category.TRADE: "Trade",
-	Category.BOATS: "Boats",
+	Category.BOATS: "Ship",
 }
 # These rows stay hidden inside their tab until the first Wreckwater visit.
 const DEEP_ROWS := [7, 8, 9]
 const DEEP_PREFIXES := {"ballast": "S thrust: ", "pressure": "Time drain: ", "flux": "Deep pickup: "}
-const TAB_ACTIVE := preload("res://scenes/ui/shop_tabs_r107/tab_active.tres")
+const EXACT_ACTIVE_STYLES:Array[StyleBox]=[preload("res://scenes/ui/variant2/clean_r114/tab_equipment_active.tres"),preload("res://scenes/ui/variant2/clean_r114/tab_protection_active.tres"),preload("res://scenes/ui/variant2/clean_r114/tab_trade_active.tres"),preload("res://scenes/ui/variant2/clean_r114/tab_ship_active.tres")]
 const TAB_STYLES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed"]
 var category: Category = Category.MAGNET
 @export_group("Перехід категорій")
@@ -47,6 +52,24 @@ var transition_busy := false
 var transition_version := 0
 var transition_motion: Tween
 var category_rows: Array[Panel] = []
+const HOVER_CARD=preload("res://scripts/shop_upgrade_tooltip_r114.gd")
+var upgrade_hover
+var _hover_key:=""
+var _hover_age:=0.0
+var _pointer_sample:=Vector2.ZERO
+var _pointer_sample_valid:=false
+const UPGRADE_EXPLAINS:= [
+	"Extends the fishing cable, letting the magnet reach deeper.",
+	"Increases the available dive time before you need to return.",
+	"Makes the submerged magnet move left and right faster.",
+	"Increases how many items the magnet can carry at once.",
+	"Increases the value of recovered salvage when sold.",
+	"Increases the abundance of salvage in the water.",
+	"Increases the speed of pulling the magnet back to the surface.",
+	"Improves fast descent thrust in deep water.",
+	"Reduces dive-time drain under deep-water pressure.",
+	"Extends the magnetic pickup radius in deep water."
+]
 
 func _other_panel():
 	return game.get("inventory_ui") if game != null else null
@@ -59,6 +82,8 @@ func _bind_rows() -> void:
 		category_rows.append(row)
 		row_values.append(row.get_node("Value"))
 		row_levels.append(row.get_node("Level"))
+		row_prices.append(row.get_node("Price"))
+		rank_gauges.append(row.get_node("RankGauge"))
 		var button: Button = row.get_node("Action")
 		button.pressed.connect(_buy.bind(index,button))
 		row_buttons.append(button)
@@ -70,6 +95,24 @@ func _bind_rows() -> void:
 			authored[style]=tab.get_theme_stylebox(style)
 		tab_styles.append(authored)
 		tabs.append(tab)
+		var title:=Label.new()
+		title.name="LiveCaption"
+		title.clip_text=true
+		title.text=tab.text
+		title.position=Vector2(53,1)
+		title.size=Vector2(51,tab.size.y-2)
+		title.add_theme_font_override("font",preload("res://scenes/ui/variant2/clean_r114/font_heading.tres"))
+		var title_font:=title.get_theme_font("font")
+		var point:=11
+		while point>8 and title_font.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,point).x>title.size.x-3:point-=1
+		title.add_theme_font_size_override("font_size",point)
+		title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		title.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		title.clip_text=true
+		title.add_theme_color_override("font_color",Color("#f5dfb9"))
+		tab.add_child(title)
+		title.size=Vector2(51,tab.size.y-2)
 		extra_focus_buttons.append(tab)
 	category_title=panel.get_node("CategoryTitle") as Label
 	category_count=panel.get_node("CategoryCount") as Label
@@ -82,10 +125,14 @@ func _bind_rows() -> void:
 	view_controls.append_array([category_title,category_count,boat_card])
 	for control in view_controls:
 		view_rest[control]=control.position
+	upgrade_hover=HOVER_CARD.new()
+	overlay.add_child(upgrade_hover)
+	set_process(false)
+	set_process_input(false)
 	_select_category(Category.MAGNET)
 
 func _category_available(index: int) -> bool:
-	return index in CATEGORY_ROWS and (index!=Category.BOATS or game.boat_category_available())
+	return index in CATEGORY_ROWS and (index!=Category.BOATS or game.boat_category_available()) and (index!=Category.DIVING or game.ledger.deepwater_unlocked())
 
 func _row_unlocked(row: int) -> bool:
 	return row not in DEEP_ROWS or game.ledger.deepwater_unlocked()
@@ -94,6 +141,9 @@ func _select_category(index: int) -> void:
 	if not _category_available(index):
 		return
 	category=index as Category
+	if is_instance_valid(upgrade_hover):upgrade_hover.clear(true)
+	_hover_key=""
+	_hover_age=0.0
 	for i in range(tabs.size()):
 		_paint_tab(i)
 	_sync_view()
@@ -102,8 +152,8 @@ func _select_category(index: int) -> void:
 func _paint_tab(index: int) -> void:
 	var active := index==category
 	for style in TAB_STYLES:
-		tabs[index].add_theme_stylebox_override(style,TAB_ACTIVE if active else tab_styles[index][style])
-	tabs[index].add_theme_color_override("icon_normal_color",Color.WHITE if active else Color(0.78,0.80,0.82))
+		tabs[index].add_theme_stylebox_override(style,EXACT_ACTIVE_STYLES[index] if active else tab_styles[index][style])
+	tabs[index].add_theme_color_override("icon_normal_color",Color.WHITE if active else Color(0.92,0.92,0.91))
 
 ## Shows the unlocked contents of the open tab and links keyboard focus.
 func _sync_view() -> void:
@@ -117,11 +167,11 @@ func _sync_view() -> void:
 	category_count.text="" if actions.is_empty() else "%d upgrades" % actions.size()
 	if category==Category.BOATS: actions.append(boat_buy_button)
 	var shown: Array[Button] = []
-	for i in range(tabs.size()):
+	for i in [Category.MAGNET,Category.TRADE,Category.BOATS,Category.DIVING]:
 		tabs[i].visible=_category_available(i)
 		if tabs[i].visible: shown.append(tabs[i])
 	for tab in shown:
-		tab.focus_neighbor_right=tab.get_path_to(actions[0])
+		if not actions.is_empty():tab.focus_neighbor_right=tab.get_path_to(actions[0])
 	_link_vertical(shown)
 	_link_vertical(actions)
 	for button in actions:
@@ -183,6 +233,13 @@ func set_open(value: bool, audible: bool = true) -> void:
 	if not value:
 		_cancel_view_transition()
 	super.set_open(value, audible)
+	set_process(is_open)
+	set_process_input(is_open)
+	_pointer_sample_valid=false
+	if not is_open and is_instance_valid(upgrade_hover):
+		upgrade_hover.clear(true)
+		_hover_key=""
+		_hover_age=0.0
 	if opening_shop and is_open:_focus_current_view()
 
 ## The mechanical control owns the press; keep purchase stamp/coin animation,
@@ -197,6 +254,10 @@ func can_buy_selected(id: String) -> bool:
 
 func refresh() -> void:
 	if not _refresh_shell():
+		if is_instance_valid(upgrade_hover):upgrade_hover.clear(true)
+		set_process(false)
+		set_process_input(false)
+		_pointer_sample_valid=false
 		return
 	var deepwater:bool=game.ledger.deepwater_unlocked()
 	if _category_available(category):
@@ -210,29 +271,64 @@ func refresh() -> void:
 		var cap: int = game.rules.cap(id,deepwater)
 		var maxed := level >= cap
 		var current := _format_value(float(game.rules.effective(id, level,deepwater)), index)
-		row_levels[index].text = "Lv. %s / %s" % [compact_int(level), compact_int(cap)]
+		row_levels[index].text = "Rank %s / %s" % [compact_int(level), compact_int(cap)]
+		_present_rank_gauge(index,level,cap)
 		if maxed:
 			row_values[index].text = current + (" items" if id == "capacity" else "")
 			row_values[index].text=DEEP_PREFIXES.get(id,"")+row_values[index].text
 			row_buttons[index].text = "MAX"
+			_exact_action_label(index)
+			row_prices[index].text="—"
 			row_buttons[index].disabled = true
 			row_buttons[index].icon = null
 			continue
 		var next := _format_value(float(game.rules.effective(id, level + 1,deepwater)), index)
 		var price: int = game.rules.price(id, level,deepwater)
 		var affordable: bool = game.ledger.can_buy(id, game.rules)
-		row_values[index].text = "%s → %s" % [current, next]
+		row_values[index].text = "%s → %s" % [current.trim_suffix(" "+UPGRADE_UNITS[index]) if UPGRADE_UNITS[index]!="" else current, next]
 		row_values[index].text=DEEP_PREFIXES.get(id,"")+row_values[index].text
 		if id == "capacity":
 			row_values[index].text += " items"
-		row_buttons[index].text = "Limit" if price <= 0 else "%s %s" % ["Buy" if affordable else "Need", compact_int(price)]
+		row_buttons[index].text = "Limit" if price <= 0 else ("Buy" if affordable else "Need")
+		row_prices[index].text=(str(price) if price<10000 else compact_int(price)) if price>0 else "-"
+		row_prices[index].add_theme_color_override("font_color",Color("#f7dfb1") if affordable else Color("#bdb3a5"))
 		row_buttons[index].disabled = not affordable
-		row_buttons[index].icon = coin_icon if price > 0 else null
+		_exact_action_label(index)
+		row_buttons[index].icon = null
 	_refresh_boat()
 	_warn_or_note(receipt)
 
+func _exact_action_label(index:int)->void:
+	var b:=row_buttons[index]
+	b.accessibility_name="%s, %s, %s, %s coins, %s"%[UPGRADE_TITLES[index],row_levels[index].text,row_values[index].text,row_prices[index].text,b.text]
+
+
 ## Compact only exceptionally large edited values so native row widths stay put.
 ## All balance and price arithmetic above remains exact.
+## Native Range reflects actual bought rank; never mutates balance or save state.
+func _present_rank_gauge(index:int,level:int,cap:int)->void:
+	var meter:=rank_gauges[index]
+	var fresh:bool=rank_model!=game.ledger
+	if fresh:
+		for motion in rank_motion.values():
+			if motion!=null and motion.is_valid():motion.kill()
+		rank_motion.clear()
+		rank_targets.clear()
+		rank_model=game.ledger
+	if int(meter.max_value)!=cap:
+		meter.max_value=float(maxi(1,cap))
+		meter.set("segments",maxi(1,cap))
+	if rank_targets.has(index) and int(rank_targets[index])==level:return
+	var old:Tween=rank_motion.get(index)
+	if old!=null and old.is_valid():old.kill()
+	if not rank_targets.has(index) or ButtonFeedback.reduced_motion or float(level)<meter.value:
+		meter.value=float(level)
+	else:
+		var motion:=create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		motion.tween_property(meter,"value",float(level),.30)
+		rank_motion[index]=motion
+	rank_targets[index]=level
+
 static func compact_int(number: int) -> String:
 	if number < 1000:
 		return str(number)
@@ -245,7 +341,7 @@ func _format_value(value: float, index: int) -> String:
 	var id:String=UPGRADE_IDS[index]
 	if id=="ballast":return "+%d%%" % roundi(value*100.0)
 	if id=="pressure":return "-%d%%" % roundi(value*100.0)
-	if id=="flux":return "+%d px" % roundi(value)
+	if id=="flux":return "+%s m" % String.num(game.rules.meters(value),3).trim_suffix(".")
 	if UPGRADE_IDS[index] == "capacity":
 		return "%d" % roundi(value)
 	if UPGRADE_IDS[index] in ["value","spawn"]:
@@ -315,3 +411,68 @@ func _buy_boat(origin: Button=null) -> void:
 		_focus_current_view()
 	else:
 		refresh()
+
+
+func _row_at(pointer:Vector2)->int:
+	for i in range(category_rows.size()):
+		var row:=category_rows[i]
+		if row.is_visible_in_tree() and Rect2(Vector2.ZERO,row.size).has_point(row.get_global_transform().affine_inverse()*pointer):
+			return i
+	return -1
+
+func _input(event:InputEvent)->void:
+	if not is_open:return
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		var mouse:=event as InputEventMouse
+		_pointer_sample=get_canvas_transform().affine_inverse()*mouse.position
+		_pointer_sample_valid=true
+
+func _notification(what:int)->void:
+	if what==NOTIFICATION_WM_MOUSE_EXIT:
+		_pointer_sample_valid=false
+		_hover_key=""
+		_hover_age=0.0
+		if is_instance_valid(upgrade_hover):upgrade_hover.clear(true)
+
+func _process(delta:float)->void:
+	if not is_open or not is_instance_valid(upgrade_hover):
+		if is_instance_valid(upgrade_hover):upgrade_hover.clear(true)
+		return
+	var pointer:=_pointer_sample if _pointer_sample_valid else get_global_mouse_position()
+	var index:=_row_at(pointer)
+	var boat_hover:bool=boat_card.is_visible_in_tree() and Rect2(Vector2.ZERO,boat_card.size).has_point(boat_card.get_global_transform().affine_inverse()*pointer)
+	var key:=str(index) if index>=0 else ("boat" if boat_hover else "")
+	if key!=_hover_key:
+		_hover_key=key
+		_hover_age=0.0
+		upgrade_hover.clear()
+	if key.is_empty():return
+	_hover_age+=delta
+	if _hover_age<.14:return
+	if boat_hover and index<0:
+		var owned:bool=game.boat_owned()
+		var price:int=game.boat_price()
+		var note:="Owned" if owned else ("Price: %d coins"%price)
+		upgrade_hover.show_row("boat","Expedition boat","Unlock ocean travel and reach the chart's expedition locations.","Your boat is ready." if owned else "Available after your current quest requirements.",note,boat_card,panel,overlay)
+		return
+	var id:String=UPGRADE_IDS[index]
+	var deep:bool=game.ledger.deepwater_unlocked()
+	var lv:int=game.ledger.upgrade_level(id)
+	var cap:int=game.rules.cap(id,deep)
+	var current:=_format_value(float(game.rules.effective(id,lv,deep)),index)
+	if id=="capacity":current+=" items"
+	var stats:="Current: "+current
+	var status:="Rank %d / %d"%[lv,cap]
+	if lv<cap:
+		var next:=_format_value(float(game.rules.effective(id,lv+1,deep)),index)
+		if id=="capacity":next+=" items"
+		stats+="\nNext: "+next
+		# Distances use only the game's actual metres conversion above.
+		var cost:int=game.rules.price(id,lv,deep)
+		status+="  |  %d coins"%cost
+		if game.ledger.persistence_blocked:status+="  ·  Save unavailable"
+		elif game.ledger.coins<cost:status+="  ·  Need %d more"%maxi(0,cost-game.ledger.coins)
+		elif not game.ledger.can_buy(id,game.rules):status+="  ·  Not available"
+	else:
+		stats+="\nMaximum rank"
+	upgrade_hover.show_row(key,UPGRADE_TITLES[index],UPGRADE_EXPLAINS[index],stats,status,category_rows[index],panel,overlay)

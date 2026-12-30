@@ -4,7 +4,9 @@ extends Control
 const GLYPHS: Texture2D = preload("res://art/ui/talent/glyphs_r70.png")
 const MEDALLIONS: Texture2D = preload("res://art/ui/brass_r102/medallions.png")
 const BOOK_TAB_STYLE: StyleBox = preload("res://scenes/ui/brass_r102/button.tres")
-const JOURNAL_ATLAS: Texture2D = preload("res://art/ui/talent/talent_journal_r107.png")
+const JOURNAL_ATLAS: Texture2D = preload("res://art/ui/variant2/talents.png")
+const GRAY_GLYPHS:Texture2D=preload("res://art/ui/variant2/talents_gray.png")
+const SUBTYPE_PLAQUE:StyleBox=preload("res://scenes/ui/variant2/parchment.tres")
 # Each real talent has a unique normalized full-detail ink vignette;
 # tree glyphs and their existing order remain entirely separate.
 const DEFENSE_GLYPHS: Texture2D = preload("res://art/ui/talent/defense_electric_glyphs_r101.png")
@@ -29,16 +31,19 @@ const ILLUSTRATION_IDS := [
 	"fair_trade","appraisal","cargo_pack","bulk_dealer","salvage_scholar","master_salvor",
 	"reinforced_line","electric_line","high_voltage","quick_recharge","storm_breaker"
 ]
+const DETAIL_ART_RECTS := [Rect2(9,12,238,232),Rect2(265,11,238,234),Rect2(521,13,238,229),Rect2(777,22,240,211),Rect2(1032,24,241,208),Rect2(1287,9,240,237),Rect2(17,265,224,238),Rect2(263,286,242,195),Rect2(519,266,242,233),Rect2(775,269,240,230),Rect2(1035,263,233,240),Rect2(1330,265,155,238),Rect2(9,525,238,230),Rect2(265,546,238,187),Rect2(522,521,235,240),Rect2(777,524,238,232),Rect2(1033,548,240,183),Rect2(1287,539,240,202),Rect2(9,799,238,193),Rect2(265,803,238,186),Rect2(545,775,190,240),Rect2(777,797,238,198),Rect2(1040,777,223,238)]
+const DETAIL_ELECTRIC:Texture2D=preload("res://art/ui/variant2/icons/electric_line_detail.png")
+const CATEGORY_EMPTY:StyleBox=preload("res://scenes/ui/variant2/empty.tres")
 const LABEL_COLOR := Color("#503421")
 const MUTED_COLOR := Color("#715337")
 const INK_ACCENT := Color("#743920")
 const POINT_COLOR := Color("#f4d28c")
-const NODE_SIZE := Vector2(34,34)
+const NODE_SIZE := Vector2(42,42)
 # Each named subtype is a single vertical column. The view automatically fits
 # the entire catalogue, even when more columns or rows are added later.
-const COLUMN_PITCH := 110.0
-const ROW_PITCH := 50.0
-const FIRST_NODE_Y := 45.0
+const COLUMN_PITCH := 96.0
+const ROW_PITCH := 56.0
+const FIRST_NODE_Y := 72.0
 const CONTENT_PADDING := 7.0
 const MAX_USER_ZOOM := 3.0
 const WHEEL_ZOOM_STEP := 1.18
@@ -71,6 +76,7 @@ var centers: Dictionary = {}
 var states: Dictionary = {}
 var branch_totals: Dictionary = {}
 var _glyph_cache: Dictionary = {}
+var _locked_glyph_cache:Dictionary={}
 var _medal_cache: Dictionary = {}
 var _illustration_cache: Dictionary = {}
 var _style_cache: Dictionary = {}
@@ -157,12 +163,12 @@ func _layout_progression_cards(overview:bool)->void:
 		points_label.add_theme_font_size_override("font_size",20)
 		level_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		experience_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		_place_card_control(level_well,Rect2(375,96,194,80))
-		_place_card_control(level_label,Rect2(385,99,174,24))
-		_place_card_control(header_xp_meter,Rect2(385,124,174,24))
-		_place_card_control(experience_label,Rect2(385,150,174,19))
-		_place_card_control(point_well,Rect2(375,186,194,52))
-		_place_card_control(points_label,Rect2(384,196,176,32))
+		_place_card_control(level_well,Rect2(346,94,226,80))
+		_place_card_control(level_label,Rect2(375,98,168,25))
+		_place_card_control(header_xp_meter,Rect2(358,126,202,30))
+		_place_card_control(experience_label,Rect2(375,157,168,15))
+		_place_card_control(point_well,Rect2(346,184,226,51))
+		_place_card_control(points_label,Rect2(357,192,204,34))
 	else:
 		for label in _progression_header_fonts:
 			label.add_theme_font_size_override("font_size",int(_progression_header_fonts[label]))
@@ -198,25 +204,28 @@ func bind(owner_game) -> void:
 	backing.hide()
 	set_process(false)
 
-func _glyph(id:String) -> AtlasTexture:
-	if _glyph_cache.has(id):return _glyph_cache[id] as AtlasTexture
-	var defense := DEFENSE_GLYPH_IDS.find(id)
-	var index := defense if defense>=0 else maxi(0,GLYPH_IDS.find(id))
-	var icon := AtlasTexture.new()
-	icon.atlas = DEFENSE_GLYPHS if defense>=0 else GLYPHS
-	icon.region = Rect2((index%6)*24,floori(index/6.0)*24,24,24)
-	icon.filter_clip = true
-	_glyph_cache[id] = icon
+func _glyph(id:String,learned:bool=true) -> AtlasTexture:
+	var cache:=_glyph_cache if learned else _locked_glyph_cache
+	if cache.has(id):return cache[id] as AtlasTexture
+	var index:=ILLUSTRATION_IDS.find(id)
+	if id=="defense_emblem":index=ILLUSTRATION_IDS.find("storm_breaker")
+	if index<0:index=23
+	var icon:=AtlasTexture.new()
+	icon.atlas=JOURNAL_ATLAS if learned else GRAY_GLYPHS
+	icon.region=Rect2((index%6)*256,floori(index/6.0)*256,256,256)
+	icon.filter_clip=true
+	cache[id]=icon
 	return icon
 
-func _illustration(id:String) -> AtlasTexture:
+func _illustration(id:String) -> Texture2D:
+	if id=="electric_line":return DETAIL_ELECTRIC
 	if _illustration_cache.has(id):return _illustration_cache[id] as AtlasTexture
 	var index:=ILLUSTRATION_IDS.find(id)
 	if index<0:return null
 	var art:=AtlasTexture.new()
 	art.atlas=JOURNAL_ATLAS
-	art.region=Rect2((index%6)*432,floori(index/6.0)*168,432,168)
-	art.filter_clip = true
+	art.region=DETAIL_ART_RECTS[index]
+	art.filter_clip=true
 	_illustration_cache[id]=art
 	return art
 
@@ -261,7 +270,7 @@ func _build_branches() -> void:
 	# branch-specific ribbon without moving the common header/inspector.
 	back_button=Button.new()
 	back_button.name="BackToCategories"
-	back_button.position=Vector2(54,67)
+	back_button.position=Vector2(41,26)
 	back_button.size=Vector2(65,24)
 	back_button.text="< Back"
 	back_button.accessibility_name="Back to talent disciplines"
@@ -271,62 +280,98 @@ func _build_branches() -> void:
 	back_button.pressed.connect(_request_categories.bind(back_button))
 	branch_ribbon=Panel.new()
 	branch_ribbon.name="SelectedBranchRibbon"
-	branch_ribbon.position=Vector2(124,67)
-	branch_ribbon.size=Vector2(212,24)
+	branch_ribbon.position=Vector2(113,26)
+	branch_ribbon.size=Vector2(174,24)
 	branch_ribbon.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	branch_ribbon.add_theme_stylebox_override("panel",BOOK_TAB_STYLE)
 	headers.add_child(branch_ribbon)
-	branch_heading=_label(headers,"SelectedBranchHeading",Rect2(131,67,143,24),"Magnet",15,Color("#fbe6bd"))
+	branch_heading=_label(headers,"SelectedBranchHeading",Rect2(120,26,110,24),"Magnet",15,Color("#fbe6bd"))
 	branch_heading.theme_type_variation=&"LedgerHeading"
 	branch_heading.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	branch_heading_count=_label(headers,"SelectedBranchRanks",Rect2(276,67,52,24),"0 / 0",11,Color("#ebcfa6"))
+	branch_heading_count=_label(headers,"SelectedBranchRanks",Rect2(230,26,50,24),"0 / 0",11,Color("#ebcfa6"))
 	branch_heading_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	branch_heading_count.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 
 func _build_category(i:int) -> void:
 	var branch:String=BRANCH_IDS[i]
-	var y:=74.0+59.0*i
 	var button:=Button.new()
 	button.name=BRANCH_NAMES[i]+"Category"
-	button.position=Vector2(54.0,y)
-	button.size=Vector2(282,47)
+	button.position=Vector2(42.0,62.0)
+	button.size=Vector2(58,235)
 	button.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	button.focus_mode=Control.FOCUS_ALL
 	button.tooltip_text=""
 	button.accessibility_name="Open "+BRANCH_NAMES[i]+" talents"
 	button.set_meta("branch",branch)
+	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+		button.add_theme_stylebox_override(state,CATEGORY_EMPTY)
+	button.set_meta("r110_sculpted_hud",true)
 	category_spread.add_child(button)
 	category_buttons[branch]=button
 	button.pressed.connect(_request_branch.bind(branch,button))
-	var medallion:=TextureRect.new()
-	medallion.name="BranchMedallion"
-	medallion.position=Vector2(9,7)
-	medallion.size=Vector2(34,34)
-	medallion.texture=_medal(i,1)
-	medallion.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	medallion.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	medallion.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
-	medallion.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	button.add_child(medallion)
 	var icon:=TextureRect.new()
 	icon.name="BranchEmblem"
-	icon.position=Vector2(14,12)
-	icon.size=Vector2(24,24)
-	icon.texture=_glyph("defense_emblem" if i==DEFENSE_INDEX else ROOT_IDS[i])
+	icon.position=Vector2(5,0)
+	icon.size=Vector2(48,44)
+	icon.texture=_glyph("high_voltage" if i==DEFENSE_INDEX else ROOT_IDS[i])
 	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	button.add_child(icon)
-	var name_label:=_label(button,"BranchName",Rect2(49,3,173,20),BRANCH_NAMES[i],16,BRANCH_COLORS[i].lightened(.22))
-	name_label.theme_type_variation=&"LedgerHeading"
+	var name_label:=_label(button,"BranchName",Rect2(0,44,58,20),BRANCH_NAMES[i],12,LABEL_COLOR)
+	name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	var text_label:=_label(button,"BranchSummary",Rect2(50,25,221,15),CATEGORY_SUMMARIES[i],10,Color("#dbcbaa"))
-	text_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	var count:=_label(button,"BranchRanks",Rect2(216,4,55,20),"0 / 0",12,Color("#ebcfa6"))
-	count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-	count.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	name_label.add_theme_stylebox_override("normal",SUBTYPE_PLAQUE)
+	name_label.add_theme_font_override("font",preload("res://scenes/ui/variant2/heading_r111.tres"))
+	var count:=_label(button,"BranchRanks",Rect2(0,218,58,16),"0 / 0",11,MUTED_COLOR)
+	count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	branch_totals[branch]=count
+	# Preview just one true independent subtype; a route exists only when
+	# the corresponding real prerequisite is present (no pretend crosslinks).
+	var root_id:String="electric_line" if i==DEFENSE_INDEX else ROOT_IDS[i]
+	var preview:Array[String]=[root_id]
+	var cursor_id:String=root_id
+	for j in range(2):
+		for item in catalog:
+			if str(item.branch)==branch and item.prerequisites.has(cursor_id):
+				preview.append(str(item.id))
+				cursor_id=str(item.id)
+				break
+		if preview.size()<j+2:break
+	for row in range(preview.size()):
+		var id:String=preview[row]
+		var y:=76.0+row*48.0
+		var stem:=ColorRect.new()
+		stem.name="RouteStem%d"%row
+		stem.position=Vector2(27,y-12)
+		stem.size=Vector2(4,15)
+		stem.color=Color("#906043")
+		stem.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		button.add_child(stem)
+		var medal:=TextureRect.new()
+		medal.name="PreviewMedal%d"%row
+		medal.position=Vector2(8,y)
+		medal.size=Vector2(42,42)
+		medal.texture=_medal(i,1)
+		medal.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		medal.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		medal.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+		medal.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		medal.set_meta("preview_id",id)
+		button.add_child(medal)
+		var glyph:=TextureRect.new()
+		glyph.name="Glyph"
+		glyph.position=Vector2(7,7)
+		glyph.size=Vector2(28,28)
+		glyph.texture=_glyph(id,false)
+		glyph.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		glyph.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		glyph.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		glyph.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+		medal.add_child(glyph)
+	button.mouse_entered.connect(func():button.modulate=Color(1.10,1.10,1.10))
+	button.mouse_exited.connect(func():button.modulate=Color.WHITE)
 
 func _build_chart_layout() -> void:
 	var all_items:Array[Dictionary]=[]
@@ -347,11 +392,22 @@ func _build_chart_layout() -> void:
 			var entries:Array=groups[subtype]
 			entries.sort_custom(func(a:Dictionary,b:Dictionary)->bool:return a.position.y<b.position.y)
 			var x:=COLUMN_PITCH*(float(column)+0.5)
-			var title:=_label(subtype_layer,str(subtype).to_pascal_case()+"Heading",Rect2(x-COLUMN_PITCH*.5+3,0,COLUMN_PITCH-6,18),str(subtype),13,LABEL_COLOR)
+			var title:=_label(subtype_layer,str(subtype).to_pascal_case()+"Heading",Rect2(x-COLUMN_PITCH*.5+3,23,COLUMN_PITCH-6,18),str(subtype),13,LABEL_COLOR)
 			title.theme_type_variation=&"LedgerHeading"
 			title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 			title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 			title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+			title.add_theme_stylebox_override("normal",SUBTYPE_PLAQUE)
+			var emblem:=TextureRect.new()
+			emblem.name="SubtypeEmblem"
+			emblem.position=Vector2((COLUMN_PITCH-6)*.5-18.5,-32.0)
+			emblem.size=Vector2(37,34)
+			emblem.texture=_glyph(str(entries[0].id))
+			emblem.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			emblem.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			emblem.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+			emblem.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			title.add_child(emblem)
 			labels.append(title)
 			heading_height=maxf(heading_height,title.get_combined_minimum_size().y)
 			tallest=maxi(tallest,entries.size())
@@ -449,17 +505,13 @@ func _input(event:InputEvent) -> void:
 func _layout_categories() -> void:
 	var revealed:bool=game.progression.branch_available("defense")
 	if revealed and not category_buttons.has("defense"):_build_category(DEFENSE_INDEX)
-	var pitch:=44.0 if revealed else 59.0
-	var height:=40.0 if revealed else 47.0
-	var shift:=3.5 if revealed else 0.0
-	var summary:=17.5 if revealed else 25.0
+	var count:=4 if revealed else 3
+	var pitch:=62.0 if revealed else 81.0
 	for branch in category_buttons:
 		var card:Button=category_buttons[branch]
 		card.visible=branch!="defense" or revealed
-		card.position.y=(72.0 if revealed else 74.0)+pitch*BRANCH_IDS.find(branch)
-		card.size.y=height
-		for part in [["BranchMedallion",7.0],["BranchEmblem",12.0],["BranchName",3.0],["BranchSummary",summary+shift],["BranchRanks",4.0]]:
-			card.get_node(part[0]).position.y=float(part[1])-shift
+		card.position=Vector2(41.0+(pitch-58.0)*.5+pitch*BRANCH_IDS.find(branch),66.0)
+		card.size=Vector2(58,235)
 
 func _build_mystery_nodes() -> void:
 	for item in MYSTERY_TALENTS:
@@ -467,12 +519,12 @@ func _build_mystery_nodes() -> void:
 		frame.name=str(item.id).to_pascal_case()
 		frame.position=centers[item.id]-NODE_SIZE*.5
 		frame.size=NODE_SIZE
-		frame.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		frame.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 		frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		frame.add_theme_stylebox_override("panel",_style(DEFENSE_INDEX,0))
 		var mark:=TextureRect.new()
 		mark.position=Vector2(5,5)
-		mark.size=Vector2(24,24)
+		mark.size=Vector2(28,28)
 		mark.texture=_glyph("defense_unknown")
 		mark.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		frame.add_child(mark)
@@ -493,11 +545,11 @@ func _apply_page() -> void:
 	tree_hint.visible=not category
 	for frame in mystery_nodes:frame.visible=current_branch=="defense"
 	category_spread.visible=category
-	_layout_progression_cards(category)
+	_layout_progression_cards(false)
 	headers.visible=not category
 	nodes.visible=not category
 	routes.visible=not category
-	inspector.visible=not category
+	inspector.visible=true
 	for branch in category_buttons:
 		var card:Button=category_buttons[branch]
 		card.disabled=not category
@@ -535,7 +587,7 @@ func _request_branch(branch:String,origin:Button=null) -> void:
 	game.sfx.cue("shop_click")
 	current_branch=branch
 	var index:=BRANCH_IDS.find(branch)
-	selected_id=str(_last_branch_selection.get(branch,ROOT_IDS[index]))
+	selected_id=str(_last_branch_selection.get(branch,"electric_line" if branch=="defense" else ROOT_IDS[index]))
 	if not game.ledger.talent_available(selected_id): selected_id=ROOT_IDS[index]
 	_reset_meter_presentation()
 	_apply_page()
@@ -566,8 +618,8 @@ func _build_nodes() -> void:
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		button.add_theme_constant_override("icon_max_width",24)
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		button.add_theme_constant_override("icon_max_width",32)
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.focus_mode = Control.FOCUS_ALL
 		button.tooltip_text = ""
@@ -582,7 +634,7 @@ func _build_nodes() -> void:
 			var pip := ColorRect.new()
 			pip.name = "RankPip%d" % (rank_index+1)
 			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pip.position = Vector2(NODE_SIZE.x*.5-(cap*5.0-1.0)*.5+rank_index*5.0,29.0)
+			pip.position = Vector2(NODE_SIZE.x*.5-(cap*5.0-1.0)*.5+rank_index*5.0,36.0)
 			pip.size = Vector2(4,2)
 			pip.color = Color("#314456")
 			button.add_child(pip)
@@ -648,7 +700,7 @@ func refresh() -> void:
 	experience_label.text="%d / %d XP" % [model.xp,xp_cap] if xp_cap>0 else "MAX LEVEL"
 	_present_header_xp(model,xp_cap)
 	points_label.text="%d skill point%s" % [model.points,"" if model.points==1 else "s"]
-	points_label.add_theme_color_override("font_color",POINT_COLOR if model.points>0 else (Color("#c2ad85") if current_branch.is_empty() else MUTED_COLOR))
+	points_label.add_theme_color_override("font_color",POINT_COLOR if model.points>0 else (Color("#d4c4a6")))
 	var reached:Dictionary={}
 	var capacity:Dictionary={}
 	for item:Dictionary in catalog:
@@ -677,11 +729,12 @@ func refresh() -> void:
 		var visual_key:=Vector4i(displayed,normal_state,rank,cap)
 		if _visual_keys.get(id,Vector4i(-1,-1,-1,-1))==visual_key:continue
 		_visual_keys[id]=visual_key
+		button.icon=_glyph(id,rank>0)
 		button.add_theme_stylebox_override("normal",_style(index,displayed))
 		button.add_theme_stylebox_override("hover",_style(index,displayed if selected_id==id else maxi(1,normal_state)))
 		button.add_theme_stylebox_override("pressed",_style(index,displayed))
 		button.add_theme_stylebox_override("hover_pressed",_style(index,displayed))
-		button.add_theme_color_override("icon_normal_color",Color.WHITE if unlocked or rank>0 else Color(.82,.83,.84,.99))
+		button.add_theme_color_override("icon_normal_color",Color.WHITE if unlocked or rank>0 else Color(.68,.72,.73,.99))
 		button.add_theme_color_override("icon_hover_color",Color.WHITE if unlocked or rank>0 else Color(.90,.91,.92,1))
 		button.add_theme_color_override("icon_pressed_color",Color.WHITE if unlocked or rank>0 else Color(.80,.81,.83,1))
 		var pips:Array=rank_pips[id]
@@ -695,6 +748,17 @@ func refresh() -> void:
 	for branch in branch_totals:
 		var count:Label=branch_totals[branch]
 		count.text="%d / %d" % [int(reached.get(branch,0)),int(capacity.get(branch,0))]
+		for medal in category_buttons[branch].get_children():
+			if not medal.has_meta("preview_id"):continue
+			var id:String=str(medal.get_meta("preview_id"))
+			var allowed:bool=game.ledger.talent_available(id)
+			medal.visible=allowed
+			var stem:Node=category_buttons[branch].get_node_or_null(str(medal.name).replace("PreviewMedal","RouteStem"))
+			if stem!=null:stem.visible=allowed
+			var rank:int=model.rank(id)
+			var unlocked:bool=_prereq_met(talent_by_id[id])
+			medal.texture=_medal(BRANCH_IDS.find(branch),2 if rank>0 else (1 if unlocked else 0))
+			medal.get_node("Glyph").texture=_glyph(id,rank>0)
 	var active_catalog:Array[Dictionary]=[]
 	if not current_branch.is_empty():
 		var index:=BRANCH_IDS.find(current_branch)
@@ -707,7 +771,7 @@ func refresh() -> void:
 	var visible_centers:=centers.duplicate()
 	if not game.ledger.talent_available("long_line"): visible_centers.erase("long_line")
 	routes.present(active_catalog,visible_centers,states,selected_id)
-	if not current_branch.is_empty():_refresh_inspector()
+	_refresh_inspector()
 
 func _present_header_xp(model, xp_cap:int) -> void:
 	var target:=clampf(float(model.xp)/float(xp_cap),0.0,1.0) if xp_cap>0 else 1.0
@@ -733,7 +797,7 @@ func _present_rank_meter(model,id:String,rank:int,cap:int,accent:Color) -> void:
 	if fresh:
 		rank_meter.max_value=float(cap)
 		rank_meter.set("segments",cap)
-		rank_meter.set("accent",accent)
+		rank_meter.set("accent",Color("#53d9c8"))
 	if not fresh and is_equal_approx(_rank_target,float(rank)):return
 	if _rank_motion!=null and _rank_motion.is_valid():_rank_motion.kill()
 	if fresh or ButtonFeedback.reduced_motion or rank<_rank_target:
@@ -771,7 +835,7 @@ func _refresh_inspector() -> void:
 	# The full-color original artwork belongs only to a truly learned rank.
 	# Re-evaluate the selected talent on every inspector refresh/slot change.
 	detail_illustration.material=null if rank>0 else _unlearned_illustration_material
-	detail_icon.texture=_glyph(selected_id)
+	detail_icon.texture=_glyph(selected_id,rank>0)
 	detail_icon.modulate=Color.WHITE if prereq_ok or rank>0 else Color(.88,.89,.90,1)
 	detail_medal.texture=_medal(branch,3)
 	detail_rank.text="Rank %d / %d" % [rank,cap]
@@ -800,7 +864,7 @@ func _refresh_inspector() -> void:
 	status_label.add_theme_color_override("font_color",MUTED_COLOR if unlock_button.disabled else INK_ACCENT)
 	if rank>=cap:
 		unlock_button.text="Mastered"
-		status_label.text="Fully learned"
+		status_label.text=""
 	elif not prereq_ok:
 		unlock_button.text="Locked  |  1 point"
 		status_label.text=""
@@ -812,6 +876,10 @@ func _refresh_inspector() -> void:
 		status_label.text="Load a writable save to continue"
 	else:
 		unlock_button.text="Unlock  |  1 point" if rank==0 else "Upgrade  |  1 point"
+		status_label.text=""
+	if current_branch.is_empty():
+		unlock_button.disabled=true
+		unlock_button.text="Choose discipline"
 		status_label.text=""
 	unlock_button.accessibility_name="%s, %s" % [unlock_button.text,str(item.name)]
 
@@ -952,7 +1020,7 @@ func set_open(value:bool,audible:bool=true) -> void:
 		is_open=true
 		_reset_meter_presentation()
 		current_branch=""
-		selected_id="magnet_pull"
+		selected_id="electric_line" if game.progression.branch_available("defense") else "magnet_pull"
 		_last_branch_selection.clear()
 		_apply_page()
 		refresh()

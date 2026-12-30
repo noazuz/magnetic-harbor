@@ -24,6 +24,23 @@
 
 [ext_resource type="Texture2D" path="res://art/lost_cargo_icons.png" id="LostCargo"]
 
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/empty.tres" id="V2Empty"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/key.tres" id="V2Key"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/hud_plate.tres" id="V2HudPlate"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/hud_inventory.png" id="V2satchelArt"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/hud_plate.png" id="V2PlateArt"]
+[ext_resource type="Script" path="res://scripts/hud_art_hover_r110.gd" id="V2Hover"]
+
+[ext_resource type="FontVariation" path="res://scenes/ui/variant2/heading_r111.tres" id="R111Heading"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/exact_r112/inventory.png" id="ExactNav_inventory"]
+
+[ext_resource type="FontVariation" path="res://scenes/ui/variant2/clean_r114/font_heading.tres" id="CleanHeading"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/hud_inventory.png" id="CleanHUD_inventory"]
+
+[ext_resource type="Script" path="res://scripts/ui_fit_label_r114.gd" id="R114FitLabel"]
+
 [sub_resource type="AtlasTexture" id="Cargo6"]
 atlas = ExtResource("LostCargo")
 region = Rect2(0, 0, 32, 32)
@@ -75,27 +92,51 @@ theme = ExtResource("Theme")
 script = ExtResource("Script")
 
 [node name="Open" type="Button" parent="."]
-offset_left = 451.0
-offset_top = 7.0
-offset_right = 551.0
-offset_bottom = 35.0
+offset_left = 491.4833
+offset_top = 0.6128
+offset_right = 585.2632
+offset_bottom = 65.7191
 mouse_default_cursor_shape = 2
 text = "Inventory"
-icon = ExtResource("Opener")
 theme_type_variation = &"RailButton"
 alignment = 0
 texture_filter = 2
+metadata/r110_sculpted_hud = true
+theme_override_styles/normal = ExtResource("V2Empty")
+theme_override_styles/hover = ExtResource("V2Empty")
+theme_override_styles/pressed = ExtResource("V2Empty")
+theme_override_styles/hover_pressed = ExtResource("V2Empty")
+theme_override_styles/disabled = ExtResource("V2Empty")
+theme_override_styles/focus = ExtResource("V2Empty")
+theme_override_colors/font_color = Color(0,0,0,0)
+theme_override_colors/font_hover_color = Color(0,0,0,0)
+theme_override_colors/font_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_hover_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_disabled_color = Color(0,0,0,0)
+theme_override_colors/font_focus_color = Color(0,0,0,0)
+metadata/r112_exact_hud = true
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(0.0000, 0.0000)
+clip_text = true
 
 [node name="Key" type="Label" parent="Open"]
-offset_left = 42.5
-offset_top = 25.0
-offset_right = 57.5
-offset_bottom = 39.0
+offset_left = 71.9617
+offset_top = 34.8511
+offset_right = 85.3589
+offset_bottom = 49.0213
 mouse_filter = 2
 theme_type_variation = &"KeyTag"
 text = "I"
 horizontal_alignment = 1
 vertical_alignment = 1
+z_index = 2
+theme_override_styles/normal = ExtResource("V2Empty")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.97,0.88,0.72,1)
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Backing" type="ColorRect" parent="."]
 offset_left = 0.0
@@ -112,6 +153,8 @@ offset_top = 16.0
 offset_right = 529.0
 offset_bottom = 344.0
 mouse_filter = 0
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(209.0000, 164.0000)
 
 [node name="CopperHeaderPlaque" type="Panel" parent="Backing/Panel"]
 offset_left = 10.0
@@ -143,6 +186,8 @@ horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 20
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="BalanceIcon" type="TextureRect" parent="Backing/Panel"]
 offset_left = 298.0
@@ -167,6 +212,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Close" type="Button" parent="Backing/Panel"]
 offset_left = 382.0
@@ -175,6 +221,7 @@ offset_right = 407.0
 offset_bottom = 35.0
 mouse_default_cursor_shape = 2
 text = "X"
+clip_text = true
 
 [node name="ItemHeader" type="Label" parent="Backing/Panel"]
 offset_left = 57.0
@@ -187,6 +234,8 @@ horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="MiddleHeader" type="Label" parent="Backing/Panel"]
 offset_left = 230.0
@@ -199,6 +248,8 @@ horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="ActionHeader" type="Label" parent="Backing/Panel"]
 offset_left = 306.0
@@ -211,6 +262,8 @@ horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="HarborCategory" type="Button" parent="Backing/Panel"]
 offset_left = 12.0
@@ -221,6 +274,7 @@ mouse_default_cursor_shape = 2
 texture_filter = 1
 text = "Brasswater scrap"
 icon = ExtResource("Item0")
+clip_text = true
 
 [node name="OceanCategory" type="Button" parent="Backing/Panel"]
 offset_left = 210.0
@@ -231,6 +285,7 @@ mouse_default_cursor_shape = 2
 texture_filter = 1
 text = "Wreckwater cargo"
 icon = SubResource("Cargo6")
+clip_text = true
 
 [node name="ActiveCategory" type="ColorRect" parent="Backing/Panel"]
 offset_left = 16.0
@@ -294,6 +349,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row0"]
 anchor_left = 1.0
@@ -309,6 +365,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row0"]
 anchor_left = 1.0
@@ -366,6 +423,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row1"]
 anchor_left = 1.0
@@ -381,6 +439,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row1"]
 anchor_left = 1.0
@@ -438,6 +497,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row2"]
 anchor_left = 1.0
@@ -453,6 +513,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row2"]
 anchor_left = 1.0
@@ -510,6 +571,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row3"]
 anchor_left = 1.0
@@ -525,6 +587,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row3"]
 anchor_left = 1.0
@@ -582,6 +645,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row4"]
 anchor_left = 1.0
@@ -597,6 +661,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row4"]
 anchor_left = 1.0
@@ -654,6 +719,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/Row5"]
 anchor_left = 1.0
@@ -669,6 +735,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row5"]
 anchor_left = 1.0
@@ -724,6 +791,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row6"]
 anchor_left = 1.0
@@ -739,6 +807,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row6"]
 anchor_left = 1.0
@@ -794,6 +863,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row7"]
 anchor_left = 1.0
@@ -809,6 +879,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row7"]
 anchor_left = 1.0
@@ -864,6 +935,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row8"]
 anchor_left = 1.0
@@ -879,6 +951,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row8"]
 anchor_left = 1.0
@@ -934,6 +1007,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row9"]
 anchor_left = 1.0
@@ -949,6 +1023,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row9"]
 anchor_left = 1.0
@@ -1004,6 +1079,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row10"]
 anchor_left = 1.0
@@ -1019,6 +1095,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row10"]
 anchor_left = 1.0
@@ -1074,6 +1151,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row11"]
 anchor_left = 1.0
@@ -1089,6 +1167,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row11"]
 anchor_left = 1.0
@@ -1144,6 +1223,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row12"]
 anchor_left = 1.0
@@ -1159,6 +1239,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row12"]
 anchor_left = 1.0
@@ -1214,6 +1295,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row13"]
 anchor_left = 1.0
@@ -1229,6 +1311,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row13"]
 anchor_left = 1.0
@@ -1284,6 +1367,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row14"]
 anchor_left = 1.0
@@ -1299,6 +1383,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row14"]
 anchor_left = 1.0
@@ -1354,6 +1439,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Quantity" type="Label" parent="Backing/Panel/CargoList/Rows/Row15"]
 anchor_left = 1.0
@@ -1369,6 +1455,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/CargoList/Rows/Row15"]
 anchor_left = 1.0
@@ -1398,6 +1485,7 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="SellAll" type="Button" parent="Backing/Panel"]
 theme_type_variation = &"PriceButton"
@@ -1410,3 +1498,51 @@ offset_bottom = 323.0
 mouse_default_cursor_shape = 2
 text = "Sell all +0"
 icon = ExtResource("Coin")
+clip_text = true
+
+[node name="SculptedPlate" type="TextureRect" parent="Open"]
+offset_left = 0.0
+offset_top = 35.0
+offset_right = 91.0
+offset_bottom = 63.0
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PlateArt")
+expand_mode = 1
+stretch_mode = 0
+visible = false
+
+[node name="SculptedIcon" type="TextureRect" parent="Open"]
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 93.7799
+offset_bottom = 65.1064
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("CleanHUD_inventory")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="SculptedCaption" type="Label" parent="Open"]
+offset_left = 11.1005
+offset_top = 34.0851
+offset_right = 68.8995
+offset_bottom = 47.8723
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Inventory"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.98,0.90,0.75,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="ArtHover" type="Node" parent="Open"]
+script = ExtResource("V2Hover")

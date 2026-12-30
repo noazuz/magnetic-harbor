@@ -37,6 +37,8 @@ anchor_top = 0.015
 anchor_right = 0.985
 anchor_bottom = 0.985
 mouse_filter = 0
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(310.4000, 174.6000)
 
 [node name="Padding" type="MarginContainer" parent="Frame"]
 layout_mode = 1
@@ -207,6 +209,7 @@ theme_override_constants/icon_max_width = 20
 icon = ExtResource("destination_pin")
 icon_alignment = 1
 metadata/destination = "harbor"
+clip_text = true
 
 [node name="ToWreckwater" type="Button" parent="Frame/Padding/Column/AspectRatio/MapImage/Route/StopOne" groups=["voyage_destination"]]
 visible = false
@@ -226,6 +229,7 @@ theme_override_constants/icon_max_width = 20
 icon = ExtResource("destination_pin")
 icon_alignment = 1
 metadata/destination = "wreckwater"
+clip_text = true
 
 [node name="ToOpenSea" type="Button" parent="Frame/Padding/Column/AspectRatio/MapImage/Route/OpenSeaPoint" groups=["voyage_destination"]]
 visible = false
@@ -246,3 +250,4 @@ theme_override_constants/icon_max_width = 20
 icon = ExtResource("destination_pin")
 icon_alignment = 1
 metadata/destination = "opensea"
+clip_text = true

@@ -4,7 +4,7 @@ extends Control
 ## and the leather face are two sides of the same moving leaf.
 @export var artwork:Texture2D
 @export var closed_cover:Texture2D
-const SPINE_FRACTION:=0.5794
+const SPINE_FRACTION:=0.5
 const STRIPS:=18
 var progress:float=0.0:
 	set(value):

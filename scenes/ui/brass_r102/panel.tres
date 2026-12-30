@@ -1,14 +1,10 @@
-[gd_resource type="StyleBox" load_steps=3 format=3]
+[gd_resource type="StyleBoxTexture" format=3]
 
-[ext_resource type="Script" path="res://scripts/copper_nine_patch.gd" id="Slice"]
-[ext_resource type="Texture2D" path="res://art/ui/brass_r102/panel.png" id="Artwork"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/console.png" id="1"]
 
 [resource]
 content_margin_left = 10.0
 content_margin_top = 10.0
 content_margin_right = 10.0
 content_margin_bottom = 10.0
-script = ExtResource("Slice")
-artwork = ExtResource("Artwork")
-slice_margin = 15.0
-source_scale = 4.0
+texture = ExtResource("1")

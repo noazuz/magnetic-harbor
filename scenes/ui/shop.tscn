@@ -28,8 +28,193 @@
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button.tres" id="HeaderPlate"]
 
 [ext_resource type="Texture2D" path="res://art/ui/shop_categories_r105/shop_category_sprites_r105.png" id="CategoryArt"]
-[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/tab_idle.tres" id="TabIdle"]
-[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/tab_hover.tres" id="TabHover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/tab_idle.tres" id="R109_magnet_normal"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/tab_hover.tres" id="R109_magnet_hover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/tab_pressed.tres" id="R109_magnet_pressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/diving_normal.tres" id="R109_diving_normal"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/diving_hover.tres" id="R109_diving_hover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/diving_pressed.tres" id="R109_diving_pressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/trade_normal.tres" id="R109_trade_normal"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/trade_hover.tres" id="R109_trade_hover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/trade_pressed.tres" id="R109_trade_pressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/boats_normal.tres" id="R109_boats_normal"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/boats_hover.tres" id="R109_boats_hover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/shop_tabs_r107/boats_pressed.tres" id="R109_boats_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/empty.tres" id="V2Empty"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/key.tres" id="V2Key"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/hud_plate.tres" id="V2HudPlate"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/hud_shop.png" id="V2shopArt"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/hud_plate.png" id="V2PlateArt"]
+[ext_resource type="Script" path="res://scripts/hud_art_hover_r110.gd" id="V2Hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/console.tres" id="V2Console"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/parchment.tres" id="V2Parchment"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/tab_normal.tres" id="V2TabNormal"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/tab_hover.tres" id="V2TabHover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/tab_pressed.tres" id="V2TabPressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/tab_locked.tres" id="V2TabLocked"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/tab_active.tres" id="V2TabActive"]
+[ext_resource type="Script" path="res://scripts/nautical_meter.gd" id="V2Meter"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/hud_coin.png" id="V2PriceCoin"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/equipment.png" id="V2_equipment"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/diving.png" id="V2_diving"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/trade.png" id="V2_trade"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/boats.png" id="V2_boats"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/line.png" id="V2_line"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/reel.png" id="V2_reel"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/capacity.png" id="V2_capacity"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/time.png" id="V2_time"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/speed.png" id="V2_speed"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/ballast.png" id="V2_ballast"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/pressure.png" id="V2_pressure"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/flux.png" id="V2_flux"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/scrap.png" id="V2_scrap"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/buy_r111.tres" id="R111_buy"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/buy_hover_r111.tres" id="R111_buy_hover"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/buy_pressed_r111.tres" id="R111_buy_pressed"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/buy_locked_r111.tres" id="R111_buy_locked"]
+
+[ext_resource type="FontVariation" path="res://scenes/ui/variant2/heading_r111.tres" id="R111Heading"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/shop_console.tres" id="Exact_shop_console"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/close.tres" id="Exact_close"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/close_hover.tres" id="Exact_close_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/close_pressed.tres" id="Exact_close_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/buy.tres" id="Exact_buy"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/buy_hover.tres" id="Exact_buy_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/buy_pressed.tres" id="Exact_buy_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/buy_disabled.tres" id="Exact_buy_disabled"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/row_0.tres" id="Exact_row_0"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/row_1.tres" id="Exact_row_1"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/row_2.tres" id="Exact_row_2"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/row_3.tres" id="Exact_row_3"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/row_6.tres" id="Exact_row_6"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/row_blank.tres" id="Exact_row_blank"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_equipment_normal.tres" id="Exact_tab_equipment_normal"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_equipment_active.tres" id="Exact_tab_equipment_active"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_equipment_hover.tres" id="Exact_tab_equipment_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_equipment_pressed.tres" id="Exact_tab_equipment_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_trade_normal.tres" id="Exact_tab_trade_normal"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_trade_active.tres" id="Exact_tab_trade_active"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_trade_hover.tres" id="Exact_tab_trade_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_trade_pressed.tres" id="Exact_tab_trade_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_ship_normal.tres" id="Exact_tab_ship_normal"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_ship_active.tres" id="Exact_tab_ship_active"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_ship_hover.tres" id="Exact_tab_ship_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_ship_pressed.tres" id="Exact_tab_ship_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_protection_normal.tres" id="Exact_tab_protection_normal"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_protection_active.tres" id="Exact_tab_protection_active"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_protection_hover.tres" id="Exact_tab_protection_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/tab_protection_pressed.tres" id="Exact_tab_protection_pressed"]
+
+[ext_resource type="Script" path="res://scripts/exact_rank_meter_r112.gd" id="ExactRank"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/exact_r112/shop.png" id="ExactShopHUD"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/exact_r112/shop.png" id="ExactNav_shop"]
+
+[ext_resource type="FontVariation" path="res://scenes/ui/variant2/clean_r114/font_heading.tres" id="CleanHeading"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/shop_console.tres" id="Clean_shop_console"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/rank_plaque.tres" id="Clean_rank_plaque"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/row.tres" id="Clean_row"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/buy_normal.tres" id="Clean_buy_normal"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/buy_hover.tres" id="Clean_buy_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/buy_pressed.tres" id="Clean_buy_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/buy_disabled.tres" id="Clean_buy_disabled"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_equipment_normal.tres" id="Clean_tab_equipment_normal"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_equipment_active.tres" id="Clean_tab_equipment_active"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_equipment_hover.tres" id="Clean_tab_equipment_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_equipment_pressed.tres" id="Clean_tab_equipment_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_trade_normal.tres" id="Clean_tab_trade_normal"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_trade_active.tres" id="Clean_tab_trade_active"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_trade_hover.tres" id="Clean_tab_trade_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_trade_pressed.tres" id="Clean_tab_trade_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_ship_normal.tres" id="Clean_tab_ship_normal"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_ship_active.tres" id="Clean_tab_ship_active"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_ship_hover.tres" id="Clean_tab_ship_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_ship_pressed.tres" id="Clean_tab_ship_pressed"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_protection_normal.tres" id="Clean_tab_protection_normal"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_protection_active.tres" id="Clean_tab_protection_active"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_protection_hover.tres" id="Clean_tab_protection_hover"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/tab_protection_pressed.tres" id="Clean_tab_protection_pressed"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_line.png" id="CleanItem_line"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_time.png" id="CleanItem_time"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_speed.png" id="CleanItem_speed"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_capacity.png" id="CleanItem_capacity"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_value.png" id="CleanItem_value"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_spawn.png" id="CleanItem_spawn"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_reel.png" id="CleanItem_reel"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_ballast.png" id="CleanItem_ballast"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_pressure.png" id="CleanItem_pressure"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/item_flux.png" id="CleanItem_flux"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/hud_shop.png" id="CleanHUD_shop"]
+
+[ext_resource type="Script" path="res://scripts/ui_fit_label_r114.gd" id="R114FitLabel"]
 
 [sub_resource type="AtlasTexture" id="TabMagnet"]
 atlas = ExtResource("CategoryArt")
@@ -63,27 +248,51 @@ script = ExtResource("Script")
 
 [node name="Open" type="Button" parent="."]
 script = ExtResource("Motion")
-offset_left = 556.0
-offset_top = 7.0
-offset_right = 632.0
-offset_bottom = 35.0
+offset_left = 565.8947
+offset_top = 0.0000
+offset_right = 656.2296
+offset_bottom = 66.6383
 mouse_default_cursor_shape = 2
 text = "Shop"
-icon = ExtResource("Opener")
 theme_type_variation = &"RailButton"
 alignment = 0
 texture_filter = 2
+metadata/r110_sculpted_hud = true
+theme_override_styles/normal = ExtResource("V2Empty")
+theme_override_styles/hover = ExtResource("V2Empty")
+theme_override_styles/pressed = ExtResource("V2Empty")
+theme_override_styles/hover_pressed = ExtResource("V2Empty")
+theme_override_styles/disabled = ExtResource("V2Empty")
+theme_override_styles/focus = ExtResource("V2Empty")
+theme_override_colors/font_color = Color(0,0,0,0)
+theme_override_colors/font_hover_color = Color(0,0,0,0)
+theme_override_colors/font_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_hover_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_disabled_color = Color(0,0,0,0)
+theme_override_colors/font_focus_color = Color(0,0,0,0)
+metadata/r112_exact_hud = true
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(0.0000, 0.0000)
+clip_text = true
 
 [node name="Key" type="Label" parent="Open"]
-offset_left = 30.5
-offset_top = 25.0
-offset_right = 45.5
-offset_bottom = 39.0
+offset_left = 66.6029
+offset_top = 36.0000
+offset_right = 80.7656
+offset_bottom = 50.5532
 mouse_filter = 2
 theme_type_variation = &"KeyTag"
 text = "U"
 horizontal_alignment = 1
 vertical_alignment = 1
+z_index = 2
+theme_override_styles/normal = ExtResource("V2Empty")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.97,0.88,0.72,1)
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="Backing" type="ColorRect" parent="."]
 offset_left = 0.0
@@ -92,22 +301,44 @@ offset_right = 640.0
 offset_bottom = 360.0
 visible = false
 mouse_filter = 0
-color = Color(0.024, 0.041, 0.081, 0.74)
+color = Color(0,0,0,0)
 
 [node name="Panel" type="Panel" parent="Backing"]
-offset_left = 111.0
-offset_top = 8.0
-offset_right = 529.0
-offset_bottom = 352.0
+offset_left = 78.1584
+offset_top = 68.9362
+offset_right = 558.0138
+offset_bottom = 339.3191
 mouse_filter = 0
+theme_override_styles/panel = ExtResource("Clean_shop_console")
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(239.9277,135.1915)
+
+[node name="RecessLeftR111" type="Panel" parent="Backing/Panel"]
+offset_left = 20.0
+offset_top = 47.0
+offset_right = 148.0
+offset_bottom = 246.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+visible = false
+
+[node name="RecessRightR111" type="Panel" parent="Backing/Panel"]
+offset_left = 148.0
+offset_top = 47.0
+offset_right = 476.0
+offset_bottom = 249.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("IconBox")
+visible = false
 
 [node name="CopperHeaderPlaque" type="Panel" parent="Backing/Panel"]
-offset_left = 10.0
-offset_top = 7.0
-offset_right = 269.0
-offset_bottom = 38.0
+offset_left = 165.0
+offset_top = 10.0
+offset_right = 337.0
+offset_bottom = 44.0
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("HeaderPlate")
+theme_override_styles/panel = ExtResource("V2Parchment")
+visible = false
 
 [node name="HeaderDivider" type="TextureRect" parent="Backing/Panel"]
 offset_left = 14.0
@@ -118,991 +349,1536 @@ mouse_filter = 2
 texture = ExtResource("Rule")
 expand_mode = 1
 stretch_mode = 5
+visible = false
 
 [node name="Header" type="Label" parent="Backing/Panel"]
 theme_type_variation = &"LedgerHeading"
-offset_left = 19.0
-offset_top = 11.0
-offset_right = 260.0
-offset_bottom = 36.0
+offset_left = 160.0000
+offset_top = 7.0000
+offset_right = 326.0000
+offset_bottom = 43.0000
 mouse_filter = 2
 text = "Harbor outfitter"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.18,0.11,0.07,1)
+theme_override_font_sizes/font_size = 18
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="BalanceWellR111" type="Panel" parent="Backing/Panel"]
+offset_left = 27.0
+offset_top = 8.0
+offset_right = 121.0
+offset_bottom = 42.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("V2HudPlate")
+visible = false
 
 [node name="BalanceIcon" type="TextureRect" parent="Backing/Panel"]
-offset_left = 298.0
-offset_top = 17.0
-offset_right = 311.0
-offset_bottom = 30.0
+offset_left = 32.0000
+offset_top = 10.0000
+offset_right = 64.0000
+offset_bottom = 42.0000
 mouse_filter = 2
-texture = ExtResource("Coin")
+texture = ExtResource("V2PriceCoin")
 expand_mode = 1
 stretch_mode = 5
 texture_filter = 2
+visible = true
 
 [node name="Balance" type="Label" parent="Backing/Panel"]
-offset_left = 315.0
-offset_top = 13.0
-offset_right = 377.0
-offset_bottom = 34.0
+offset_left = 65.0000
+offset_top = 14.0000
+offset_right = 115.0000
+offset_bottom = 41.0000
 mouse_filter = 2
 text = "0"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
+theme_override_colors/font_color = Color(0.98,0.9,0.75,1)
 theme_override_font_sizes/font_size = 13
 clip_text = true
 
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
+
 [node name="Close" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
-offset_left = 382.0
-offset_top = 10.0
-offset_right = 407.0
-offset_bottom = 35.0
+offset_left = 422.0000
+offset_top = 9.0000
+offset_right = 454.0000
+offset_bottom = 43.0000
 mouse_default_cursor_shape = 2
 text = "X"
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = ExtResource("V2Empty")
+theme_override_styles/hover = ExtResource("V2Empty")
+theme_override_styles/pressed = ExtResource("V2Empty")
+theme_override_styles/hover_pressed = ExtResource("V2Empty")
+theme_override_styles/disabled = ExtResource("V2Empty")
+theme_override_colors/font_color = Color(0.19,0.11,0.06,1)
+theme_override_colors/font_hover_color = Color(0.19,0.11,0.06,1)
+theme_override_colors/font_pressed_color = Color(0.19,0.11,0.06,1)
+theme_override_colors/font_hover_pressed_color = Color(0.19,0.11,0.06,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.19,0.11,0.06,1)
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+clip_text = true
+metadata/r114_single_surface = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_styles/focus = ExtResource("V2Empty")
+theme_override_constants/outline_size = 0
 
 [node name="CategoryTitle" type="Label" parent="Backing/Panel"]
 theme_type_variation = &"LedgerHeading"
-offset_left = 118.0
-offset_top = 51.0
-offset_right = 300.0
-offset_bottom = 77.0
+offset_left = 151.0
+offset_top = 48.0
+offset_right = 338.0
+offset_bottom = 63.0
 mouse_filter = 2
 text = "Magnet"
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 12
+
+visible = false
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="CategoryCount" type="Label" parent="Backing/Panel"]
-offset_left = 300.0
-offset_top = 53.0
-offset_right = 402.0
-offset_bottom = 77.0
+offset_left = 339.0
+offset_top = 48.0
+offset_right = 467.0
+offset_bottom = 63.0
 mouse_filter = 2
 text = "3 upgrades"
 horizontal_alignment = 2
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
+
+visible = false
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="MagnetTab" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
 texture_filter = 2
-offset_left = 12.0
-offset_top = 51.0
-offset_right = 106.0
-offset_bottom = 119.0
+offset_left = 29.0000
+offset_top = 52.0000
+offset_right = 143.0000
+offset_bottom = 91.2670
 mouse_default_cursor_shape = 2
-accessibility_name = "Magnet upgrades"
-icon = SubResource("TabMagnet")
-icon_alignment = 1
+accessibility_name = "Equipment upgrades"
+icon_alignment = 0
 expand_icon = true
-theme_override_constants/icon_max_width = 66
+theme_override_constants/icon_max_width = 56
 theme_override_colors/icon_normal_color = Color(0.78, 0.8, 0.82, 1)
 theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/icon_pressed_color = Color(0.9, 0.9, 0.9, 1)
 theme_override_colors/icon_hover_pressed_color = Color(0.9, 0.9, 0.9, 1)
-theme_override_styles/normal = ExtResource("TabIdle")
-theme_override_styles/hover = ExtResource("TabHover")
-theme_override_styles/pressed = ExtResource("TabHover")
-theme_override_styles/hover_pressed = ExtResource("TabHover")
+theme_override_styles/normal = ExtResource("Clean_tab_equipment_normal")
+theme_override_styles/hover = ExtResource("Clean_tab_equipment_hover")
+theme_override_styles/pressed = ExtResource("Clean_tab_equipment_pressed")
+theme_override_styles/hover_pressed = ExtResource("Clean_tab_equipment_pressed")
+text = "Equipment"
+alignment = 0
+theme_override_font_sizes/font_size = 12
+theme_override_styles/disabled = ExtResource("Clean_tab_equipment_normal")
+
+theme_override_colors/font_outline_color = Color(0,0,0,0)
+
+theme_override_constants/outline_size = 0
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0,0,0,0)
+theme_override_colors/font_hover_color = Color(0,0,0,0)
+theme_override_colors/font_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_hover_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_disabled_color = Color(0,0,0,0)
+theme_override_colors/font_focus_color = Color(0,0,0,0)
+clip_text = true
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="DivingTab" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
 texture_filter = 2
-offset_left = 12.0
-offset_top = 121.0
-offset_right = 106.0
-offset_bottom = 189.0
+offset_left = 29.0000
+offset_top = 193.0000
+offset_right = 143.0000
+offset_bottom = 232.2670
 mouse_default_cursor_shape = 2
-accessibility_name = "Diving upgrades"
-icon = SubResource("TabDiving")
-icon_alignment = 1
+accessibility_name = "Protection upgrades"
+icon_alignment = 0
 expand_icon = true
-theme_override_constants/icon_max_width = 66
+theme_override_constants/icon_max_width = 56
 theme_override_colors/icon_normal_color = Color(0.78, 0.8, 0.82, 1)
 theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/icon_pressed_color = Color(0.9, 0.9, 0.9, 1)
 theme_override_colors/icon_hover_pressed_color = Color(0.9, 0.9, 0.9, 1)
-theme_override_styles/normal = ExtResource("TabIdle")
-theme_override_styles/hover = ExtResource("TabHover")
-theme_override_styles/pressed = ExtResource("TabHover")
-theme_override_styles/hover_pressed = ExtResource("TabHover")
+theme_override_styles/normal = ExtResource("Clean_tab_protection_normal")
+theme_override_styles/hover = ExtResource("Clean_tab_protection_hover")
+theme_override_styles/pressed = ExtResource("Clean_tab_protection_pressed")
+theme_override_styles/hover_pressed = ExtResource("Clean_tab_protection_pressed")
+text = "Protection"
+alignment = 0
+theme_override_font_sizes/font_size = 12
+theme_override_styles/disabled = ExtResource("Clean_tab_protection_normal")
+
+theme_override_colors/font_outline_color = Color(0,0,0,0)
+
+theme_override_constants/outline_size = 0
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0,0,0,0)
+theme_override_colors/font_hover_color = Color(0,0,0,0)
+theme_override_colors/font_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_hover_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_disabled_color = Color(0,0,0,0)
+theme_override_colors/font_focus_color = Color(0,0,0,0)
+clip_text = true
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="TradeTab" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
 texture_filter = 2
-offset_left = 12.0
-offset_top = 191.0
-offset_right = 106.0
-offset_bottom = 259.0
+offset_left = 29.0000
+offset_top = 99.0000
+offset_right = 143.0000
+offset_bottom = 138.2670
 mouse_default_cursor_shape = 2
 accessibility_name = "Trade upgrades"
-icon = SubResource("TabTrade")
-icon_alignment = 1
+icon_alignment = 0
 expand_icon = true
-theme_override_constants/icon_max_width = 66
+theme_override_constants/icon_max_width = 56
 theme_override_colors/icon_normal_color = Color(0.78, 0.8, 0.82, 1)
 theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/icon_pressed_color = Color(0.9, 0.9, 0.9, 1)
 theme_override_colors/icon_hover_pressed_color = Color(0.9, 0.9, 0.9, 1)
-theme_override_styles/normal = ExtResource("TabIdle")
-theme_override_styles/hover = ExtResource("TabHover")
-theme_override_styles/pressed = ExtResource("TabHover")
-theme_override_styles/hover_pressed = ExtResource("TabHover")
+theme_override_styles/normal = ExtResource("Clean_tab_trade_normal")
+theme_override_styles/hover = ExtResource("Clean_tab_trade_hover")
+theme_override_styles/pressed = ExtResource("Clean_tab_trade_pressed")
+theme_override_styles/hover_pressed = ExtResource("Clean_tab_trade_pressed")
+text = "Trade"
+alignment = 0
+theme_override_font_sizes/font_size = 12
+theme_override_styles/disabled = ExtResource("Clean_tab_trade_normal")
+
+theme_override_colors/font_outline_color = Color(0,0,0,0)
+
+theme_override_constants/outline_size = 0
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0,0,0,0)
+theme_override_colors/font_hover_color = Color(0,0,0,0)
+theme_override_colors/font_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_hover_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_disabled_color = Color(0,0,0,0)
+theme_override_colors/font_focus_color = Color(0,0,0,0)
+clip_text = true
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="BoatsTab" type="Button" parent="Backing/Panel"]
 script = ExtResource("Motion")
 texture_filter = 2
-offset_left = 12.0
-offset_top = 261.0
-offset_right = 106.0
-offset_bottom = 329.0
+offset_left = 29.0000
+offset_top = 146.0000
+offset_right = 143.0000
+offset_bottom = 185.2670
 mouse_default_cursor_shape = 2
-accessibility_name = "Boats"
-icon = SubResource("BoatArt")
-icon_alignment = 1
+accessibility_name = "Ship upgrades"
+icon_alignment = 0
 expand_icon = true
-theme_override_constants/icon_max_width = 66
+theme_override_constants/icon_max_width = 56
 theme_override_colors/icon_normal_color = Color(0.78, 0.8, 0.82, 1)
 theme_override_colors/icon_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/icon_pressed_color = Color(0.9, 0.9, 0.9, 1)
 theme_override_colors/icon_hover_pressed_color = Color(0.9, 0.9, 0.9, 1)
-theme_override_styles/normal = ExtResource("TabIdle")
-theme_override_styles/hover = ExtResource("TabHover")
-theme_override_styles/pressed = ExtResource("TabHover")
-theme_override_styles/hover_pressed = ExtResource("TabHover")
+theme_override_styles/normal = ExtResource("Clean_tab_ship_normal")
+theme_override_styles/hover = ExtResource("Clean_tab_ship_hover")
+theme_override_styles/pressed = ExtResource("Clean_tab_ship_pressed")
+theme_override_styles/hover_pressed = ExtResource("Clean_tab_ship_pressed")
+text = "Ship"
+alignment = 0
+theme_override_font_sizes/font_size = 12
+theme_override_styles/disabled = ExtResource("Clean_tab_ship_normal")
+
+theme_override_colors/font_outline_color = Color(0,0,0,0)
+
+theme_override_constants/outline_size = 0
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0,0,0,0)
+theme_override_colors/font_hover_color = Color(0,0,0,0)
+theme_override_colors/font_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_hover_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_disabled_color = Color(0,0,0,0)
+theme_override_colors/font_focus_color = Color(0,0,0,0)
+clip_text = true
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row0" type="Panel" parent="Backing/Panel"]
-offset_left = 114.0
-offset_top = 80.0
-offset_right = 404.0
-offset_bottom = 134.0
+offset_left = 157.0000
+offset_top = 51.0000
+offset_right = 454.0000
+offset_bottom = 86.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowEven")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row0"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row0/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("Item0")
+texture = ExtResource("CleanItem_line")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row0"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
-text = "Reinforced line"
+text = "Line Length"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row0"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 8"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row0"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 145.0
+offset_top = 19.0
+offset_right = 221.0
+offset_bottom = 35.0
 mouse_filter = 2
 text = "8 m → 10.25 m"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 9
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row0"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Need 2"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
+theme_override_font_sizes/font_size = 11
+
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row1" type="Panel" parent="Backing/Panel"]
 visible = false
-offset_left = 114.0
-offset_top = 80.0
-offset_right = 404.0
-offset_bottom = 134.0
+offset_left = 157.0000
+offset_top = 89.0000
+offset_right = 454.0000
+offset_bottom = 124.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowEven")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row1"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row1/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("Item1")
+texture = ExtResource("CleanItem_time")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row1"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
-text = "Longer dives"
+text = "Dive Time"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row1"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 8"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row1"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 145.0
+offset_top = 19.0
+offset_right = 221.0
+offset_bottom = 35.0
 mouse_filter = 2
 text = "6 s → 9 s"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 9
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row1"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Need 2"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
+theme_override_font_sizes/font_size = 11
+
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row2" type="Panel" parent="Backing/Panel"]
 visible = false
-offset_left = 114.0
-offset_top = 138.0
-offset_right = 404.0
-offset_bottom = 192.0
+offset_left = 157.0000
+offset_top = 127.0000
+offset_right = 454.0000
+offset_bottom = 162.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowOdd")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row2"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row2/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("Item2")
+texture = ExtResource("CleanItem_speed")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row2"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
-text = "Faster steering"
+text = "Steering"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row2"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 8"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row2"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 145.0
+offset_top = 19.0
+offset_right = 221.0
+offset_bottom = 35.0
 mouse_filter = 2
 text = "4.3 m/s → 4.9 m/s"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 9
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row2"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Need 2"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
+theme_override_font_sizes/font_size = 11
+
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row3" type="Panel" parent="Backing/Panel"]
-offset_left = 114.0
-offset_top = 196.0
-offset_right = 404.0
-offset_bottom = 250.0
+offset_left = 157.0000
+offset_top = 165.0000
+offset_right = 454.0000
+offset_bottom = 200.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowEven")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row3"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row3/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("CapacityIcon")
+texture = ExtResource("CleanItem_capacity")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row3"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
-text = "Magnet capacity"
+text = "Magnet"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row3"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 6"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row3"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 145.0
+offset_top = 19.0
+offset_right = 221.0
+offset_bottom = 35.0
 mouse_filter = 2
 text = "1  →  2 items"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 9
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row3"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Buy 5"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
+theme_override_font_sizes/font_size = 11
+
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row4" type="Panel" parent="Backing/Panel"]
 visible = false
-offset_left = 114.0
-offset_top = 80.0
-offset_right = 404.0
-offset_bottom = 134.0
+offset_left = 157.0000
+offset_top = 51.0000
+offset_right = 454.0000
+offset_bottom = 86.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowEven")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row4"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row4/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("SalvageValue")
+texture = ExtResource("CleanItem_value")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row4"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
 text = "Salvage value"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row4"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 8"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row4"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 165.7416
+offset_top = 21.0638
+offset_right = 194.4498
+offset_bottom = 34.4681
 mouse_filter = 2
 text = "×1.00 → ×1.50"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 7
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row4"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Need 20"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
+theme_override_font_sizes/font_size = 11
+
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row5" type="Panel" parent="Backing/Panel"]
 visible = false
-offset_left = 114.0
-offset_top = 138.0
-offset_right = 404.0
-offset_bottom = 192.0
+offset_left = 157.0000
+offset_top = 89.0000
+offset_right = 454.0000
+offset_bottom = 124.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowOdd")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row5"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row5/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("Item3")
+texture = ExtResource("CleanItem_spawn")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row5"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
 text = "More scrap"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row5"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 8"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row5"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 165.7416
+offset_top = 21.0638
+offset_right = 194.4498
+offset_bottom = 34.4681
 mouse_filter = 2
 text = "×1.00 → ×1.50"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 7
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row5"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Need 50"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
+theme_override_font_sizes/font_size = 11
+
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row6" type="Panel" parent="Backing/Panel"]
-offset_left = 114.0
-offset_top = 138.0
-offset_right = 404.0
-offset_bottom = 192.0
+offset_left = 157.0000
+offset_top = 203.0000
+offset_right = 454.0000
+offset_bottom = 238.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowOdd")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row6"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row6/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("ReelIcon")
+texture = ExtResource("CleanItem_reel")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row6"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
-text = "Reel speed"
+text = "Retrieval Speed"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row6"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 8"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row6"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 145.0
+offset_top = 19.0
+offset_right = 221.0
+offset_bottom = 35.0
 mouse_filter = 2
 text = "5.9 m/s → 6.785 m/s"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 9
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row6"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Need 5"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
+theme_override_font_sizes/font_size = 11
+
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row7" type="Panel" parent="Backing/Panel"]
 visible = false
-offset_left = 114.0
-offset_top = 196.0
-offset_right = 404.0
-offset_bottom = 250.0
+offset_left = 157.0000
+offset_top = 51.0000
+offset_right = 454.0000
+offset_bottom = 86.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowEven")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row7"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row7/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("BallastIcon")
+texture = ExtResource("CleanItem_ballast")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row7"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
 text = "Deepwater ballast"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row7"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 3"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row7"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 165.7416
+offset_top = 21.0638
+offset_right = 194.4498
+offset_bottom = 34.4681
 mouse_filter = 2
 text = "S thrust: +0% to +35%"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 7
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row7"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Need 2"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
+theme_override_font_sizes/font_size = 11
+
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row8" type="Panel" parent="Backing/Panel"]
 visible = false
-offset_left = 114.0
-offset_top = 254.0
-offset_right = 404.0
-offset_bottom = 308.0
+offset_left = 157.0000
+offset_top = 89.0000
+offset_right = 454.0000
+offset_bottom = 124.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowOdd")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row8"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row8/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("PressureIcon")
+texture = ExtResource("CleanItem_pressure")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row8"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
 text = "Pressure seal"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row8"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 3"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row8"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 165.7416
+offset_top = 21.0638
+offset_right = 194.4498
+offset_bottom = 34.4681
 mouse_filter = 2
 text = "Deep time drain: -0% to -10%"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 7
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row8"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Need 2"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
+theme_override_font_sizes/font_size = 11
+
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
 
 [node name="Row9" type="Panel" parent="Backing/Panel"]
 visible = false
-offset_left = 114.0
-offset_top = 254.0
-offset_right = 404.0
-offset_bottom = 308.0
+offset_left = 157.0000
+offset_top = 127.0000
+offset_right = 454.0000
+offset_bottom = 162.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RowOdd")
+theme_override_styles/panel = ExtResource("Clean_row")
 
 [node name="IconFrame" type="Panel" parent="Backing/Panel/Row9"]
-offset_left = 7.0
-offset_top = 8.0
-offset_right = 45.0
-offset_bottom = 46.0
+offset_left = 3.0000
+offset_top = 1.0000
+offset_right = 49.0000
+offset_bottom = 34.5000
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("IconBox")
+theme_override_styles/panel = ExtResource("V2Empty")
+visible = true
 
 [node name="Icon" type="TextureRect" parent="Backing/Panel/Row9/IconFrame"]
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 36.0
-offset_bottom = 36.0
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 46.0000
+offset_bottom = 33.5000
 mouse_filter = 2
-texture = ExtResource("FluxIcon")
+texture = ExtResource("CleanItem_flux")
 expand_mode = 1
 stretch_mode = 5
+texture_filter = 2
 
 [node name="ItemName" type="Label" parent="Backing/Panel/Row9"]
-offset_left = 53.0
-offset_top = 3.0
-offset_right = 203.0
-offset_bottom = 22.0
+offset_left = 52.0000
+offset_top = 0.0000
+offset_right = 155.0
+offset_bottom = 19.0000
 mouse_filter = 2
 text = "Flux coil"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 clip_text = true
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+script = ExtResource("R114FitLabel")
 
 [node name="Level" type="Label" parent="Backing/Panel/Row9"]
-offset_left = 53.0
-offset_top = 35.0
-offset_right = 203.0
-offset_bottom = 50.0
+offset_left = 161.0000
+offset_top = 2.0000
+offset_right = 209.0000
+offset_bottom = 18.0000
 mouse_filter = 2
 text = "Lv. 0 / 3"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.16,0.09,0.05,1)
+theme_override_font_sizes/font_size = 9
 clip_text = true
+theme_override_styles/normal = ExtResource("Clean_rank_plaque")
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+script = ExtResource("R114FitLabel")
 
 [node name="Value" type="Label" parent="Backing/Panel/Row9"]
-offset_left = 53.0
-offset_top = 20.0
-offset_right = 203.0
-offset_bottom = 36.0
+offset_left = 165.7416
+offset_top = 21.0638
+offset_right = 194.4498
+offset_bottom = 34.4681
 mouse_filter = 2
 text = "Deep pickup: +0 px to +4 px"
 horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 7
 clip_text = true
+visible = false
+script = ExtResource("R114FitLabel")
 
 [node name="Action" type="Button" parent="Backing/Panel/Row9"]
 script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 204.0
-offset_top = 13.0
-offset_right = 282.0
-offset_bottom = 41.0
+offset_left = 251.0000
+offset_top = 7.0000
+offset_right = 294.0000
+offset_bottom = 28.0000
 mouse_default_cursor_shape = 2
 text = "Need 2"
-icon = ExtResource("Coin")
 clip_text = true
 texture_filter = 2
-
-[node name="Notification" type="Label" parent="Backing/Panel"]
-offset_left = 118.0
-offset_top = 314.0
-offset_right = 402.0
-offset_bottom = 331.0
-mouse_filter = 2
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
 theme_override_font_sizes/font_size = 11
 
+theme_override_colors/font_outline_color = Color(0.04,0.035,0.025,0.70)
+
+theme_override_constants/outline_size = 1
+
+vertical_alignment = 1
+
+theme_override_styles/normal = ExtResource("Clean_buy_normal")
+
+theme_override_styles/hover = ExtResource("Clean_buy_hover")
+
+theme_override_styles/pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/hover_pressed = ExtResource("Clean_buy_pressed")
+
+theme_override_styles/disabled = ExtResource("Clean_buy_disabled")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+theme_override_colors/font_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_hover_pressed_color = Color(0.98,0.91,0.76,1)
+theme_override_colors/font_disabled_color = Color(0.67,0.68,0.66,1)
+theme_override_colors/font_focus_color = Color(0.98,0.91,0.76,1)
+metadata/r114_single_surface = true
+theme_override_styles/focus = ExtResource("V2Empty")
+
+[node name="Notification" type="Label" parent="Backing/Panel"]
+offset_left = 154.0000
+offset_top = 242.0000
+offset_right = 455.0000
+offset_bottom = 256.0000
+mouse_filter = 2
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.71, 0.75, 0.83, 1)
+theme_override_font_sizes/font_size = 9
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="BoatOffer" type="Panel" parent="Backing/Panel"]
 visible = false
-offset_left = 114.0
-offset_top = 80.0
-offset_right = 404.0
-offset_bottom = 308.0
+offset_left = 157.0000
+offset_top = 51.0000
+offset_right = 454.0000
+offset_bottom = 239.0000
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("RowEven")
 
@@ -1113,7 +1889,7 @@ offset_top = 10.0
 offset_right = 136.0
 offset_bottom = 138.0
 mouse_filter = 2
-texture = SubResource("BoatArt")
+texture = ExtResource("V2_boats")
 expand_mode = 1
 stretch_mode = 5
 
@@ -1128,10 +1904,10 @@ theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 
 [node name="Description" type="Label" parent="Backing/Panel/BoatOffer"]
-offset_left = 140.0
-offset_top = 46.0
-offset_right = 280.0
-offset_bottom = 130.0
+offset_left = 142.0
+offset_top = 41.0
+offset_right = 307.0
+offset_bottom = 116.0
 mouse_filter = 2
 text = "A sturdy little boat for the voyage beyond the harbor."
 autowrap_mode = 3
@@ -1143,24 +1919,548 @@ script = ExtResource("Motion")
 theme_type_variation = &"PriceButton"
 alignment = 1
 icon_alignment = 0
-offset_left = 82.0
-offset_top = 150.0
-offset_right = 208.0
-offset_bottom = 184.0
+offset_left = 95.0
+offset_top = 126.0
+offset_right = 228.0
+offset_bottom = 159.0
 mouse_default_cursor_shape = 2
 text = "Need 100"
 icon = ExtResource("Coin")
 disabled = true
 texture_filter = 2
+clip_text = true
 
 [node name="Status" type="Label" parent="Backing/Panel/BoatOffer"]
 offset_left = 12.0
-offset_top = 190.0
-offset_right = 278.0
-offset_bottom = 210.0
+offset_top = 163.0
+offset_right = 306.0
+offset_bottom = 181.0
 mouse_filter = 2
 text = "100 more coins to set sail"
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.96, 0.79, 0.61, 1)
 horizontal_alignment = 1
+
+[node name="SculptedPlate" type="TextureRect" parent="Open"]
+offset_left = 0.0
+offset_top = 37.0
+offset_right = 88.0
+offset_bottom = 63.0
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PlateArt")
+expand_mode = 1
+stretch_mode = 0
+visible = false
+
+[node name="SculptedIcon" type="TextureRect" parent="Open"]
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 90.3349
+offset_bottom = 66.6383
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("CleanHUD_shop")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="SculptedCaption" type="Label" parent="Open"]
+offset_left = 11.4833
+offset_top = 34.8511
+offset_right = 65.4545
+offset_bottom = 48.6383
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Shop"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.98,0.90,0.75,1)
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="ArtHover" type="Node" parent="Open"]
+script = ExtResource("V2Hover")
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row0"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row0"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row0"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row1"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row1"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row1"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row2"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row2"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row2"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row3"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row3"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row3"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row4"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row4"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row4"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row5"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row5"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row5"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row6"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row6"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row6"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row7"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row7"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row7"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row8"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row8"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row8"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
+
+[node name="PriceIcon" type="TextureRect" parent="Backing/Panel/Row9"]
+offset_left = 213.0000
+offset_top = 6.0000
+offset_right = 228.0000
+offset_bottom = 28.0000
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PriceCoin")
+expand_mode = 1
+stretch_mode = 5
+visible = true
+
+[node name="Price" type="Label" parent="Backing/Panel/Row9"]
+offset_left = 229.0000
+offset_top = 3.0000
+offset_right = 251.0000
+offset_bottom = 32.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0"
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.98,0.88,0.73,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="RankGauge" type="ProgressBar" parent="Backing/Panel/Row9"]
+offset_left = 52.0000
+offset_top = 21.0000
+offset_right = 209.0000
+offset_bottom = 33.0000
+show_percentage = false
+min_value = 0.0
+max_value = 5.0
+value = 0.0
+step = 0.0
+mouse_filter = 2
+script = ExtResource("ExactRank")
+luminous_cells = true
+accent = Color(0.24,0.89,0.84,1)
 

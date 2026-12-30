@@ -16,8 +16,8 @@ func present(catalog: Array[Dictionary], centers: Dictionary, states: Dictionary
 # Vertical subtype prerequisite routes stop short of each medallion frame.
 # Unrelated columns never draw a connection; future joint research must be
 # explicitly designed, not inferred from proximity.
-const MEDALLION_HALF := 17.0
-const ROUTE_CLEARANCE := 4.0
+const MEDALLION_HALF := 21.0
+const ROUTE_CLEARANCE := 3.0
 
 func route_points(a:Vector2,b:Vector2)->PackedVector2Array:
 	var delta:=b-a
@@ -30,15 +30,15 @@ func route_points(a:Vector2,b:Vector2)->PackedVector2Array:
 func _route(a:Vector2,b:Vector2,accent:Color,active:bool,chosen:bool) -> void:
 	var points:=route_points(a,b)
 	if points.size()<2:return
-	var edge:=Color("#a88e6c")
-	if active:edge=accent.darkened(.46)
-	if chosen and active:edge=accent.darkened(.28)
-	if active:
-		draw_polyline(points,Color("#6a4d36"),1.8,false)
-		draw_polyline(points,edge,1.25 if chosen else 1.0,false)
-	else:
-		for i in range(points.size()-1):
-			_dashes(points[i],points[i+1],edge,1.35 if chosen else 0.95)
+	# One narrow copper/steel ligament per real vertical prerequisite.
+	# Keep an actual gap before every circular medallion and no crossover.
+	var base:=Color("#6b4e3b") if active else Color("#746e5f")
+	var gleam:=Color("#d29c60") if active else Color("#a69c84")
+	if chosen and active:gleam=Color("#62d7c7")
+	draw_polyline(points,Color("#42382e"),3.5,true)
+	draw_polyline(points,base,2.6,true)
+	var highlight:=PackedVector2Array([points[0]+Vector2(-.55,0),points[1]+Vector2(-.55,0)])
+	draw_polyline(highlight,gleam,.85,true)
 
 func _dashes(a:Vector2,b:Vector2,color:Color,width:float) -> void:
 	var delta:=b-a

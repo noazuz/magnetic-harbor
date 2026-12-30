@@ -1,7 +1,7 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" uid="uid://0kq6bppws51g" path="res://assets/ui/fonts/alegreya/Alegreya-Variable.ttf" id="Alegreya"]
-[ext_resource type="FontVariation" path="res://scenes/ui/ledger_body.tres" id="BodyFont"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/source_serif4/SourceSerif4-Variable.ttf" id="Alegreya"]
+[ext_resource type="FontVariation" path="res://scenes/ui/variant2/clean_r114/font_body.tres" id="BodyFont"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_disabled.tres" id="Disabled"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_focus.tres" id="Focus"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/button_hover.tres" id="Hover"]
@@ -13,8 +13,8 @@
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/rail_pressed.tres" id="RailPressed"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/key_tag.tres" id="KeyTag"]
 
-[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/meter_track.tres" id="MeterTrack"]
-[ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/meter_fill.tres" id="MeterFill"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/meter_track.tres" id="MeterTrack"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/clean_r114/meter_fill.tres" id="MeterFill"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/scroll_track.tres" id="ScrollTrack"]
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/scroll_thumb.tres" id="ScrollThumb"]
 [ext_resource type="Texture2D" path="res://art/ui/brass_r102/slider_knob.png" id="SliderKnob"]
@@ -22,7 +22,8 @@
 [sub_resource type="FontVariation" id="LedgerHeadingFont"]
 base_font = ExtResource("Alegreya")
 variation_opentype = {
-"wght": 600.0
+"opsz": 8.0,
+"wght": 650.0
 }
 
 [resource]

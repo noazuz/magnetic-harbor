@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/treasure_reveal/chest_front.png" id="Front"]
 [ext_resource type="Texture2D" path="res://assets/ui/treasure_reveal/map_bottle.png" id="Bottle"]
 
+[ext_resource type="Script" path="res://scripts/ui_fit_label_r114.gd" id="R114FitLabel"]
+
 [sub_resource type="Gradient" id="GlowRamp"]
 offsets = PackedFloat32Array(0, 0.35, 1)
 colors = PackedColorArray(1, 0.86, 0.52, 0.62, 1, 0.68, 0.32, 0.24, 1, 0.55, 0.25, 0)
@@ -65,6 +67,8 @@ offset_bottom = 145.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(212.0000, 145.0000)
 
 [node name="Header" type="Label" parent="Panel"]
 offset_left = 16.0
@@ -77,6 +81,8 @@ horizontal_alignment = 1
 vertical_alignment = 1
 text = "Sunken treasure"
 mouse_filter = 2
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Ornament" type="TextureRect" parent="Panel"]
 offset_left = 16.0
@@ -196,6 +202,8 @@ theme_override_font_sizes/font_size = 15
 text = "Grab the lid and drag upward"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Continue" type="Button" parent="Panel"]
 visible = false
@@ -208,3 +216,4 @@ disabled = true
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 15
 text = "Continue"
+clip_text = true

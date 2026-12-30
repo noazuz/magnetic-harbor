@@ -22,6 +22,33 @@
 [ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/map.png" id="Map"]
 [ext_resource type="Texture2D" path="res://art/ui/brass_r102/icons/skills.png" id="SkillCompass"]
 
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/hud_plate.tres" id="V2HudPlate"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/parchment.tres" id="V2Parchment"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/key.tres" id="V2Key"]
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/empty.tres" id="V2Empty"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/hud_journal.png" id="V2journalArt"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/hud_plate.png" id="V2PlateArt"]
+[ext_resource type="Script" path="res://scripts/hud_art_hover_r110.gd" id="V2Hover"]
+[ext_resource type="Texture2D" path="res://art/ui/variant2/icons/hud_map.png" id="V2mapArt"]
+
+[ext_resource type="FontVariation" path="res://scenes/ui/variant2/heading_r111.tres" id="R111Heading"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/exact_r112/skills.png" id="ExactNav_skills"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/wallet.tres" id="Exact_wallet"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/stock.tres" id="Exact_stock"]
+
+[ext_resource type="StyleBox" path="res://scenes/ui/variant2/exact_r112/points_badge.tres" id="Exact_points_badge"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/exact_r112/map.png" id="ExactMap"]
+
+[ext_resource type="FontVariation" path="res://scenes/ui/variant2/clean_r114/font_heading.tres" id="CleanHeading"]
+
+[ext_resource type="Texture2D" path="res://art/ui/variant2/clean_r114/hud_skills.png" id="CleanHUD_skills"]
+
+[ext_resource type="Script" path="res://scripts/ui_fit_label_r114.gd" id="R114FitLabel"]
+
 [sub_resource type="StyleBoxEmpty" id="Clear"]
 
 [node name="Indicators" type="Control"]
@@ -40,22 +67,24 @@ offset_top = 0.0
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(0.0000, 0.0000)
 
 [node name="Background" type="Panel" parent="Pier"]
-offset_left = 7.0
-offset_top = 6.0
-offset_right = 78.0
-offset_bottom = 36.0
+offset_left = 3.4450
+offset_top = 3.8298
+offset_right = 101.4354
+offset_bottom = 49.7872
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RailPlate")
+theme_override_styles/panel = ExtResource("Exact_wallet")
 
 [node name="StockPlate" type="Panel" parent="Pier"]
-offset_left = 81.0
-offset_top = 6.0
-offset_right = 143.0
-offset_bottom = 36.0
+offset_left = 103.3493
+offset_top = 0.7660
+offset_right = 185.6459
+offset_bottom = 49.4043
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("RailPlate")
+theme_override_styles/panel = ExtResource("Exact_stock")
 
 [node name="Divider" type="ColorRect" parent="Pier"]
 offset_left = 61.0
@@ -67,22 +96,23 @@ color = Color(0.663, 0.388, 0.243, 1)
 visible = false
 
 [node name="Coin" type="TextureRect" parent="Pier"]
-offset_left = 11.0
-offset_top = 8.0
-offset_right = 36.0
-offset_bottom = 33.0
+offset_left = 8.0
+offset_top = 1.0
+offset_right = 47.0
+offset_bottom = 43.0
 mouse_filter = 2
-pivot_offset = Vector2(12.5, 12.5)
+pivot_offset = Vector2(19,21)
 texture = ExtResource("Coin")
 expand_mode = 1
 stretch_mode = 5
 texture_filter = 2
+visible = false
 
 [node name="Wallet" type="Label" parent="Pier"]
-offset_left = 38.0
-offset_top = 7.0
-offset_right = 72.0
-offset_bottom = 35.0
+offset_left = 50.5263
+offset_top = 15.7021
+offset_right = 90.3349
+offset_bottom = 34.0851
 mouse_filter = 2
 text = "0"
 vertical_alignment = 1
@@ -93,23 +123,27 @@ theme_override_colors/font_shadow_color = Color(0.05, 0.11, 0.11, 0.6)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
+theme_override_fonts/font = ExtResource("R111Heading")
+clip_text = true
+
 [node name="StockIcon" type="TextureRect" parent="Pier"]
-offset_left = 86.0
-offset_top = 8.0
-offset_right = 111.0
-offset_bottom = 33.0
+offset_left = 107.0
+offset_top = 1.0
+offset_right = 147.0
+offset_bottom = 43.0
 mouse_filter = 2
-pivot_offset = Vector2(12.5, 12.5)
+pivot_offset = Vector2(19,21)
 texture = ExtResource("Bag")
 expand_mode = 1
 stretch_mode = 5
 texture_filter = 2
+visible = false
 
 [node name="Stock" type="Label" parent="Pier"]
-offset_left = 114.0
-offset_top = 7.0
-offset_right = 136.0
-offset_bottom = 35.0
+offset_left = 155.7895
+offset_top = 15.7021
+offset_right = 176.4593
+offset_bottom = 34.0851
 mouse_filter = 2
 text = "0"
 vertical_alignment = 1
@@ -120,12 +154,15 @@ theme_override_colors/font_shadow_color = Color(0.05, 0.11, 0.11, 0.6)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
 
+theme_override_fonts/font = ExtResource("R111Heading")
+clip_text = true
+
 [node name="CoinGain" type="Label" parent="Pier"]
 visible = false
-offset_left = 39.0
-offset_top = 35.0
-offset_right = 77.0
-offset_bottom = 52.0
+offset_left = 50.5263
+offset_top = 48.2553
+offset_right = 90.7177
+offset_bottom = 60.8936
 mouse_filter = 2
 text = "+1"
 vertical_alignment = 1
@@ -140,10 +177,10 @@ theme_override_constants/shadow_offset_y = 1
 
 [node name="StockGain" type="Label" parent="Pier"]
 visible = false
-offset_left = 114.0
-offset_top = 35.0
-offset_right = 154.0
-offset_bottom = 52.0
+offset_left = 155.7895
+offset_top = 48.2553
+offset_right = 181.0526
+offset_bottom = 60.8936
 mouse_filter = 2
 text = "+1"
 vertical_alignment = 1
@@ -209,6 +246,8 @@ offset_bottom = 36.0
 mouse_filter = 2
 visible = false
 theme_override_styles/panel = ExtResource("RailPlate")
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(0.0000, 0.0000)
 
 [node name="Background" type="TextureRect" parent="Cargo"]
 offset_left = 0.0
@@ -247,6 +286,8 @@ theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_colors/font_shadow_color = Color(0.07,0.14,0.19,0.64)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="CatchGain" type="Label" parent="Cargo"]
 visible = false
@@ -263,6 +304,8 @@ theme_override_colors/font_color = Color(0.91, 0.80, 0.63, 1)
 theme_override_colors/font_shadow_color = Color(0.07,0.14,0.19,0.64)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Timer" type="Panel" parent="."]
 offset_left = 560.0
@@ -272,6 +315,8 @@ offset_bottom = 38.0
 mouse_filter = 2
 visible = false
 theme_override_styles/panel = ExtResource("RailPlate")
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(72.0000, 0.0000)
 
 [node name="Background" type="TextureRect" parent="Timer"]
 offset_left = 0.0
@@ -310,6 +355,8 @@ theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 theme_override_colors/font_shadow_color = Color(0.07,0.14,0.19,0.64)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Meter" type="ProgressBar" parent="Timer"]
 offset_left = 31.0
@@ -334,6 +381,8 @@ offset_top = 41.0
 offset_right = 632.0
 offset_bottom = 64.0
 mouse_filter = 2
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(72.0000, 0.0000)
 
 [node name="Background" type="TextureRect" parent="LineHealth"]
 offset_right = 72.0
@@ -355,6 +404,8 @@ text = "Line"
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 10
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Meter" type="ProgressBar" parent="LineHealth"]
 offset_left = 34.0
@@ -386,6 +437,10 @@ theme_override_constants/outline_size = 2
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "Line taut · Upgrade Line"
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(92.0000, 0.0000)
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Objective" type="Panel" parent="."]
 visible = false
@@ -395,6 +450,8 @@ offset_right = 420.0
 offset_bottom = 36.0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("ObjectivePlate")
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(130.0000, 0.0000)
 
 [node name="Text" type="Label" parent="Objective"]
 offset_left = 8.0
@@ -414,17 +471,32 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -50.0
-offset_top = -52.0
-offset_right = -6.0
-offset_bottom = -8.0
+offset_left = -91.1005
+offset_top = -62.8085
+offset_right = -2.2967
+offset_bottom = -3.4468
 grow_horizontal = 0
 grow_vertical = 0
 texture_filter = 2
-icon = ExtResource("Map")
 icon_alignment = 1
 expand_icon = true
 theme_override_constants/icon_max_width = 32
+metadata/r110_sculpted_hud = true
+theme_override_styles/normal = ExtResource("V2Empty")
+theme_override_styles/hover = ExtResource("V2Empty")
+theme_override_styles/pressed = ExtResource("V2Empty")
+theme_override_styles/hover_pressed = ExtResource("V2Empty")
+theme_override_styles/disabled = ExtResource("V2Empty")
+theme_override_styles/focus = ExtResource("V2Empty")
+theme_override_colors/font_color = Color(0,0,0,0)
+theme_override_colors/font_hover_color = Color(0,0,0,0)
+theme_override_colors/font_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_hover_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_disabled_color = Color(0,0,0,0)
+theme_override_colors/font_focus_color = Color(0,0,0,0)
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(88.8038, 59.3617)
+clip_text = true
 
 [node name="InterfacePreview" type="Node" parent="."]
 script = ExtResource("EditorHud")
@@ -435,63 +507,208 @@ offset_top = 0.0
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(0.0000, 360.0000)
 
 [node name="SkillsButton" type="Button" parent="Progression"]
 visible = false
-offset_left = 7.0
-offset_top = 319.0
-offset_right = 97.0
-offset_bottom = 345.0
+offset_left = 3.4450
+offset_top = 282.6383
+offset_right = 90.3349
+offset_bottom = 356.5532
 mouse_default_cursor_shape = 2
 texture_filter = 2
-icon = ExtResource("SkillCompass")
 text = "Skills"
 accessibility_name = "Open Talent Chart"
 theme_type_variation = &"RailButton"
 alignment = 0
+metadata/r110_sculpted_hud = true
+theme_override_styles/normal = ExtResource("V2Empty")
+theme_override_styles/hover = ExtResource("V2Empty")
+theme_override_styles/pressed = ExtResource("V2Empty")
+theme_override_styles/hover_pressed = ExtResource("V2Empty")
+theme_override_styles/disabled = ExtResource("V2Empty")
+theme_override_styles/focus = ExtResource("V2Empty")
+theme_override_colors/font_color = Color(0,0,0,0)
+theme_override_colors/font_hover_color = Color(0,0,0,0)
+theme_override_colors/font_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_hover_pressed_color = Color(0,0,0,0)
+theme_override_colors/font_disabled_color = Color(0,0,0,0)
+theme_override_colors/font_focus_color = Color(0,0,0,0)
+metadata/r112_exact_hud = true
+clip_text = true
 
 [node name="Key" type="Label" parent="Progression/SkillsButton"]
-offset_left = 37.5
-offset_top = 23.0
-offset_right = 52.5
-offset_bottom = 37.0
+offset_left = 63.9234
+offset_top = 45.1915
+offset_right = 79.2344
+offset_bottom = 61.2766
 mouse_filter = 2
 theme_type_variation = &"KeyTag"
 text = "K"
 horizontal_alignment = 1
 vertical_alignment = 1
+z_index = 2
+theme_override_styles/normal = ExtResource("V2Empty")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.97,0.88,0.72,1)
+visible = true
+theme_override_fonts/font = ExtResource("CleanHeading")
+clip_text = true
+script = ExtResource("R114FitLabel")
 
 [node name="PointsBadge" type="Panel" parent="Progression/SkillsButton"]
 visible = false
-offset_left = 76.0
-offset_top = -7.0
-offset_right = 94.0
-offset_bottom = 11.0
+offset_left = 52.8230
+offset_top = -0.3830
+offset_right = 73.4928
+offset_bottom = 20.6809
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("BadgePlate")
+theme_override_styles/panel = ExtResource("Exact_points_badge")
+z_index = 3
 
 [node name="Number" type="Label" parent="Progression/SkillsButton/PointsBadge"]
-offset_right = 18.0
-offset_bottom = 18.0
+offset_right = 20.6699
+offset_bottom = 21.0638
 mouse_filter = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 0.93, 0.71, 1)
 text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
-offset_left = 0.0
-offset_top = 0.0
+offset_left = 0.0000
+offset_top = 0.0000
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="ExperienceBar" type="ProgressBar" parent="."]
 visible = false
 modulate = Color(1, 1, 1, 0)
-offset_left = 232.0
-offset_top = 8.0
-offset_right = 408.0
-offset_bottom = 33.0
+offset_left = 208.2297
+offset_top = 2.6809
+offset_right = 431.7703
+offset_bottom = 50.9362
 mouse_filter = 2
 max_value = 1.0
 step = 0.0
 show_percentage = false
 script = ExtResource("ExperienceMeter")
-texture_filter = 1
+texture_filter = 2
+reference_chrome = true
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(111.7703, 0.0000)
+
+[node name="SculptedPlate" type="TextureRect" parent="Progression/SkillsButton"]
+offset_left = 0.0
+offset_top = 41.0
+offset_right = 85.0
+offset_bottom = 69.0
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("V2PlateArt")
+expand_mode = 1
+stretch_mode = 0
+visible = false
+
+[node name="SculptedIcon" type="TextureRect" parent="Progression/SkillsButton"]
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 86.8900
+offset_bottom = 73.9149
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("CleanHUD_skills")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="SculptedCaption" type="Label" parent="Progression/SkillsButton"]
+offset_left = 10.3349
+offset_top = 45.1915
+offset_right = 61.6268
+offset_bottom = 61.2766
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Skills"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.98,0.90,0.75,1)
+
+theme_override_colors/font_outline_color = Color(0.07,0.045,0.025,0.88)
+
+theme_override_constants/outline_size = 1
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="ArtHover" type="Node" parent="Progression/SkillsButton"]
+script = ExtResource("V2Hover")
+
+[node name="SculptedIcon" type="TextureRect" parent="MapButton"]
+offset_left = 0.0000
+offset_top = 0.0000
+offset_right = 88.8038
+offset_bottom = 59.3617
+mouse_filter = 2
+texture_filter = 2
+texture = ExtResource("ExactMap")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="ArtHover" type="Node" parent="MapButton"]
+script = ExtResource("V2Hover")
+
+[node name="LevelText" type="Label" parent="ExperienceBar"]
+offset_left = 58.0000
+offset_top = 3.0000
+offset_right = 113.0000
+offset_bottom = 16.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Level 1"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.15,0.08,0.04,1)
+theme_override_styles/normal = ExtResource("V2Empty")
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="XpText" type="Label" parent="ExperienceBar"]
+offset_left = 140.0000
+offset_top = 3.0000
+offset_right = 205.0000
+offset_bottom = 16.0000
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "0 / 24 XP"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.97,0.90,0.76,1)
+
+theme_override_fonts/font = ExtResource("CleanHeading")
+visible = true
+clip_text = true
+script = ExtResource("R114FitLabel")
+
+[node name="MapModalArt" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -91.1005
+offset_top = -62.8085
+offset_right = -2.2967
+offset_bottom = -3.4468
+mouse_filter = 2
+texture = ExtResource("ExactMap")
+expand_mode = 1
+stretch_mode = 0
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(88.8038, 59.3617)

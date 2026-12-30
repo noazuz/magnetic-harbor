@@ -1,0 +1,1 @@
+Source Serif 4, Adobe / Frank Grießhammer. Original unmodified TrueType variable font (opsz,wght) obtained from official Google Fonts repository: https://github.com/google/fonts/tree/main/ofl/sourceserif4 . SIL Open Font License 1.1, original complete OFL.txt included. SHA-256 97b2d4da6e3cb494b5a1e66ae176914d852ccabef49e0c02c0df25f3e39aca0b.

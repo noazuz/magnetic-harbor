@@ -6,6 +6,8 @@
 [ext_resource type="StyleBox" path="res://scenes/ui/brass_r102/rail_normal.tres" id="Rail"]
 [ext_resource type="Texture2D" path="res://art/expedition-finds-icons.png" id="Finds"]
 
+[ext_resource type="Script" path="res://scripts/ui_fit_label_r114.gd" id="R114FitLabel"]
+
 [sub_resource type="AtlasTexture" id="Bait"]
 atlas = ExtResource("Finds")
 region = Rect2(160, 0, 32, 32)
@@ -36,6 +38,8 @@ offset_bottom = 345.0
 mouse_filter = 2
 visible = false
 theme_override_styles/panel = ExtResource("Rail")
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(0.0000, 29.0000)
 
 [node name="Bait" type="TextureRect" parent="Gear"]
 offset_left = 7.0
@@ -59,6 +63,8 @@ horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="BaitKey" type="Label" parent="Gear"]
 offset_left = 11.0
@@ -70,6 +76,8 @@ theme_type_variation = &"KeyTag"
 text = "Q"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Lantern" type="TextureRect" parent="Gear"]
 offset_left = 54.0
@@ -93,6 +101,8 @@ horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="LanternKey" type="Label" parent="Gear"]
 offset_left = 58.0
@@ -104,6 +114,8 @@ theme_type_variation = &"KeyTag"
 text = "F"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Streak" type="Panel" parent="."]
 offset_left = 7.0
@@ -113,6 +125,8 @@ offset_bottom = 61.0
 mouse_filter = 2
 visible = false
 theme_override_styles/panel = ExtResource("Rail")
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(0.0000, 0.0000)
 
 [node name="Caption" type="Label" parent="Streak"]
 offset_left = 9.0
@@ -125,6 +139,8 @@ horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 10
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Value" type="Label" parent="Streak"]
 offset_left = 48.0
@@ -137,6 +153,8 @@ horizontal_alignment = 2
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.96, 0.79, 0.51, 1)
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Boss" type="Panel" parent="."]
 offset_left = 226.0
@@ -146,6 +164,8 @@ offset_bottom = 41.0
 mouse_filter = 2
 visible = false
 theme_override_styles/panel = ExtResource("Rail")
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(94.0000, 0.0000)
 
 [node name="Name" type="Label" parent="Boss"]
 offset_left = 12.0
@@ -158,6 +178,8 @@ horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
+script = ExtResource("R114FitLabel")
+clip_text = true
 
 [node name="Tooth0" type="TextureRect" parent="Boss"]
 offset_left = 110.0
@@ -219,3 +241,5 @@ theme_override_colors/font_color = Color(0.949, 0.886, 0.741, 1)
 visible = false
 theme_override_colors/font_outline_color = Color(0.07, 0.15, 0.17, 0.92)
 theme_override_constants/outline_size = 3
+scale = Vector2(0.8000, 0.8000)
+pivot_offset = Vector2(180.0000, 0.0000)
