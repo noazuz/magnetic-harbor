@@ -20,7 +20,7 @@ void fragment() {
 			craters+=smoothstep(1.0,.72,d)*.17-smoothstep(.22,.0,abs(d-1.0))*.10;
 		}
 		vec3 stone=vec3(.86,.91,.93)*(1.0-craters);
-		ALBEDO=stone*(.42+.68*smoothstep(-.35,.9,dot(at,normalize(vec3(-.55,.45,.75)))));
+		ALBEDO=min(vec3(1.0),stone*1.12)*(.74+.34*smoothstep(-.35,.8,dot(at,normalize(vec3(-.55,.45,.75)))));
 	} else {
 		ALBEDO=mix(vec3(1.0,.70,.38),vec3(1.0,.93,.70),pow(edge,.7));
 	}
