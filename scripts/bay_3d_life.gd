@@ -52,6 +52,8 @@ var _crabs: Array[MeshInstance3D] = []
 var _gulls: MultiMesh
 ## How many times faster the gulls fly than those of the painted bay.
 var gull_pace := 6.0
+## Width of the location in units of the bay.
+var _width := 96.0
 var _cloud_paint: ShaderMaterial
 var _puffs: MultiMesh
 var _smoke: MultiMesh
@@ -100,7 +102,6 @@ func build(renderer: Node2D, state: State, camera: Camera3D) -> void:
 	_shoals.setup(state,_renderer.FISH_GROUP_MEMBERS,STOUT_SCHOOLS)
 	var shell:=Models.crab()
 	for i in range(CRABS.size()): _crabs.append(_piece(shell,_solid))
-	_gulls=_crowd(Models.gull(),_object({"flap":.55,"grime":0.0,"drown":0.0}),GULLS,false)
 	var ball:=SphereMesh.new()
 	ball.radius=1.0
 	ball.height=2.0
@@ -116,9 +117,16 @@ func build(renderer: Node2D, state: State, camera: Camera3D) -> void:
 	_plumb=_piece(Models.plumb(),_object({"grime":.2,"drown":0.0}),false)
 	_halo=_piece(Shapes._ring(.85,.07),_paint(RING),false)
 	_wheel=_piece(Models.hand_wheel(),_object({"grime":.6,"drown":0.0}))
-	_build_sea()
-	_build_sky()
+	_build_weather()
+	_heaven.append(_hosts[_smoke])
 	_build_far_water()
+
+## Sea, sky, clouds and gulls: everything both open locations share.
+func _build_weather(width: float = 96.0) -> void:
+	_width=width
+	_gulls=_crowd(Models.gull(),_object({"flap":.55,"grime":0.0,"drown":0.0}),GULLS,false)
+	_build_sea(width)
+	_build_sky()
 
 func _paint(shader: Shader) -> ShaderMaterial:
 	var paint:=ShaderMaterial.new()
@@ -157,18 +165,18 @@ func _crowd(mesh: Mesh, paint: Material, count: int, shadow: bool) -> MultiMesh:
 	_hosts[crowd]=host
 	return crowd
 
-func _build_sea() -> void:
+func _build_sea(width: float) -> void:
 	_sea_paint=_paint(SEA)
 	var tool:=SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var columns:=230
+	var columns:=ceili((width + 16.0) * 230.0 / 112.0)
 	var depths:=[.0,-.35,-.8,-1.4,-2.1,-3.0,-4.1,-5.4,-7.0,-9.0,-11.5,-14.5,-18.0,-22.0,-26.0]
 	# The first row hangs below the edge: the glassy lip of the cut sea.
 	for row in range(depths.size()+1):
 		for i in range(columns+1):
 			tool.set_uv(Vector2(0,1.0 if row==0 else 0.0))
 			tool.set_normal(Vector3.UP)
-			tool.add_vertex(Vector3(-8.0+112.0*i/columns,-.46 if row==0 else 0.0,depths[maxi(0,row-1)]))
+			tool.add_vertex(Vector3(-8.0+(width+16.0)*i/columns,-.46 if row==0 else 0.0,depths[maxi(0,row-1)]))
 	var wide:=columns+1
 	for row in range(depths.size()):
 		for i in range(columns):
@@ -192,14 +200,14 @@ func _build_sky() -> void:
 	var stone:=_paint(ORB)
 	stone.set_shader_parameter("is_moon",true)
 	_moon=_piece(ball,stone,false)
-	_heaven=[sky,_hosts[_gulls],_hosts[_smoke]]
+	_heaven=[sky,_hosts[_gulls]]
 	_cloud_paint=_paint(CLOUD)
 	_cloud_paint.set_shader_parameter("billows",_billows())
 	var veil:=QuadMesh.new()
-	veil.size=Vector2(3400,1700)
+	veil.size=Vector2(maxf(3400.0,_width*13.0+800.0),1700)
 	var clouds:=_piece(veil,_cloud_paint,false)
 	# It ends at the horizon, so a dive never pays for it.
-	clouds.position=Vector3(50,829,-700)
+	clouds.position=Vector3(_width*.5,829,-700)
 	_heaven.append(clouds)
 
 ## Seamless cloudy noise, the raw matter of every cloud.
@@ -467,12 +475,13 @@ func _present_sky(phase: float, now: float) -> void:
 ## Half of the gulls cross the bay one way, half the other. Each has its own
 ## pace and height; strokes swell and fade into a glide without a jolt.
 func _present_gulls(now: float) -> void:
-	var span:=State.MAP.x+2.0*GULL_MARGIN
+	var sky:=_width/PX
+	var span:=sky+2.0*GULL_MARGIN
 	for i in range(GULLS):
 		var way:=1.0 if i%2==0 else -1.0
 		var pace:=3.5*gull_pace*(.82+.09*float((i*5+1)%6))
 		var along:=fposmod(span*(i*.382+.16)+now*pace,span)-GULL_MARGIN
-		var x:=along if way>0.0 else State.MAP.x-along
+		var x:=along if way>0.0 else sky-along
 		var slow:=now*.23+i*1.7
 		var quick:=now*.41+i*2.9
 		var climb:=(5.0*.23*cos(slow)+2.0*.41*cos(quick))/pace

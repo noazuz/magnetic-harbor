@@ -315,6 +315,8 @@ func _present_smooth_cable(state:State,physical_path:PackedVector2Array,display_
 			_foreground_mask=null
 		_smooth_mask_profile=profile
 		_smooth_mask_source=mask
+		var rock_only: bool = state.is_wreck_region() and state.renderer.wreck_3d.active
+		_smooth_material.set_shader_parameter("rock_only", rock_only)
 		_smooth_material.set_shader_parameter("clip_foreground",mask!=null and mask.get_size()==Vector2(state.world_extent()))
 		if mask!=null:
 			_smooth_material.set_shader_parameter("foreground_mask",mask)
@@ -552,7 +554,7 @@ func _append_cable_span(out: PackedVector2Array, x1: int, x2: int, row: int, ori
 		out.append(Vector2(float(x2 + 1 - origin.x), y))
 
 ## The same native-pixel foreground occupancy map used by the location
-## artwork: red marks open water. Retain only a cached CPU image, never
+## artwork: red marks open water, green marks rock. Retain a cached CPU image, never
 ## render a second terrain or read back a viewport on each frame.
 func _prepare_foreground_mask(state:State) -> void:
 	var profile:=state.collision_region
@@ -577,12 +579,16 @@ func _append_ground_safe_span(out:PackedVector2Array,x1:int,x2:int,row:int,origi
 	if state.collision_region==null or row<State.SURFACE:
 		_append_cable_span(out,x1,x2,row,origin)
 		return
+	var rock_only: bool = state.is_wreck_region() and state.renderer.wreck_3d.active
 	var first:=-1
 	for x in range(x1,x2+1):
 		var in_water:=state.floor_points.is_empty() or row<state._bed(x)
 		if in_water and _foreground_mask!=null:
 			var cell:=Vector2i(x,row)
-			in_water=Rect2i(Vector2i.ZERO,_foreground_mask.get_size()).has_point(cell) and _foreground_mask.get_pixel(x,row).r>.5
+			in_water=Rect2i(Vector2i.ZERO,_foreground_mask.get_size()).has_point(cell)
+			if in_water:
+				var mask := _foreground_mask.get_pixel(x,row)
+				in_water = mask.g <= .5 if rock_only else mask.r > .5
 		if in_water:
 			if first<0:first=x
 		elif first>=0:

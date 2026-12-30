@@ -135,6 +135,7 @@ var water_fx := PixelCanvas.new()
 
 ## The 3D bay; inactive when the painted one is switched back on.
 @onready var bay_3d = brasswater_location.get_node("Bay3D")
+@onready var wreck_3d = wreckwater_location.get_node("Wreckwater3D")
 
 var carried_sheet: ImageTexture
 func bind(state: State) -> void:
@@ -221,7 +222,6 @@ func set_voyage_region(profile: Region) -> void:
 	wave_strip=active_location.wave_strip
 	if profile!=null: ocean_environment=active_location.get_node("UnderwaterWorld")
 	water_sprite=brasswater_location.get_node("Seabed") if profile==null else ocean_environment
-	ocean_environment.visible=profile!=null
 	if profile!=null:
 		ocean_environment.configure(profile)
 		world_state.floor_points.resize(world_state.world_extent().x)
@@ -233,6 +233,8 @@ func set_voyage_region(profile: Region) -> void:
 	ocean_life.visible=in_wreck
 	schools.visible=profile==null
 	active_location.activate(profile,phase)
+	if in_wreck: wreck_3d.bring_to_life(self,world_state)
+	ocean_environment.visible=profile!=null and not (in_wreck and wreck_3d.active)
 	display.visible=profile==null
 	wave_strip.size.x=float(world_state.world_extent().x)
 	frame_fx.bind(effects,world_state.world_extent())
@@ -382,7 +384,8 @@ func _depth_growth_line(im: PixelCanvas, a: Vector2i, b: Vector2i, tint: Color, 
 ## Move the three rolling wave trains on the GPU. The material never alters
 ## the collision/aim surface or edits the authored ocean pixels.
 func _present_waves(cam: Vector2i) -> void:
-	wave_strip.visible = cam.y < State.SURFACE + wave_strip.size.y and кількість_хвиль > 0 and not lively_bay()
+	var sea_mesh: bool = active_location == wreckwater_location and wreck_3d.active
+	wave_strip.visible = cam.y < State.SURFACE + wave_strip.size.y and кількість_хвиль > 0 and not lively_bay() and not sea_mesh
 	if not wave_strip.visible:
 		return
 	var wave_material := wave_strip.material as ShaderMaterial
@@ -786,9 +789,12 @@ func _draw_actor(im: PixelCanvas) -> void:
 func place_camera() -> void:
 	position = -world_state.camera_offset * State.WORLD_SCALE
 	if distant_shelf.is_visible_in_tree():distant_shelf.place_camera(world_state.camera_offset)
-	if active_location==wreckwater_location and ocean_environment.is_visible_in_tree():
-		ocean_environment.cover_camera(world_state.camera_offset)
-	if active_location==wreckwater_location: depth_light.cover_camera(world_state.camera_offset)
+	if active_location==wreckwater_location:
+		if wreck_3d.active:
+			wreck_3d.present(world_state.camera_offset,active_location.clock_phase(),world_state.phase)
+		else:
+			ocean_environment.cover_camera(world_state.camera_offset)
+		depth_light.cover_camera(world_state.camera_offset)
 	if active_location==brasswater_location: bay_3d.present(world_state.camera_offset,active_location.clock_phase(),world_state.phase)
 	if active_location==cave_location: cave_darkness.set_magnet_position(world_state.hook)
 
@@ -873,7 +879,7 @@ func render_frame() -> void:
 	if distant_shelf.visible: distant_shelf.animate(world_state.phase)
 	if world_state.is_ocean_region():
 		if world_state.is_wreck_region():
-			ocean_environment.present(world_state.phase, Vector2(cam), Vector2(State.VIEW))
+			if not wreck_3d.active: ocean_environment.present(world_state.phase, Vector2(cam), Vector2(State.VIEW))
 			ocean_life.present(world_state.phase, cam)
 			line_hunters.present()
 			expedition.present()

@@ -9,6 +9,7 @@
 [ext_resource type="Shader" path="res://scripts/gameplay_waves.gdshader" id="gameplay_waves"]
 
 
+[ext_resource type="Script" path="res://scripts/wreckwater_3d_view.gd" id="wreck_3d"]
 [ext_resource type="Script" path="res://scripts/ocean_life.gd" id="ocean_life"]
 [ext_resource type="Script" path="res://scripts/line_hunters.gd" id="line_hunters"]
 [ext_resource type="Script" path="res://scripts/expedition.gd" id="expedition"]
@@ -48,6 +49,10 @@ script = ExtResource("location_scene")
 
 [node name="UnderwaterWorld" parent="." instance=ExtResource("ocean_environment")]
 z_index = -20
+
+[node name="Wreckwater3D" type="Node2D" parent="."]
+script = ExtResource("wreck_3d")
+"паралакс" = 0.55
 
 [node name="OceanCurrents" type="Node2D" parent="."]
 z_index = -18
@@ -91,6 +96,8 @@ script = ExtResource("shore")
 centered = false
 texture = ExtResource("ocean_sky")
 [node name="DayNightCycle" parent="Surface" instance=ExtResource("DayNight")]
+"лівий_край_дуги" = 440.0
+"правий_край_дуги" = 958.0
 
 [node name="Weather" type="Sprite2D" parent="Surface"]
 centered = false

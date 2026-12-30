@@ -66,8 +66,8 @@ func _ready() -> void:
 	active=увімкнено and ResourceLoader.exists(MODEL_PATH) and _build()
 	if active: _replace_painting()
 
-func _build() -> bool:
-	var scene:=load(MODEL_PATH) as PackedScene
+func _build(model_path: String = MODEL_PATH) -> bool:
+	var scene:=load(model_path) as PackedScene
 	if scene==null: return false
 	_view=SubViewport.new()
 	_view.size=Vector2i(Vector2(State.VIEW)*деталізація)
@@ -176,14 +176,17 @@ func bring_to_life(renderer: Node2D, state: State) -> void:
 	_view.add_child(life)
 	life.gull_pace=швидкість_чайок
 	life.build(renderer,state,_camera)
-	_weed.set_shader_parameter("sway",1.0)
+	_animate_materials(1.0)
+	var surface:=get_parent().get_node("Surface")
+	for layer in ["Sky","Weather","ShoreWeather","DayNightCycle/Sun","DayNightCycle/Moon","DayNightCycle/Stars"]: surface.get_node(layer).hide()
+
+func _animate_materials(sway: float) -> void:
+	_weed.set_shader_parameter("sway",sway)
 	var water: Array=[]
 	for paint in _paints:
 		paint.set_shader_parameter("living",1.0)
 		if paint.get_shader_parameter("is_water"): water.append(paint)
 	life.share_water(water)
-	var surface:=get_parent().get_node("Surface")
-	for layer in ["Sky","Weather","ShoreWeather","DayNightCycle/Sun","DayNightCycle/Moon","DayNightCycle/Stars"]: surface.get_node(layer).hide()
 
 ## Follow the camera of the game; redraw only when the picture would change.
 func present(camera: Vector2, phase: float, time: float) -> void:
@@ -195,7 +198,8 @@ func present(camera: Vector2, phase: float, time: float) -> void:
 	_above.region_rect=Rect2(0,0,view.x*деталізація,cut*деталізація)
 	_below.position=camera+Vector2(0,cut)
 	_below.region_rect=Rect2(0,cut*деталізація,view.x*деталізація,(view.y-cut)*деталізація)
-	for sheet in [_open_water,_shafts]: sheet.material.set_shader_parameter("sea_time",time)
+	if _open_water != null: _open_water.material.set_shader_parameter("sea_time",time)
+	_shafts.material.set_shader_parameter("sea_time",time)
 	var pose:=Vector3(camera.x,camera.y,phase*900.0)
 	var idle:=pose.distance_to(_shown)<.02
 	if life!=null:
@@ -205,7 +209,7 @@ func present(camera: Vector2, phase: float, time: float) -> void:
 	elif idle and (cut<=0.0 or time-_drawn_at<1.0/частота_води) and time>=_drawn_at: return
 	_shown=pose
 	_drawn_at=time
-	_aim(camera,view,_camera,EYE_X,паралакс)
+	_aim(camera,view,_camera,_eye_home(),паралакс)
 	_light(phase)
 	for paint in _paints:
 		paint.set_shader_parameter("sea_time",time)
@@ -266,13 +270,19 @@ func title_beacon() -> Vector2:
 ## pixel, while everything behind it moves with true perspective.
 func _aim(camera: Vector2, view: Vector2, eye_of: Camera3D, home: float, follow: float) -> void:
 	var middle:=Vector2(camera.x+view.x*.5,State.SURFACE-camera.y-view.y*.5)*PX
-	var eye:=Vector2(lerpf(home,middle.x,follow),EYE_HEIGHT)
-	# A following eye also sinks after the magnet, never above its own horizon.
-	eye.y+=minf(0.0,(State.SURFACE-camera.y)*PX-1.0)*.8*follow
+	var eye:=Vector2(lerpf(home,middle.x,follow),_eye_y(camera.y))
 	eye_of.position=Vector3(eye.x,eye.y,DISTANCE)
 	var ratio:=NEAR/DISTANCE
 	eye_of.set_frustum(view.y*PX*ratio,(middle-eye)*ratio,NEAR,FAR)
 	_sea.visible=eye.y>.3
+
+## Where the eye stands when it does not follow the player.
+func _eye_home() -> float:
+	return EYE_X
+
+## A following eye also sinks after the magnet, never above its own horizon.
+func _eye_y(camera_y: float) -> float:
+	return EYE_HEIGHT+minf(0.0,(State.SURFACE-camera_y)*PX-1.0)*.8*паралакс
 
 func _light(phase: float) -> void:
 	var altitude:=sin(TAU*phase)

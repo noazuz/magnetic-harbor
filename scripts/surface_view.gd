@@ -167,6 +167,7 @@ func draw_air() -> void:
 	if frame_id == _weather_frame:
 		return
 	_weather_frame = frame_id
+	if not cloud_sprite.visible: return
 	_cloud_layer.begin(Vector2i.ZERO,sky.get_size())
 	_paint_clouds(_cloud_layer)
 	if _region == null:
