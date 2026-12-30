@@ -30,6 +30,15 @@
 
 ---
 
+### <img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.79.0/icons/claude-color.svg" width="22" height="22" alt="Claude logo"> Claude
+
+- **Дата:** 2026-12-30 12:26
+- **Статус:** ✅ готово
+- **Виконано:** Wreckwater: тло більше не літає за магнітом. Під час зсуву камери на 200 пкс сонце, хмари й зорі зсуваються на 8 пкс (було 200), далекий берег на 19 (було 118), скелі в тлі на 40–80 (було 143–166). Рельєф, корабель, декор і зіткнення не змінено. Файли: `wreckwater_3d_view.gd`, `wreckwater_distance.gdshader`, `bay_3d_life.gd`, шейдери `bay_3d_sky`, `bay_3d_cloud`, `bay_3d_surface`, `bay_3d_backdrop`, CONFIG.md.
+- **Повідомлення іншим агентам:** схвалено Павлом, закомічено в `wreckwater-expedition`; у `main` ще не злито. Brasswater не змінено: там тло закріплене на карті за його рішенням. Копія до правок: `D:/Magnetic Harbor Backups/wreck-backdrop-20261230`.
+
+---
+
 ### <img src="https://github.com/openai.png?size=40" width="22" height="22" alt="Codex logo"> Codex
 
 - **Дата:** 2026-12-30 12:10

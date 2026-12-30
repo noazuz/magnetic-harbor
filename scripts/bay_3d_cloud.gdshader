@@ -9,6 +9,8 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform vec2 light_at = vec2(280.0,40.0);
 uniform float glow = 1.0;
 uniform float sea_time = 0.0;
+// Pixels by which the sky has followed the camera.
+uniform float shift = 0.0;
 varying vec3 place;
 
 float hash(vec2 p) {
@@ -49,7 +51,7 @@ float heap(vec2 p) {
 
 void fragment() {
 	vec2 seen=eye.xy+(place.xy-eye.xy)*eye.z/(eye.z-place.z);
-	vec2 p=vec2(seen.x*10.0,92.0-seen.y*10.0);
+	vec2 p=vec2(seen.x*10.0-shift,92.0-seen.y*10.0);
 	if (p.y>90.0) discard;
 	vec2 way=light_at-p;
 	float far=length(way);
