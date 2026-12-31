@@ -224,6 +224,10 @@ func rope_length_for(state: State) -> float:
 func inward_rope_tangent(state: State) -> Vector2:
 	_approach_tension(tension_for(state,state.lifting),state.phase)
 	var radial := (state.home_anchor-state.hook).normalized()
+	if state.cave_line.active(): return (state.cave_line.pull_point(state.tuning.puck_radius)-state.hook).normalized()
+	if state.is_open_sea():
+		var ledge := _ledge_above(state)
+		if ledge!=Vector2.INF: return (ledge-state.hook).normalized()
 	if physics.rope_segments<1: return radial
 	# Only the last segment, at the eye, decides the direction of the pull.
 	var end := _rope_points(state.pulley_anchor,state.hook+eye.position,state.phase,physics.rope_segments-1)
@@ -234,6 +238,24 @@ func inward_rope_tangent(state: State) -> Vector2:
 	var direction := radial.lerp(inward,blend).normalized()
 	if direction.dot(radial)<.35: direction=radial
 	return direction
+
+## Lays the line through the passages behind the magnet.
+func thread_labyrinth(state: State) -> void:
+	if state.cave_line.labyrinth==null: return
+	var from := state.pulley_anchor
+	if state.cave_line.active():
+		_sea_route_levels(state)
+		from=_taut_sea_path(state,state.pulley_anchor,state.cave_line.bends[0])[-2]
+	state.cave_line.follow(state,from)
+
+## The nearest edge over which the line bends on its way up, or INF. The broad
+## terraces of the open sea would otherwise hold a magnet pulled straight home.
+func _ledge_above(state: State) -> Vector2:
+	if state.collision_region==null or state.hook.y<=State.SURFACE: return Vector2.INF
+	_sea_route_levels(state)
+	if _in_open_water(PackedVector2Array([state.pulley_anchor,state.hook]),state.hook.y): return Vector2.INF
+	var path := _taut_sea_path(state,state.pulley_anchor,state.hook)
+	return path[-2] if path.size()>2 else Vector2.INF
 
 func _split_at_water(points: PackedVector2Array) -> void:
 	var dry := PackedVector2Array()
@@ -639,11 +661,14 @@ func painted_eye_cap(hook: Vector2, pose: int) -> Vector2:
 ## Unlike clamping every animated sample, this never traces concave banks or
 ## marches along the upper/lower outline of a ledge. Nothing here feeds back
 ## into rope_path_for, reel tangents, paid-out radius, or movement.
+var _hilly_bed:=false
+const BED_GAP:=4.0
 func _sea_route_levels(state:State) -> void:
 	var margin:=maxf(2.5,physics.line_width*.5+2.0)
 	if state.collision_region==_route_profile and is_equal_approx(margin,_route_margin):return
 	_route_profile=state.collision_region
 	_route_margin=margin
+	_hilly_bed=state.is_open_sea()
 	var levels:=PackedFloat32Array([State.SURFACE])
 	if _route_profile!=null:
 		for contour in [state.collision_region.left_cliff,state.collision_region.right_cliff]:
@@ -722,6 +747,31 @@ func _taut_sea_path(state:State,start:Vector2,finish:Vector2) -> PackedVector2Ar
 			right_pin=index
 		index+=1
 	if path[-1]!=finish:path.append(finish)
+	return _over_bed(path)
+
+## The bed of the open sea rises into mountains: the last stretch of the line
+## lies over every summit between the magnet and the previous bend.
+func _over_bed(path:PackedVector2Array) -> PackedVector2Array:
+	var finish:=path[-1]
+	if not _hilly_bed or finish.y<=_route_profile.shallowest_floor(): return path
+	var bed: PackedVector2Array=_route_profile.профіль_дна
+	path.remove_at(path.size()-1)
+	for turn in range(24):
+		var from:=path[-1]
+		var side:=signf(finish.x-from.x)
+		if side==0.0: break
+		var best:=(finish.y-from.y)/absf(finish.x-from.x)
+		var summit:=Vector2.INF
+		for point in bed:
+			var along:=(point.x-from.x)*side
+			if along<=1.0 or (finish.x-point.x)*side<=1.0: continue
+			var rise:=(point.y-BED_GAP-from.y)/along
+			if rise<best-.0001:
+				best=rise
+				summit=Vector2(point.x,point.y-BED_GAP)
+		if summit==Vector2.INF: break
+		path.append(summit)
+	path.append(finish)
 	return path
 
 ## In unobstructed water retain the original authored sag and sway. If
@@ -770,6 +820,11 @@ func _sea_display_path(state:State,points:PackedVector2Array) -> PackedVector2Ar
 	var finish:=points[-1]
 	if finish.y<=State.SURFACE or finish.y<=start.y+.001:return points
 	_sea_route_levels(state)
+	if state.cave_line.active():
+		var route:=_taut_sea_path(state,start,state.cave_line.bends[0])
+		route.append_array(state.cave_line.bends.slice(1))
+		route.append(finish)
+		return route
 	if _in_open_water(points,finish.y): return points
 	var contacts:=_taut_sea_path(state,start,finish)
 	if contacts.size()>2:return contacts
@@ -784,7 +839,7 @@ func _in_open_water(points:PackedVector2Array,depth:float) -> bool:
 	var high:=open.y-ROUTE_OPEN_SLACK
 	for point in points:
 		if point.y>=State.SURFACE and (point.x<low or point.x>high): return false
-	return true
+	return _over_bed(PackedVector2Array([points[0],points[-1]])).size()==2
 
 ## A heavy magnet pulls its short cable straight in the air; the underwater
 ## sway eases in with depth, so entering the water never kicks the line.

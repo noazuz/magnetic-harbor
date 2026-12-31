@@ -79,9 +79,7 @@ void fragment() {
 	float light=shaft(slant+sin(sea_time*.13)*9.0,118.0,.3)*.7+shaft(slant-sin(sea_time*.09)*12.0,61.0,1.7)*.5;
 	light*=exp(-depth/330.0)*(.78+.22*sin(sea_time*.37+slant*.013));
 	ink+=vec3(.30,.50,.46)*light*.30*(1.0-storm*.88)*mix(.25,1.0,day);
-	ink*=mix(vec3(.70,.80,.94),vec3(1.0),day);
-	ink*=1.0-storm*.26*exp(-depth/700.0);
-	ink+=vec3(.34,.50,.62)*flash*exp(-depth/240.0)*.55;
+	ink=sea_mood(ink,depth,day,storm,flash);
 	if (edge<60.0) {
 		vec3 thin=mix(vec3(.42,.86,.82),vec3(.36,.62,.61),storm)*mix(.45,1.0,day);
 		ink=mix(ink,thin,.62*exp(-max(edge,0.0)/5.5)+.10*exp(-max(edge,0.0)/20.0));

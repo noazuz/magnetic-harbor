@@ -7,6 +7,8 @@ const int LIGHTS = 14;
 const int STEPS = 14;
 uniform sampler2D contours : filter_linear, repeat_disable;
 uniform sampler2D floor_map : filter_linear, repeat_disable;
+uniform sampler2D maze : filter_linear, repeat_disable;
+uniform vec4 maze_area = vec4(0.0);
 uniform vec2 world_size = vec2(1408.0, 2225.0);
 uniform vec2 origin;
 uniform vec2 size = vec2(720.0, 412.0);
@@ -32,7 +34,11 @@ float wave(float a) {
 float rock(vec2 p) {
 	vec2 edge = texture(contours, vec2(.5, p.y / world_size.y)).rg;
 	float bottom = texture(floor_map, vec2(p.x / world_size.x, .5)).r;
-	return smoothstep(-3.0, 9.0, max(max(edge.x - p.x, p.x - edge.y), p.y - bottom));
+	float solid = smoothstep(-3.0, 9.0, max(max(edge.x - p.x, p.x - edge.y), p.y - bottom));
+	vec2 at = (p - maze_area.xy) / max(maze_area.zw, vec2(1.0));
+	if (solid > 0.0 && maze_area.z > 0.0 && at == clamp(at, 0.0, 1.0))
+		solid = min(solid, smoothstep(-3.0, 9.0, (texture(maze, at).r * 255.0 - 128.0) / 4.0));
+	return solid;
 }
 
 void fragment() {

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/voyage_region.gd" id="region"]
+[ext_resource type="Texture2D" path="res://art/scene/wreckwater_sky.png" id="sky"]
+[ext_resource type="Texture2D" path="res://art/scene/wreckwater_horizon.png" id="horizon"]
+
+[sub_resource type="Gradient" id="water_gradient"]
+offsets = PackedFloat32Array(0, 0.1, 0.4, 1)
+colors = PackedColorArray(0.2, 0.52, 0.58, 1, 0.12, 0.38, 0.47, 1, 0.07, 0.22, 0.32, 1, 0.03, 0.08, 0.14, 1)
+
+[sub_resource type="GradientTexture2D" id="water"]
+gradient = SubResource("water_gradient")
+width = 704
+height = 725
+fill_to = Vector2(0, 1)
+
+[resource]
+script = ExtResource("region")
+"назва" = "Uncharted Waters"
+"вода" = SubResource("water")
+"небо" = ExtResource("sky")
+"горизонт" = ExtResource("horizon")
+"розмір_океану" = Vector2i(7040, 2800)
+"профіль_дна" = PackedVector2Array(0, 2700, 7040, 2700)
+left_cliff = PackedVector2Array(0, 92, 0, 2800)
+right_cliff = PackedVector2Array(7039, 92, 7039, 2800)
+"висота_хвиль" = 1.6
+"запас_води" = 24.0
+"небо_над_човном" = 72.0
+"амплітуда_гойдання" = 3.0
+starter_scrap_count = 3
+open_water_stock_count = 150
+open_water_scrap_fraction = 0.25
+starter_depth_limit = 94.0
+boat_cruise_speed = 185.0
+boat_bank_margin = 360.0
+bubble_opacity = 0.2

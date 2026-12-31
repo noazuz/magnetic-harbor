@@ -10,6 +10,8 @@ const CONTACT_SHADER = preload("res://scripts/boat_3d_contact.gdshader")
 ## Model units are metres; ten world pixels make one metre.
 const PX := 0.1
 const FRAME := Vector2(250,150)
+## Room for the hull standing on end, while the pearl drags it down.
+const TALL_FRAME := Vector2(250,250)
 ## Waterline centre of the hull inside the boat frame.
 const HULL_PIVOT := Vector2(86,92)
 enum Vessel {SKIFF, TUG}
@@ -49,6 +51,8 @@ const HOME_DROP := Vector2(0,17)
 @export_range(1,6,1) var деталізація: int = 4
 @export_range(-45.0,45.0,0.5,"suffix:°") var поворот: float = -14.0
 @export_range(0.0,30.0,0.5,"suffix:°") var поворот_у_русі: float = 4.0
+## За скільки секунд човен розвертається носом в інший бік.
+@export_range(0.8,5.0,0.1,"suffix:с") var час_розвороту: float = 2.0
 @export_range(0.0,25.0,0.5,"suffix:°") var погляд_згори: float = 9.0
 @export_range(20.0,120.0,1.0,"suffix:м") var відстань_камери: float = 40.0
 @export_range(0.0,8.0,0.1,"suffix:°") var бортова_хитавиця: float = 4.0
@@ -80,12 +84,23 @@ var _picture: Sprite2D
 var _contact: ShaderMaterial
 var _eye := Transform3D.IDENTITY
 var _origin := Vector2.ZERO
+var _frame := FRAME
 var _pose := Basis.IDENTITY
 var _motion := PackedFloat64Array([0.0,0.0,0.0,0.0])
 var _speed := PackedFloat64Array([0.0,0.0,0.0,0.0])
 var _last_heading := 0.0
+## Turn about the mast: 0 looks left, as the model was built; a full turn
+## leads the crane past the viewer until the bow looks right.
+var _turn := 0.0
+var _turn_speed := 0.0
+var _looks_right := false
+var _crane_speed := 0.0
 var _swing := 0.0
 var _sea_lift := 0.0
+## Set while the pearl drags the hull down: lean towards the crane, and how
+## clearly the hull is still seen under water.
+var _plunge_tilt := 0.0
+var _plunge_roll := 0.0
 var _swing_speed := 0.0
 var _last_time := -1.0
 var _rope_length := -1.0
@@ -103,6 +118,10 @@ func set_active(value: bool) -> void:
 	_last_time=-1.0
 	_rope_length=-1.0
 	_last_heading=0.0
+	_turn=0.0
+	_turn_speed=0.0
+	_crane_speed=0.0
+	_looks_right=false
 	rest_magnet()
 	_refresh_rendering()
 
@@ -119,7 +138,6 @@ func _build() -> bool:
 	var scene:=load(_vessel.model) as PackedScene
 	if scene==null: return false
 	_view=SubViewport.new()
-	_view.size=Vector2i(FRAME)*деталізація
 	_view.own_world_3d=true
 	_view.transparent_bg=true
 	_view.msaa_3d=Viewport.MSAA_4X if деталізація>1 else Viewport.MSAA_DISABLED
@@ -127,7 +145,6 @@ func _build() -> bool:
 	_eye=Transform3D(Basis(Vector3.RIGHT,-deg_to_rad(погляд_згори)),Vector3.ZERO)
 	_eye.origin=_vessel.target+_eye.basis.z*відстань_камери
 	_camera=Camera3D.new()
-	_camera.fov=rad_to_deg(2.0*atan(FRAME.y*PX*.5/відстань_камери))
 	_camera.near=відстань_камери*.4
 	_camera.far=відстань_камери*1.8
 	_camera.transform=_eye
@@ -169,10 +186,16 @@ func _build() -> bool:
 	_contact.set_shader_parameter("grid",_grid())
 	_picture.material=_contact
 	add_child(_picture)
+	_fit_frame(FRAME)
+	return true
+
+func _fit_frame(frame: Vector2) -> void:
+	_frame=frame
+	_view.size=Vector2i(frame)*деталізація
+	_camera.fov=rad_to_deg(2.0*atan(frame.y*PX*.5/відстань_камери))
 	_origin=Vector2.ZERO
 	_origin=HULL_PIVOT-Vector2(0,_vessel.seat+посадка)-_project(Vector3.ZERO)
 	_picture.position=_origin
-	return true
 
 ## Vertex colours are stored as sRGB in this GLB, as the Compatibility renderer
 ## expects. Only the finish of each material is set here.
@@ -208,13 +231,46 @@ func _grid() -> float:
 
 func _project(point: Vector3) -> Vector2:
 	var seen:=_eye.affine_inverse()*point
-	return _origin+FRAME*.5+Vector2(seen.x,-seen.y)*(відстань_камери/(PX*-seen.z))
+	return _origin+_frame*.5+Vector2(seen.x,-seen.y)*(відстань_камери/(PX*-seen.z))
 
 func wheel_point() -> Vector2:
 	return _project(_pose*_vessel.wheel)
 
 func hull_span() -> Vector2:
-	return Vector2(_project(_pose*_vessel.bow).x,_project(_pose*_vessel.stern).x)
+	var bow:=_project(_pose*_vessel.bow).x
+	var stern:=_project(_pose*_vessel.stern).x
+	return Vector2(minf(bow,stern),maxf(bow,stern))
+
+## Orders the bow to the side of travel; the hull comes round by itself.
+func steer(axis: float) -> void:
+	if axis!=0.0: _looks_right=axis>0.0
+
+func turning() -> bool:
+	return active and _turn!=_turn_goal()
+
+## -1 while the bow looks left, 1 when it looks right, smooth in between.
+func facing() -> float:
+	return -cos(PI*_turn/_full_turn())
+
+## The mirrored view shows the hull at the same three-quarter angle.
+func _full_turn() -> float:
+	return -PI-2.0*deg_to_rad(поворот)
+
+func _turn_goal() -> float:
+	return _full_turn() if _looks_right else 0.0
+
+## Gathers way, swings and settles; a change of mind midway is just as smooth.
+func _advance_turn(dt: float) -> void:
+	var left:=_turn_goal()-_turn
+	var third:=час_розвороту/3.0
+	var fastest:=absf(_full_turn())/(third*2.0)
+	var grip:=fastest/third
+	if absf(left)<.004 and absf(_turn_speed)<grip*dt*2.0:
+		_turn=_turn_goal()
+		_turn_speed=0.0
+		return
+	_turn_speed=move_toward(_turn_speed,signf(left)*minf(fastest,sqrt(2.0*grip*.92*absf(left))),grip*dt)
+	_turn+=_turn_speed*dt
 
 ## Called by the simulation, so the cable and the picture share one pose.
 ## The hull rides the mean height and slope of the water along its whole
@@ -236,7 +292,7 @@ func follow_sea(time: float, center: float, wave: Vector2, heading: float) -> vo
 	level-=maxf(0.0,level-crown-3.0)*.8*smoothstep(3.4,5.0,wave.y)
 	# The swell also reaches the far side a little later, rolling the hull.
 	var beam:=_sea_at(center-26.0,time-.9,wave,sea)-level
-	var goal:=PackedFloat64Array([level*хід_на_хвилі,atan(slope)*нахил_на_хвилі-.028*heading,deg_to_rad(бортова_хитавиця)*tanh(beam*.4),heading])
+	var goal:=PackedFloat64Array([level*хід_на_хвилі,atan(slope)*нахил_на_хвилі-.028*heading,deg_to_rad(бортова_хитавиця)*tanh(beam*.4)-.030*_turn_speed,heading])
 	var step:=time-_last_time
 	var settled:=_last_time<0.0 or step<0.0 or step>.5
 	_last_time=time
@@ -244,7 +300,7 @@ func follow_sea(time: float, center: float, wave: Vector2, heading: float) -> vo
 		_motion=goal
 		_speed=PackedFloat64Array([0.0,0.0,0.0,0.0])
 	else:
-		_screw_angle=fposmod(_screw_angle+heading*step*14.0,TAU)
+		_screw_angle=fposmod(_screw_angle+heading*step*14.0*cos(_turn),TAU)
 		var left:=step
 		while left>0.0:
 			var dt:=minf(left,1.0/60.0)
@@ -253,9 +309,20 @@ func follow_sea(time: float, center: float, wave: Vector2, heading: float) -> vo
 				var rate:=жвавість_ходу*float(SPRING_PACE[i])
 				_speed[i]+=((goal[i]-_motion[i])*rate*rate-2.0*float(SPRING_DAMP[i])*rate*_speed[i])*dt
 				_motion[i]+=_speed[i]*dt
+			_advance_turn(dt)
 			_swing_magnet(dt,heading)
 	var yaw:=deg_to_rad(поворот-поворот_у_русі*_motion[3])
-	_pose=Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,-_motion[1])*Basis(Vector3.RIGHT,_motion[2])
+	# The sea tilts the hull the same way on whatever course it lies.
+	_pose=Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,-_motion[1]+_plunge_tilt)*Basis(Vector3.RIGHT,_motion[2]+_plunge_roll)*Basis(Vector3.UP,_turn)
+
+func set_plunge(tilt: float, roll: float, seen_below: bool) -> void:
+	_plunge_tilt=tilt
+	_plunge_roll=roll
+	if _view!=null:
+		var frame:=TALL_FRAME if seen_below or absf(tilt)>.2 else FRAME
+		if frame!=_frame: _fit_frame(frame)
+		_contact.set_shader_parameter("sea_tint",.42 if seen_below else .72)
+	if _contact!=null: _contact.set_shader_parameter("sunk_depth",5000.0 if seen_below else float(_vessel.sunk))
 
 func heave() -> float:
 	return _motion[0]-_sea_lift
@@ -274,7 +341,9 @@ func _sea_at(x: float, time: float, wave: Vector2, sea: Vector4) -> float:
 func _swing_magnet(dt: float, heading: float) -> void:
 	var push:=clampf((heading-_last_heading)/maxf(dt,.0001),-3.0,3.0)
 	_last_heading=heading
-	_swing_speed+=(-_swing*7.6-_swing_speed*1.15-push*13.0-_speed[1]*62.0)*dt
+	var crane:=-sin(deg_to_rad(поворот)+_turn)*_turn_speed*float(_vessel.wheel.x)/PX
+	_swing_speed+=(-_swing*7.6-_swing_speed*1.15-push*13.0-_speed[1]*62.0)*dt-(crane-_crane_speed)*.16
+	_crane_speed=crane
 	_swing=clampf(_swing+_swing_speed*dt,-9.0,9.0)
 
 func magnet_swing() -> Vector2:
@@ -287,7 +356,7 @@ func rest_magnet() -> void:
 func present(state: State, clock_phase: float, time: float, wave: Vector2, motion: Vector4) -> void:
 	if not active: return
 	# Deep dives leave the hull far above the frame: stop drawing it there.
-	_view.render_target_update_mode=SubViewport.UPDATE_ALWAYS if state.camera_offset.y<State.SURFACE+40.0 else SubViewport.UPDATE_DISABLED
+	_view.render_target_update_mode=SubViewport.UPDATE_ALWAYS if state.camera_offset.y<State.SURFACE+40.0 or state.plunging else SubViewport.UPDATE_DISABLED
 	_ship.basis=_pose
 	var rig=state.get("rig")
 	if is_instance_valid(rig):
@@ -300,7 +369,7 @@ func present(state: State, clock_phase: float, time: float, wave: Vector2, motio
 	_spin("Propeller",Vector3.RIGHT,_screw_angle)
 	_spin("Pennant",Vector3.UP,.2*sin(time*2.1)+.12*sin(time*3.7+1.0))
 	_light(clock_phase,time)
-	_contact.set_shader_parameter("frame_size",FRAME)
+	_contact.set_shader_parameter("frame_size",_frame)
 	_contact.set_shader_parameter("world_origin",(get_parent() as Node2D).position+_origin)
 	_contact.set_shader_parameter("phase_seconds",time)
 	_contact.set_shader_parameter("ocean_motion",motion)

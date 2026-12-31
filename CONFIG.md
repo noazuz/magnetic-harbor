@@ -173,6 +173,12 @@ balance/upgrade_rules.tres → «Швидкість витягування» (м
 
 - Тексти, глибини й місця деталей — `balance/compass_dialogue.tres`. Стан (`scripts/compass_story.gd`) зберігається у слоті як `water_world.compass_story`.
 - Розмір карти, висота хвиль, рівень води, запас неба над човном — `balance/open_sea.tres`.
+- Обриси скель, печер і дна — `tools/open_sea_outline.mjs`; споруди, буйки, кристали й рослини — `tools/open_sea_terrain.mjs`. Після зміни запустити `open_sea_outline.mjs`, `open_sea_labyrinth.mjs`, `open_sea_terrain.mjs` по черзі та імпортувати проєкт.
+- **Лабіринт** — таблиці `HALLS`, `PASSAGES`, `ENDS` у `tools/open_sea_labyrinth.mjs`; ходи для магніту, ліски й світла пише в `balance/sea_labyrinth.tres` і `art/scene/sea_labyrinth.png`. Цінності в глухих ходах — «цінностей у печерах» у `balance/open_sea_expedition.tres`.
+- **Пастки лабіринту** — `balance/cave_dangers.tres` (опис полів у `scripts/cave_dangers_tuning.gd`): міни, їхній запал, вибух і шкода лісці, сила течії перед залою русалки та частка талантів, з якою її можна подолати. Місця мін, хижаків і течії — `mines`, `BEASTS`, `STREAM` у `tools/open_sea_labyrinth.mjs`.
+- **Світло у відкритому морі** — кристали, приманки, русалка й цінності видно лише під ліхтарем або біля самого магніту: `_revealed` у `scripts/expedition.gd`.
+- **Русалка й перлина** — слова, місце, відстань розмови та катсцена з перлиною (кут і довжина занурення, нахил, тряска, виринання) у `balance/mermaid.tres`. Моменти сцени — константи `SHOOT`…`FINISH` у `scripts/pearl_crossing.gd`; звук `pearl_pull.wav` складено під ті самі секунди, тож міняти їх разом. Камера, розмиття й смуги — `scripts/pearl_lens.gd` і `pearl_lens.gdshader`. Стан (`scripts/mermaid_story.gd`) зберігається як `water_world.mermaid_story`. Фігура — `tools/mermaid_model.mjs`, портрет — `concepts/dialogue_3d/build_portraits.mjs`, пісня та гул перлини — `tools/mermaid_song.mjs`.
+- **Четверта локація** — поки заготовка `farsea`: `balance/far_sea.tres` і `scenes/locations/far_sea.tscn`. Назва «Uncharted Waters», вигляд і мешканці ще не затверджені.
 - Погода — `balance/open_sea_expedition.tres`: «перший шторм», «штиль триває», «шторм триває», «наростання шторму», «хвилі шторму», «сила шторму», «затишок глибини» (наскільки глибина ховає магніт від хитавиці).
 - Хижаки (баракуда, риба-меч, тигрова акула, риба-молот, гадюкова риба) — `SPECIES` у `scripts/line_hunter.gd`, місця — `OPEN_HABITATS` у `scripts/line_hunters.gd`, загальна складність — `balance/open_sea_hunters.tres`. Малюнки створює `node tools/open_sea_fish.mjs`.
 - Картинка — `scripts/open_sea_3d_view.gd` і шейдери `scripts/open_sea_*.gdshader`. Форма хвиль спільна з рухом човна: `scripts/tidal_surface.gdshaderinc` і `scripts/boat_sea_motion.gd` треба змінювати разом.
@@ -182,12 +188,10 @@ balance/upgrade_rules.tres → «Швидкість витягування» (м
 
 Портрети — 3D-моделі `art/models/pasha.glb` і `art/models/ostap.glb`, їх показує `scripts/dialogue_portrait_3d.gd`. Моделі й рамку перебудовують скрипти в `concepts/dialogue_3d/`.
 
-### Wreckwater Cave (зараз не на мапі)
+### Морські локації
 
-Третю точку мапи зайняло відкрите море. Файли печери й збережений у ній прогрес лишилися.
+Третя точка мапи — відкрите море. Стару печеру видалено з гри; слот, збережений у ній, відкривається в гавані з усіма монетами й речами.
 
-- Тексти розмов — `balance/cave_dialogue.tres`; форма печери, вода й кількість знахідок — `balance/cave.tres`; радіус світла магніту — вузол `CaveDarkness` у `scenes/locations/cave.tscn`.
-- Стан історії (`scripts/cave_story.gd`) зберігається у слоті як `water_world.cave_story`: сторінка розмови, доступ і чи прозвучала репліка прибуття. Якщо гру закрити посеред розмови, вона продовжиться з тієї ж сторінки.
 - Хижаки, знаряддя Q/F, події, цінності та бос діють у Wreckwater і відкритому морі (`is_hunting_region()` у `scripts/dive_state.gd`), бос і падіння уламка — лише у Wreckwater (`is_wreck_region()`). Журнал, човен із трофеями й течії працюють в обох морських локаціях (`is_ocean_region()`).
 
 ## 3D-бухта першої локації

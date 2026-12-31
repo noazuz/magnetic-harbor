@@ -28,12 +28,17 @@ const WRECK_HABITATS := [
 	[Hunter.Kind.PIKE,.14,.70,1],[Hunter.Kind.SNAPPER,.30,.32,2],[Hunter.Kind.ANGLER,.45,.30,1],
 	[Hunter.Kind.PIKE,.59,.48,1],[Hunter.Kind.SNAPPER,.74,.64,2],[Hunter.Kind.ANGLER,.90,.48,1],
 ]
-## Hunters of the open sea keep to layers of water; there are no walls to hide by.
+## Hunters of the open sea keep to layers of water between the sunken mountains.
 const OPEN_HABITATS := [
 	[Hunter.Kind.BARRACUDA,.03,.30,3],[Hunter.Kind.SWORDFISH,.08,.72,1],[Hunter.Kind.HAMMERHEAD,.17,.22,2],
 	[Hunter.Kind.BARRACUDA,.24,.80,3],[Hunter.Kind.TIGER_SHARK,.30,.48,1],[Hunter.Kind.SWORDFISH,.37,.20,1],
 	[Hunter.Kind.HAMMERHEAD,.45,.70,2],[Hunter.Kind.VIPERFISH,.54,.36,1],[Hunter.Kind.TIGER_SHARK,.62,.78,1],
 	[Hunter.Kind.VIPERFISH,.71,.58,2],[Hunter.Kind.VIPERFISH,.80,.22,1],[Hunter.Kind.TIGER_SHARK,.88,.44,1],
+	# The far ends of the wide sea.
+	[Hunter.Kind.BARRACUDA,.05,.82,3],[Hunter.Kind.HAMMERHEAD,.10,.12,2],[Hunter.Kind.SWORDFISH,.20,.55,1],
+	[Hunter.Kind.BARRACUDA,.33,.30,3],[Hunter.Kind.HAMMERHEAD,.36,.62,2],[Hunter.Kind.TIGER_SHARK,.58,.30,1],
+	# Dens at the back of the caves.
+	[Hunter.Kind.VIPERFISH,.47,.06,1],[Hunter.Kind.VIPERFISH,.50,.94,2],[Hunter.Kind.VIPERFISH,.73,.05,1],[Hunter.Kind.VIPERFISH,.77,.95,1],
 ]
 @export var налаштування: HunterTuning = preload("res://balance/line_hunters.tres")
 ## Picture with the bodies of this place's hunters.
@@ -51,6 +56,7 @@ var _line_length := 0.0
 var _line_stale := true
 var _was_drawn := false
 var _pause := 0.0
+var _turn := 0
 var _time := 0.0
 var _rng := RandomNumberGenerator.new()
 var _bubbles: Array[Dictionary] = []
@@ -75,7 +81,9 @@ func populate() -> void:
 	_rng.seed=940217
 	var low:float=State.SURFACE+налаштування.безпечна_глибина+60.0
 	var high:float=game.collision_region.floor_height(game.world_extent().x*.5)-60.0
-	var habitats:=OPEN_HABITATS if game.is_open_sea() else WRECK_HABITATS
+	if game.is_open_sea(): high=game.collision_region.deepest_floor()-120.0
+	# Nobody has decided yet who lives beyond the pearl.
+	var habitats:=[] if game.is_far_sea() else (OPEN_HABITATS if game.is_open_sea() else WRECK_HABITATS)
 	for i in range(habitats.size()):
 		var entry:Array=habitats[i]
 		var y:=lerpf(low,high,entry[1])
@@ -90,6 +98,33 @@ func populate() -> void:
 			one.pack=i if int(entry[3])>1 else -1
 			one.cooldown=_rng.randf_range(0.0,2.0)
 			fish.append(one)
+	if game.expedition.dangers.here(): _people_labyrinth(habitats.size())
+
+## The passages have their own hungry tenants (tools/open_sea_labyrinth.mjs).
+func _people_labyrinth(packs:int) -> void:
+	var maze=game.cave_line.labyrinth
+	for den:Vector3 in maze.beasts:
+		packs+=1
+		for member in range(int(den.z)):
+			var one:=Hunter.new()
+			var kind:=int(den.x)
+			var at:Vector2=maze.project(maze.center(int(den.y))+Vector2.from_angle(member*2.4+den.y)*26.0,Hunter.SPECIES[kind].radius)
+			one.setup(kind,at,1.0 if _rng.randf()<.5 else -1.0,_rng.randf_range(0.0,TAU))
+			one.home=maze.center(int(den.y))
+			one.wild=true
+			one.pack=packs if den.z>1.0 else -1
+			fish.append(one)
+
+func _temper(one:Hunter) -> float:
+	return game.expedition.dangers.tuning.терплячість if one.wild else 1.0
+
+func stun_near(at:Vector2,reach:float) -> void:
+	for one in fish:
+		if one.hidden or one.pos.distance_to(at)>reach: continue
+		_let_go(one)
+		one.vel=(one.pos-at).normalized()*170.0
+		one.stun_duration=1.6
+		one.enter(Hunter.STUNNED)
 
 ## A fresh cast carries a sound line and calms everybody down.
 func begin_dive() -> void:
@@ -193,7 +228,12 @@ func tick(dt:float,axis:float) -> void:
 	if _hunting(): view=view.merge(Rect2(view.position+_lead(),view.size))
 	var threat:=0.0
 	_active.clear()
+	# Rock lies between the caves and the open sea: nobody swims through it.
+	var frame:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(45.0)
+	var caved:bool=game.is_open_sea() and game.in_labyrinth(game.hook)
+	_turn=(_turn+1)%4
 	for one in fish:
+		if caved and not one.wild and one.state==Hunter.PATROL and not frame.has_point(one.pos): continue
 		if one.state!=Hunter.PATROL or view.has_point(one.pos): _active.append(one)
 	if _active.is_empty() and grips.is_empty():
 		alert=move_toward(alert,0.0,dt*.7)
@@ -205,7 +245,9 @@ func tick(dt:float,axis:float) -> void:
 		if one.state==Hunter.PATROL:one.vitality=minf(1.0,one.vitality+dt*.028)
 		_think(one,dt,axis)
 		if one.state!=Hunter.HOLD: _swim(one,dt)
-		one.animate(dt)
+		# Out of the picture a cruising body needs no smooth spine.
+		if one.state!=Hunter.PATROL or frame.has_point(one.pos): one.animate(dt)
+		elif _turn==0: one.animate(dt*4.0)
 		if one.state==Hunter.HOLD: _settle_grip(one)
 		if one.state in [Hunter.WINDUP,Hunter.LUNGE,Hunter.HOLD]: threat=1.0
 	_separate()
@@ -265,10 +307,15 @@ func _nearest_on_line(at:Vector2) -> Vector2:
 
 func _reachable(back:float) -> bool:
 	if back<22.0 or back>_line_reach()-12.0: return false
-	var at:=line_point(back)
+	return _exposed(line_point(back))
+
+func _exposed(at:Vector2) -> bool:
 	if at.y<State.SURFACE+налаштування.безпечна_глибина: return false
+	if _in_passage(at,9.0): return true
 	var span:Vector2=game.ocean_water_span(at.y,10.0)
-	return at.x>span.x and at.x<span.y
+	if at.x<=span.x or at.x>=span.y: return false
+	# Inside a mountain jaws need room around the line.
+	return at.y<=game.collision_region.floor_height(at.x)-6.0
 
 func _on_screen(at:Vector2,inset:float=SCREEN_INSET) -> bool:
 	return Rect2(game.camera_offset,Vector2(State.VIEW)).grow(-inset).has_point(at)
@@ -306,6 +353,7 @@ func _choose_anchor(one:Hunter) -> bool:
 	var walked:=0.0
 	# A rising magnet swallows the nearest line before the jaws could arrive.
 	var next:=24.0+maxf(0.0,-_course().y)*(налаштування.попередження_перед_кидком*float(one.data.windup)+.45)
+	var reach:=_line_reach()-12.0
 	var best:=INF
 	var found:=Vector2.ZERO
 	for i in range(path.size()-1,0,-1):
@@ -315,11 +363,11 @@ func _choose_anchor(one:Hunter) -> bool:
 			var back:=next
 			next+=LINE_STEP
 			if at.y<game.camera_offset.y: return _keep_anchor(one,found,best)
-			if not _on_screen(at) or not _reachable(back): continue
+			if back<22.0 or back>reach or not _on_screen(at): continue
 			var cost:=one.pos.distance_to(at)+34.0*sin(one.seed_phase*7.0+float(one.tries)*2.1+at.y*.031)
 			for other in fish:
 				if other!=one and other.state in [Hunter.STALK,Hunter.WINDUP,Hunter.LUNGE,Hunter.HOLD]: cost+=maxf(0.0,70.0-other.anchor.distance_to(at))
-			if cost<best and _clear_path(one.pos,at):
+			if cost<best and _exposed(at) and _clear_path(one.pos,at):
 				best=cost
 				found=at
 		walked+=part
@@ -349,8 +397,12 @@ func _sense(one:Hunter,dt:float,period:float) -> void:
 
 func _clear_path(from:Vector2,to:Vector2) -> bool:
 	for k in range(1,6):
-		if not game.collision_region.contains_water(from.lerp(to,k/6.0),6.0): return false
+		var at:=from.lerp(to,k/6.0)
+		if not _in_passage(at,6.0) and not game.collision_region.contains_water(at,6.0): return false
 	return true
+
+func _in_passage(at:Vector2,margin:float) -> bool:
+	return game.cave_line.labyrinth!=null and game.cave_line.labyrinth.roughly_open(at,margin)
 
 # --- Decisions ------------------------------------------------------------
 func _attackers() -> int:
@@ -436,13 +488,13 @@ func _patrol(one:Hunter,dt:float) -> void:
 	var drawn:bool=game.expedition.attracts(one)
 	if drawn: one.cooldown=maxf(0.0,one.cooldown-dt*1.5)
 	if one.cooldown>0.0: return
-	_sense(one,dt,.10)
+	_sense(one,dt,.16 if one.wild else .10)
 	if one.sees:
 		one.look=one.anchor-one.pos
 		one.interest+=dt*(3.0 if drawn else 1.0)/maxf(.02,налаштування.час_реакції)
 		if one.interest>=1.0:
 			one.tries=int(one.data.tries)
-			_begin_hunt(one,float(one.data.stalk)*_rng.randf_range(.45,1.0)/_hunger())
+			_begin_hunt(one,float(one.data.stalk)*_rng.randf_range(.45,1.0)*_temper(one)/_hunger())
 	elif not _on_screen(one.pos,0.0) and (drawn or game.vel.length()>25.0):
 		# Still unseen: swim to where the line is about to pass.
 		_intercept(one,dt)
@@ -691,8 +743,8 @@ func _retire(one:Hunter) -> void:
 	_let_go(one)
 	if _line_now().size()>1: one.aim=line_point(minf(60.0,_line_reach()))
 	one.interest=0.0
-	one.cooldown=налаштування.відпочинок_риби*_rng.randf_range(.75,1.3)/_hunger()+(1.0-one.vitality)*4.0
-	_pause=maxf(_pause,налаштування.пауза_між_нападами/_hunger())
+	one.cooldown=налаштування.відпочинок_риби*_temper(one)*_rng.randf_range(.75,1.3)/_hunger()+(1.0-one.vitality)*4.0
+	_pause=maxf(_pause,налаштування.пауза_між_нападами*_temper(one)/_hunger())
 	one.enter(Hunter.RETREAT)
 
 ## Everybody lets go and flees; nobody comes back for that many seconds.
@@ -726,6 +778,7 @@ func _steer(one:Hunter,wish:Vector2,response:float,dt:float) -> void:
 ## Same exact terrain answer as constrain_salvage, skipped in proven water.
 func _solid(one:Hunter,at:Vector2,radius:float) -> Vector2:
 	if at.distance_to(one.room_at)+radius<=one.room: return at
+	if radius<29.0 and _in_passage(at,radius+1.0): return at
 	if one.age>=one.room_retry:
 		one.room_retry=one.age+.12
 		var wide:float=float(one.data.radius)+48.0
@@ -912,10 +965,10 @@ func draw_shine(canvas:CanvasItem) -> void:
 		if not view.has_point(one.pos): continue
 		if one.data.has("lure"):
 			var lure:=lure_at(one)
-			var glow:=.75+.25*sin(one.age*3.1+one.seed_phase)+one.jaw*.5
+			var glow:float=(.75+.25*sin(one.age*3.1+one.seed_phase)+one.jaw*.5)*game.expedition.lure_shine(one)
 			for ring in [[15.0,.035],[9.0,.06],[4.5,.13]]:
 				canvas.draw_circle(lure,ring[0],Color(.55,.95,.86,ring[1]*glow))
-		if one.glint>0.0:
+		if one.glint>0.0 and game.expedition.lure_shine(one)>.1:
 			var eye:=one.map(one.data.eye)
 			var flash:=sin(one.glint*PI)
 			var arm:=2.0+6.0*flash

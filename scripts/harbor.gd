@@ -6,10 +6,12 @@ const HarborHud = preload("res://scripts/harbor_hud.gd")
 const DockInventory = preload("res://scripts/inventory_panel.gd")
 const DockOrders = preload("res://scripts/orders_panel.gd")
 const DockAlbum = preload("res://scripts/album_panel.gd")
-const CaveStory = preload("res://scripts/cave_story.gd")
 const CompassStory = preload("res://scripts/compass_story.gd")
 const CompassDialogue = preload("res://scripts/compass_dialogue.gd")
-const CaveDialogue = preload("res://scripts/cave_dialogue.gd")
+const MermaidStory = preload("res://scripts/mermaid_story.gd")
+const MermaidMeeting = preload("res://scripts/mermaid_meeting.gd")
+const PearlCrossing = preload("res://scripts/pearl_crossing.gd")
+const MERMAID = preload("res://scenes/ui/mermaid_cast.tres")
 const OrdersTuning = preload("res://scripts/orders_tuning.gd")
 const RepairOrders = preload("res://scripts/repair_orders.gd")
 const DialogueCast = preload("res://scripts/dialogue_cast.gd")
@@ -26,14 +28,13 @@ const TutorialTuning := preload("res://scripts/tutorial_tuning.gd")
 @export_group("")
 @export_group("Морська подорож")
 @export var місцевість_уламків: Region = preload("res://balance/wreckwater.tres")
-@export var місцевість_печери: Region = preload("res://balance/cave.tres")
 @export var місцевість_відкритого_моря: Region = preload("res://balance/open_sea.tres")
-## Розмови про печеру: після підняття зуба та після першого прибуття.
-@export var діалоги_печери: CaveDialogue = preload("res://balance/cave_dialogue.tres")
+@export var місцевість_за_перлиною: Region = preload("res://balance/far_sea.tres")
 ## Історія штормового компаса, що відкриває відкрите море.
 @export var діалоги_компаса: CompassDialogue = preload("res://balance/compass_dialogue.tres")
 @export_group("")
 @onready var voyage_overlay = $"VoyageLayer/VoyageTransition"
+@onready var pearl_lens = $LensLayer/PearlLens
 var voyage_in_progress := false
 var region_ready_pending:=false
 var _slot_ready_epoch:int=0
@@ -94,13 +95,13 @@ signal catch_progressed(xp_gain:int,levels_gained:int)
 ## Emitted once, after the magnet has brought the boss's tooth to the boat.
 signal boss_trophy_raised
 ## The way to the third location, saved with the voyage's water world.
-var cave_story := CaveStory.new()
 var compass_story := CompassStory.new()
 var compass_dialogue_active := false
+var mermaid_story := MermaidStory.new()
+var mermaid := MermaidMeeting.new(self)
+var crossing := PearlCrossing.new(self,mermaid.tuning)
 ## The debug menu may visit the open sea without touching the story.
 var _debug_open_sea := false
-var cave_trophy_dialogue_active := false
-var cave_arrival_dialogue_active := false
 const Progression=preload("res://scripts/diver_progression.gd")
 var progression: Progression:
 	get: return ledger.progression
@@ -304,8 +305,8 @@ func _debug_settle(keep_catch: bool=true) -> void:
 	defense_dialogue_active=false
 	orders_dialogue_active=false
 	compass_dialogue_active=false
-	cave_trophy_dialogue_active=false
-	cave_arrival_dialogue_active=false
+	mermaid.talking=false
+	_stop_crossing()
 	if reveal_ui.visible: reveal_ui.reset_reveal()
 	if map_ui.visible: map_ui.close_map(false,false)
 	if is_instance_valid(talent_ui): talent_ui.set_open(false,false)
@@ -397,8 +398,8 @@ func _debug_take_back(change: Callable, story: Dictionary) -> String:
 		var relocate:=is_ocean_region()
 		_region_snapshots.clear()
 		_wreckwater_intro_page=-1
-		cave_story.restore(null)
 		compass_story.restore(null)
+		mermaid_story.restore(null)
 		if relocate: _debug_reload_world()
 	_debug_changed()
 	return ""
@@ -431,7 +432,7 @@ func _debug_reload_world() -> void:
 ## Travels through the ordinary map route, including its save and fallback.
 func debug_travel(destination: String=REGION_HARBOR) -> String:
 	if ledger.persistence_blocked: return debug_error()
-	_debug_open_sea=_debug_open_sea or destination==REGION_OPEN
+	_debug_open_sea=_debug_open_sea or destination in [REGION_OPEN,REGION_FAR]
 	if destination!=REGION_HARBOR and not boat_owned():
 		var error:=debug_cheat("unlock")
 		if not error.is_empty(): return error
@@ -520,13 +521,10 @@ func _tutorial_page_advanced(index: int) -> void:
 	if orders_dialogue_active:
 		ledger.advance_orders_intro(RepairOrders.Intro.DIALOGUE,index,налаштування_замовлень,water.snapshot())
 		return
+	if mermaid.talking: return
 	if compass_dialogue_active:
-		if compass_story.advance(index): _save_cave_story()
+		if compass_story.advance(index): _save_story()
 		return
-	if cave_trophy_dialogue_active:
-		if cave_story.advance(index): _save_cave_story()
-		return
-	if cave_arrival_dialogue_active: return
 	if treasure_dialogue_active:
 		ledger.water_world=water.snapshot()
 		ledger.advance_treasure_quest(CatchLedger.TreasureQuest.DIALOGUE,index)
@@ -576,7 +574,7 @@ func tutorial_objective() -> String:
 				return "Earn %d more coin%s for an upgrade" % [missing,"" if missing==1 else "s"]
 			return "Buy your first upgrade [U]"
 		Tutorial.Stage.COMPLETE:
-			return _compass_objective()
+			return mermaid.objective() if mermaid.here() else _compass_objective()
 	return ""
 
 func _tutorial_check() -> void:
@@ -608,8 +606,8 @@ func _tutorial_check() -> void:
 			_show_boat_offer_dialogue()
 		elif _compass_story_waiting():
 			_show_compass_dialogue()
-		elif _cave_story_waiting():
-			_show_cave_dialogue()
+		elif _crossing_waiting():
+			_begin_crossing()
 		elif progression.defense_story==Progression.DefenseStory.DIALOGUE and not ledger.persistence_blocked and not _treasure_modal() and not _treasure_pending():
 			_show_defense_dialogue()
 		else:
@@ -625,12 +623,12 @@ func _tutorial_check() -> void:
 
 ## The tooth is on the boat and saved: Pasha has something to say about it.
 func _begin_compass_story() -> void:
-	if compass_story.begin(): _save_cave_story()
+	if compass_story.begin(): _save_story()
 
 ## Ostap and the farewell wait at the pier; the tooth is discussed on the spot.
 func _compass_story_waiting() -> bool:
 	if ledger.persistence_blocked or _treasure_modal() or not boat_owned(): return false
-	if is_open_sea(): return compass_story.is_unlocked() and not compass_story.arrival_seen
+	if is_open_sea(): return current_region_id==REGION_OPEN and compass_story.is_unlocked() and not compass_story.arrival_seen
 	return compass_story.talking() and (compass_story.stage==CompassStory.Stage.TOOTH or current_region_id==REGION_HARBOR)
 
 func _show_compass_dialogue() -> void:
@@ -645,9 +643,94 @@ func _finish_compass_dialogue() -> void:
 	var changed:=compass_story.finish_arrival() if is_open_sea() else compass_story.finish_talk()
 	# The search starts at once, with the parts already lying in the water.
 	if compass_story.searching() and is_wreck_region(): expedition.place_parts()
-	if changed: _save_cave_story()
+	if changed: _save_story()
 	# Pasha speaks right after Ostap.
 	if compass_story.talking(): call_deferred("_tutorial_check")
+
+## Deep in the caves the mermaid speaks while the dive waits for her.
+func _meet_mermaid() -> void:
+	mermaid.talking=true
+	mermaid.greeted=true
+	vel=Vector2.ZERO
+	var pages:=mermaid.tuning.pages(mermaid_story.stage)
+	if pages.is_empty(): _finish_mermaid_talk()
+	else: _open_dialogue(pages,0,MERMAID)
+
+func _finish_mermaid_talk() -> void:
+	mermaid.talking=false
+	if mermaid_story.meet(): _save_story()
+	if mermaid_story.offers_pearl(): expedition.give_pearl(mermaid.place()+Vector2(5,-15)*mermaid.tuning.зріст)
+
+## The pearl is on the boat and saved there: it will not lie still.
+func _crossing_waiting() -> bool:
+	return mermaid_story.crossing_due() and current_region_id==REGION_OPEN and not crossing.given_up and not ledger.persistence_blocked and not _treasure_modal()
+
+func _begin_crossing() -> void:
+	close_dock_panels()
+	_clear_steering()
+	space_down=false
+	w_down=false
+	mouse_in_window=false
+	_cast_after_turn=false
+	boat_travel_velocity=0.0
+	crossing.begin()
+	sfx.cue("pearl_pull")
+	_refresh_tutorial_view()
+	_refresh_map_button()
+
+func _stop_crossing() -> void:
+	if not crossing.active(): return
+	crossing.stop()
+	plunging=false
+	voyage_overlay.dim(0.0)
+	_present_crossing()
+
+func _advance_crossing(dt: float) -> void:
+	var done:=crossing.advance(dt)
+	plunging=crossing.phase==PearlCrossing.Phase.PULL
+	# The hull, the line and the camera take their places in one and the same step.
+	_update_voyage_anchor()
+	hook=home_anchor+renderer.surface_view.boat_3d.magnet_swing()+crossing.drop()
+	camera_offset=crossing.follow(surface_camera_offset(),dt)
+	if plunging: voyage_overlay.dim(crossing.darkness())
+	_present_crossing()
+	if done: _arrive_by_pearl()
+	elif not crossing.active(): _refresh_tutorial_view()
+
+## During the scene the plates step aside and the picture is seen through the lens.
+func _present_crossing() -> void:
+	var seen:=1.0-crossing.hides_hud()
+	hud.modulate.a=seen
+	$Interface/ExpeditionHud.modulate.a=seen
+	if crossing.moving(): pearl_lens.show_through(crossing,self,phase*620.0)
+	else: pearl_lens.hide()
+
+## The same checkpoint and the same way back after a failure as on the chart.
+func _arrive_by_pearl() -> void:
+	crossing.go_dark()
+	plunging=false
+	_present_crossing()
+	voyage_in_progress=true
+	_pause_for_treasure_modal()
+	voyage_overlay.dim(1.0)
+	var arrived:=await _change_region(REGION_FAR,true)
+	if arrived:
+		sfx.set_region_music(current_region_id)
+		voyage_overlay.name_place(collision_region.назва)
+	else:
+		crossing.stop()
+		crossing.given_up=true
+		_present_crossing()
+	_sync_outfit()
+	await prepare_region_view()
+	await voyage_overlay.hold_title()
+	voyage_in_progress=false
+	if arrived:
+		crossing.rise()
+		splash_pos=Vector2(boat_pose.origin.x+collision_region.центр_човна,SURFACE)
+		splash_time=tuning.splash_seconds
+	_resume_after_treasure_modal()
+	await voyage_overlay.uncover()
 
 ## The next step of the compass story for the objective plate.
 func _compass_objective() -> String:
@@ -662,27 +745,8 @@ func _compass_objective() -> String:
 	var way:="" if aside==0 else ", %d m %s" % [absi(aside),"right" if aside>0 else "left"]
 	return діалоги_компаса.підказка_пошуку % [expedition.part_name(part),maxi(0,roundi((part.pos.y-SURFACE)/20.0)),way]
 
-func _save_cave_story() -> void:
+func _save_story() -> void:
 	ledger.save_water_world(water.snapshot())
-
-func _cave_story_waiting() -> bool:
-	if ledger.persistence_blocked or _treasure_modal() or not boat_owned(): return false
-	return current_region_id==REGION_CAVE and cave_story.is_unlocked() and not cave_story.arrival_seen
-
-func _show_cave_dialogue() -> void:
-	cave_trophy_dialogue_active=cave_story.stage==CaveStory.Stage.DIALOGUE
-	cave_arrival_dialogue_active=not cave_trophy_dialogue_active
-	var pages:=діалоги_печери.trophy_pages() if cave_trophy_dialogue_active else діалоги_печери.arrival_pages()
-	# An intentionally emptied text still opens the way.
-	if pages.is_empty(): _finish_cave_dialogue()
-	else: _open_dialogue(pages,mini(cave_story.page,pages.size()-1),null)
-
-func _finish_cave_dialogue() -> void:
-	var changed:=cave_story.finish() if cave_trophy_dialogue_active else cave_story.finish_arrival()
-	compass_dialogue_active=false
-	cave_trophy_dialogue_active=false
-	cave_arrival_dialogue_active=false
-	if changed: _save_cave_story()
 
 func _open_dialogue(pages: Array[String]=[], page: int=0, cast: DialogueCast=null) -> void:
 	_clear_steering()
@@ -730,12 +794,12 @@ func _dismiss_dialogue() -> void:
 		ledger.advance_treasure_quest(CatchLedger.TreasureQuest.OPEN_CHEST)
 		_open_treasure_reveal()
 		return
+	if mermaid.talking:
+		_finish_mermaid_talk()
+		_refresh_tutorial_view()
+		return
 	if compass_dialogue_active:
 		_finish_compass_dialogue()
-		_resume_after_treasure_modal()
-		return
-	if cave_trophy_dialogue_active or cave_arrival_dialogue_active:
-		_finish_cave_dialogue()
 		_resume_after_treasure_modal()
 		return
 	if _wreckwater_intro_page>=0:
@@ -785,6 +849,7 @@ func _change_mode(next: int) -> void:
 		_current_hazard_inside=false
 		_current_hazard_after=0.0
 		_fish_hazard_after=0.0
+	if next in [SURFACE_AIM,CASTING]: cave_line.clear()
 	mode = next
 	clock = 0.0
 	_clear_steering()
@@ -878,6 +943,12 @@ func _begin_cast(x: float) -> void:
 	if ButtonFeedback.has_pending_activation(): return
 	if _treasure_modal() or _treasure_pending() or dialogue.visible or mode != SURFACE_AIM or dock_panel_open() or x<min_cast_x() or x>max_cast_x():
 		return
+	if _boat_turning():
+		# The crane is still swinging: cast as soon as the hull has come round.
+		surface_x = normalize_cast_x(x)
+		_cast_after_turn = true
+		return
+	_cast_after_turn = false
 	_start_starter_slot()
 	has_played = true
 	_second_wind_used=false
@@ -897,6 +968,7 @@ func _begin_cast(x: float) -> void:
 	trail.clear()
 	cast_duration = tuning.cast_base_seconds+absf(surface_x-home_anchor.x)*tuning.cast_seconds_per_pixel
 	dive_left = dive_budget
+	mermaid.greeted=false
 	renderer.line_hunters.begin_dive()
 	expedition.begin_dive()
 	_change_mode(CASTING)
@@ -949,7 +1021,7 @@ func _input(event: InputEvent) -> void:
 	var title_active: bool = title_menu.visible
 	# A slot loaded from Pause stays under the title until Resume presents
 	# the region. During that period the title/save UI must remain usable.
-	if voyage_in_progress or (region_ready_pending and (not title_active or title_menu.leaving)):
+	if voyage_in_progress or crossing.active() or (region_ready_pending and (not title_active or title_menu.leaving)):
 		get_viewport().set_input_as_handled()
 		return
 	if ButtonFeedback.has_pending_activation() and event.is_pressed():
@@ -1141,8 +1213,20 @@ func _cliff_slide(point:Vector2, radius:float) -> Vector2:
 	p.x=clampf(p.x,final_span.x,final_span.y)
 	return p
 
+## The same contact inside a mountain: the nearest place where the magnet fits.
+func _passage_slide(next:Vector2, from:Vector2, radius:float) -> Vector2:
+	var maze=cave_line.labyrinth
+	if maze.holds(next,radius) or collision_region.contains_water(next,radius): return next
+	if not maze.holds(from,radius-.05): return next
+	var at: Vector2=maze.project(next,radius)
+	var normal:=(at-next).normalized()
+	vel-=normal*minf(0.0,vel.dot(normal))
+	return at
+
 func _ocean_bound(candidate:Vector2) -> Vector2:
 	var limit:=paid_line_limit()
+	var maze=cave_line.labyrinth
+	if maze!=null and (hook.y<SURFACE or not maze.near(hook)): maze=null
 	var radius:=tuning.puck_radius
 	var start:=hook
 	var motion:=candidate-start
@@ -1160,6 +1244,9 @@ func _ocean_bound(candidate:Vector2) -> Vector2:
 				var n:=offset.normalized()
 				next=pulley_anchor+n*limit
 				vel-=n*maxf(0.0,vel.dot(n))
+			if maze!=null:
+				next=_passage_slide(next,p,radius)
+				if maze.holds(next,radius-.02): continue
 			if next.y>=SURFACE: next=_cliff_slide(next,radius)
 			var before_y:=next.y
 			next.y=maxf(next.y,min_y) if next.y<open_y else clampf(next.y,min_y,maxf(min_y,floor_for_magnet(next.x)))
@@ -1170,7 +1257,8 @@ func _ocean_bound(candidate:Vector2) -> Vector2:
 		var safe_span := ocean_water_span(next.y, radius)
 		var in_water := next.y < SURFACE or (next.x >= safe_span.x - 0.02 and next.x <= safe_span.y + 0.02)
 		var on_line := next.distance_to(pulley_anchor) <= limit + 0.05
-		if in_water and on_line and (next.y < open_y or next.y <= floor_for_magnet(next.x) + 0.02):
+		if on_line and maze!=null and maze.holds(next,radius-.05): p = next
+		elif in_water and on_line and (next.y < open_y or next.y <= floor_for_magnet(next.x) + 0.02):
 			p = next
 	return p
 
@@ -1270,7 +1358,8 @@ func _finish(landed: bool) -> void:
 			# The parts belong to the same save as the catch they came up with.
 			for part: int in haul.get("parts",[]):
 				if compass_story.raise_part(part): expedition.part_banked(part)
-			if not haul.get("parts",[]).is_empty(): ledger.water_world=water.snapshot()
+			var pearl_landed: bool=haul.get("pearl",false) and mermaid_story.bring_aboard()
+			if pearl_landed or not haul.get("parts",[]).is_empty(): ledger.water_world=water.snapshot()
 			ledger.land(cargo_types, secured_chest,not _assisted_dive)
 			if cargo_types.is_empty() and valuables>0: ledger.commit()
 			# The story starts only from a trophy that is really on disk.
@@ -1540,7 +1629,7 @@ func _smooth_rig() -> bool:
 	return renderer.surface_view.uses_boat_3d() if is_ocean_region() else renderer.lively_bay()
 
 func _step(delta: float) -> void:
-	if _treasure_modal() or debug_menu.visible or delta <= 0:
+	if (_treasure_modal() and not (crossing.moving() and not voyage_in_progress)) or debug_menu.visible or delta <= 0:
 		return
 	var steps := clampi(ceili(delta*SIMULATION_HZ), 1, MAX_SUBSTEPS)
 	for i in range(steps):
@@ -1554,10 +1643,21 @@ func _step(delta: float) -> void:
 
 func _advance(dt: float) -> void:
 	var previous := hook
+	if mermaid.talking and mode==DIVING:
+		phase+=dt
+		_update_voyage_anchor()
+		expedition.idle(dt)
+		rig.thread_labyrinth(self)
+		sfx.set_reeling(false)
+		return
 	water.tick(dt, spawn_rate)
 	phase += dt
 	var boat_delta:=_advance_surface_boat(dt)
+	var crane_was:=crane_side()
 	_update_voyage_anchor()
+	if mode==SURFACE_AIM and is_ocean_region() and not _cast_after_turn and crane_side()!=crane_was and signf(surface_x-(vessel_left_edge+vessel_right_edge)*.5)==crane_was:
+		# The aim goes round to the other side together with the crane.
+		surface_x=normalize_cast_x(vessel_left_edge+vessel_right_edge-surface_x)
 	if absf(boat_delta)>0.0:
 		surface_x=normalize_cast_x(surface_x+boat_delta)
 		aim_marker_x+=boat_delta
@@ -1574,8 +1674,12 @@ func _advance(dt: float) -> void:
 			# The hanging magnet is a pendulum stirred by the boat itself.
 			if is_ocean_region():
 				hook=home_anchor+renderer.surface_view.boat_3d.magnet_swing()
+				if _cast_after_turn and not _boat_turning():
+					_cast_after_turn=false
+					_begin_cast(normalize_cast_x(surface_x))
 			else:
 				hook=home_anchor+Vector2(sin(phase*1.48)*1.2,sin(phase*2.2)*.5)
+			if crossing.moving(): _advance_crossing(dt)
 		CASTING:
 			_update_cast()
 		DESCENDING:
@@ -1588,7 +1692,9 @@ func _advance(dt: float) -> void:
 		renderer.line_hunters.tick(dt,_steer_axis_now if mode==DIVING else 0.0)
 		expedition.tick(dt,_steer_axis_now if mode==DIVING else 0.0)
 	sfx.set_storm(expedition.storm if is_open_sea() else 0.0)
+	sfx.set_song(mermaid.song())
 	sfx.set_reeling(mode == DIVING and lifting)
+	if mermaid.wants_to_talk(): _meet_mermaid()
 	_update_tow_animation(previous, dt)
 
 func _update_cast() -> void:
@@ -1688,12 +1794,13 @@ func _integrate_dive(dt: float, motion_scale: float) -> void:
 	if lifting and progression.rank("ironheart")>0: cargo_drag=0.0
 	var sink_multiplier:=1.0+0.15*progression.rank("calm_descent")
 	if is_ocean_region():sink_multiplier*=1.0+maxf(0.0,deep_ballast_boost)
-	var current:=water.current_field.flow_at(hook) if is_ocean_region() and hook.y>=SURFACE else 0.0
+	var current:=water.current_field.flow_at(hook) if is_ocean_region() and hook.y>=SURFACE and not cave_line.active() else 0.0
 	_update_current_hazard(current)
 	vel=rig.step_motion(vel,axis,lifting,cargo_count(),active_dt,speed,tuning,inward,steering_fade,Input.is_action_pressed("sink_fast"),taut_outward,reel_multiplier*(renderer.line_hunters.reel_factor()*expedition.reel_factor() if is_ocean_region() else 1.0),cargo_drag,sink_multiplier,current)
-	var proposed := hook+vel*(active_dt*motion_scale)
+	var proposed: Vector2 = hook+(vel+expedition.dangers.stream_at(hook))*(active_dt*motion_scale)
 	hook=_bound(proposed)
-	_update_current_hazard(water.current_field.flow_at(hook) if is_ocean_region() and hook.y>=SURFACE else 0.0)
+	rig.thread_labyrinth(self)
+	_update_current_hazard(water.current_field.flow_at(hook) if is_ocean_region() and hook.y>=SURFACE and not cave_line.active() else 0.0)
 	# The deadline remains active through the actual physical return to the
 	# bank. Crossing the waterline only changes splash/audio, never inventory.
 	var arrived := _bank_contact_fraction(start,hook) if lifting else -1.0
@@ -1721,7 +1828,7 @@ func _integrate_dive(dt: float, motion_scale: float) -> void:
 
 func _update_break() -> void:
 	hook = abort_from+Vector2(minf(clock, 1.1)*3, minf(занурення_при_обриві, 14*clock*clock))
-	hook.y = minf(hook.y, floor_for_magnet(hook.x))
+	if not in_labyrinth(abort_from): hook.y = minf(hook.y, floor_for_magnet(hook.x))
 	if collision_region!=null: hook=constrain_salvage(hook,tuning.puck_radius)
 	camera_offset = last_safe_cam.lerp(surface_camera_offset(), smoothstep(tuning.snap_hold_seconds, tuning.snap_return_seconds, clock))
 	if clock >= tuning.snap_return_seconds:
@@ -1879,8 +1986,9 @@ func _enter_saved_run(next_ledger: CatchLedger) -> void:
 	defense_dialogue_active=false
 	orders_dialogue_active=false
 	compass_dialogue_active=false
-	cave_trophy_dialogue_active=false
-	cave_arrival_dialogue_active=false
+	mermaid.talking=false
+	_stop_crossing()
+	crossing.given_up=false
 	_line_bitten_through=false
 	trail.clear()
 	caught_from.clear()
@@ -1977,7 +2085,7 @@ func request_slot(action: String,index: int,confirmed: bool=false,expected_revis
 
 ## Quest UI opens only at the dock, after the actual landing and tutorial.
 func _treasure_modal() -> bool:
-	return voyage_in_progress or region_ready_pending or (is_instance_valid(reveal_ui) and (reveal_ui.visible or map_ui.visible)) or (is_instance_valid(talent_ui) and talent_ui.is_open)
+	return voyage_in_progress or crossing.active() or region_ready_pending or (is_instance_valid(reveal_ui) and (reveal_ui.visible or map_ui.visible)) or (is_instance_valid(talent_ui) and talent_ui.is_open)
 
 func _treasure_pending() -> bool:
 	return tutorial_enforced and tutorial_stage()==Tutorial.Stage.COMPLETE and ledger.treasure_quest in [CatchLedger.TreasureQuest.DIALOGUE,CatchLedger.TreasureQuest.OPEN_CHEST]
@@ -2037,6 +2145,7 @@ func _open_world_map(origin: Button=null) -> void:
 	map_ui.set_current_region(current_region_id)
 	map_ui.set_boat_access(boat_owned(),ledger.boat_offer==CatchLedger.BoatOffer.UNSEEN and not ledger.persistence_blocked and not is_ocean_region(),налаштування_човна.study_seconds())
 	map_ui.set_open_sea_unlocked(compass_story.is_unlocked())
+	map_ui.set_far_sea_unlocked(mermaid_story.has_crossed())
 	map_ui.open_map()
 	_refresh_tutorial_view()
 	_refresh_map_button()
@@ -2046,8 +2155,8 @@ func _open_world_map(origin: Button=null) -> void:
 ## touching inventory, quest, prices, upgrades, or older ledger versions.
 func voyage_snapshot_metadata() -> Dictionary:
 	if current_region_id==REGION_HARBOR and _region_snapshots.is_empty():
-		return {"cave_story":cave_story.snapshot(),"compass_story":compass_story.snapshot()}
-	var metadata := {"cave_story":cave_story.snapshot(),"compass_story":compass_story.snapshot(),"region":current_region_id,"other_regions":_region_snapshots.duplicate(true)}
+		return {"compass_story":compass_story.snapshot(),"mermaid_story":mermaid_story.snapshot()}
+	var metadata := {"compass_story":compass_story.snapshot(),"mermaid_story":mermaid_story.snapshot(),"region":current_region_id,"other_regions":_region_snapshots.duplicate(true)}
 	if _wreckwater_intro_page>=0:
 		metadata.wreckwater_intro_page=_wreckwater_intro_page
 	return metadata
@@ -2062,20 +2171,21 @@ func _plain_region_snapshot(snapshot: Dictionary) -> Dictionary:
 	plain.erase("other_regions")
 	plain.erase("cave_story")
 	plain.erase("compass_story")
+	plain.erase("mermaid_story")
 	plain.erase("wreckwater_intro_page")
 	return plain
 
 func _restore_region_from_save(snapshot: Dictionary) -> Dictionary:
-	cave_story.restore(snapshot.get("cave_story"))
 	# The game may have closed between saving the tooth and starting the talk.
 	compass_story.restore(snapshot.get("compass_story"))
+	mermaid_story.restore(snapshot.get("mermaid_story"))
 	if ledger.logbook.trophy_raised: compass_story.begin()
 	var wanted:=String(snapshot.get("region",REGION_HARBOR))
 	_region_snapshots.clear()
 	var others: Variant=snapshot.get("other_regions",{})
 	var unlocked:=ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED
 	if unlocked and others is Dictionary:
-		for id in [REGION_HARBOR,REGION_WRECK,REGION_CAVE,REGION_OPEN]:
+		for id in [REGION_HARBOR,REGION_WRECK,REGION_OPEN,REGION_FAR]:
 			if others.get(id) is Dictionary:
 				_region_snapshots[id]=_plain_region_snapshot(others[id])
 	var active: Dictionary=_plain_region_snapshot(snapshot)
@@ -2096,22 +2206,26 @@ var boat_pose := Transform2D.IDENTITY
 func _region_profile(id: String) -> Region:
 	match id:
 		REGION_WRECK: return місцевість_уламків
-		REGION_CAVE: return місцевість_печери
 		REGION_OPEN: return місцевість_відкритого_моря
+		REGION_FAR: return місцевість_за_перлиною
 	return null
 
 func _can_sail_to(id: String) -> bool:
 	if id==REGION_HARBOR: return true
 	if not boat_owned() or _region_profile(id)==null: return false
 	if id==REGION_OPEN: return compass_story.is_unlocked() or _debug_open_sea
-	return id!=REGION_CAVE or cave_story.is_unlocked()
+	if id==REGION_FAR: return mermaid_story.has_crossed()
+	return true
 
 func _configure_region(destination: String) -> void:
 	boat_travel_x=0.0
 	boat_travel_velocity=0.0
+	_cast_after_turn=false
 	current_region_id=destination
 	var profile:=_region_profile(destination)
 	collision_region=profile
+	cave_line.labyrinth=profile.лабіринт if profile!=null else null
+	cave_line.clear()
 	world_dimensions=MAP if profile==null else profile.розмір_океану
 	vessel_left_edge=0.0
 	vessel_right_edge=0.0
@@ -2128,6 +2242,10 @@ func _configure_region(destination: String) -> void:
 	map_ui.set_current_region(current_region_id)
 
 ## Travel is deliberately surface-only; deck, hull and rope remain one pose.
+var _cast_after_turn := false
+func _boat_turning() -> bool:
+	return is_ocean_region() and renderer.surface_view.uses_boat_3d() and renderer.surface_view.boat_3d.turning()
+
 func _advance_surface_boat(dt:float)->float:
 	if not is_ocean_region() or collision_region==null or mode!=SURFACE_AIM:
 		boat_travel_velocity=0.0
@@ -2138,8 +2256,11 @@ func _advance_surface_boat(dt:float)->float:
 		return 0.0
 	var right:bool=pressed.get(KEY_D,false) or pressed.get(KEY_RIGHT,false)
 	var left:bool=pressed.get(KEY_A,false) or pressed.get(KEY_LEFT,false)
-	var axis:=float(int(right)-int(left))
-	var target:=axis*collision_region.boat_cruise_speed
+	var axis:=0.0 if _cast_after_turn else float(int(right)-int(left))
+	# The boat sails bow first: it comes round before it gathers way.
+	var boat=renderer.surface_view.boat_3d
+	boat.steer(axis)
+	var target:float=axis*collision_region.boat_cruise_speed*smoothstep(-.45,.9,boat.facing()*axis)
 	var response:=collision_region.boat_acceleration if axis!=0.0 else collision_region.boat_braking
 	boat_travel_velocity=lerpf(boat_travel_velocity,target,1.0-exp(-response*dt))
 	if absf(boat_travel_velocity)<.05:boat_travel_velocity=0.0
@@ -2161,8 +2282,10 @@ func _update_voyage_anchor() -> void:
 	var boat=surface.boat_3d
 	var drift:float=collision_region.boat_drift(phase,boat_travel_x)
 	boat.set_sea_lift(surface.sea_lift())
+	drift+=crossing.shift()
+	boat.set_plunge(crossing.tilt(),crossing.roll(),crossing.seen_below())
 	boat.follow_sea(phase,drift+collision_region.центр_човна,wave,boat_travel_velocity/maxf(1.0,collision_region.boat_cruise_speed))
-	boat_pose=Transform2D(0.0,Vector2(drift,boat.heave()))
+	boat_pose=Transform2D(0.0,Vector2(drift,boat.heave()+crossing.sink()))
 	var span:Vector2=boat.hull_span()
 	vessel_left_edge=drift+span.x
 	vessel_right_edge=drift+span.y
@@ -2230,31 +2353,8 @@ func _travel_to_region(destination: String) -> void:
 		if map_ui.visible and not voyage_in_progress: map_ui.set_navigation_enabled(true)
 		return
 	voyage_in_progress=true
-	var previous:=water.snapshot()
-	var destination_name: String="Brasswater Harbor" if destination==REGION_HARBOR else _region_profile(destination).назва
-	await voyage_overlay.cover(destination_name)
-	var first_arrival:=tutorial_enforced and destination==REGION_WRECK and not _region_snapshots.has(destination)
-	var next: Dictionary=_region_snapshots.get(destination,{})
-	_region_snapshots[current_region_id]=_plain_region_snapshot(previous)
-	_region_snapshots.erase(destination)
-	_configure_region(destination)
-	water=WaterStock.new()
-	water.bind(self,next)
-	_reset_surface_for_travel()
-	var prepared:=await prepare_region_view()
-	if prepared:
-		# Start the briefing in the same checkpoint as the first arrival.
-		if first_arrival: _wreckwater_intro_page=0
-		# Exactly one durable travel checkpoint, after the destination is ready.
-		ledger.save_water_world(water.snapshot())
-	if not prepared or ledger.persistence_blocked:
-		# Genuine load/write failures never expose a partial target region.
-		ledger.water_world=previous.duplicate(true)
-		var restored:=_restore_region_from_save(previous)
-		water=WaterStock.new()
-		water.bind(self,restored)
-		_reset_surface_for_travel()
-		await prepare_region_view()
+	await voyage_overlay.cover("Brasswater Harbor" if destination==REGION_HARBOR else _region_profile(destination).назва)
+	if not await _change_region(destination):
 		await voyage_overlay.hold_title()
 		await voyage_overlay.uncover()
 		voyage_in_progress=false
@@ -2270,6 +2370,35 @@ func _travel_to_region(destination: String) -> void:
 	voyage_in_progress=false
 	_resume_after_treasure_modal()
 	_tutorial_check()
+
+## Everything between one place and the other, under a full cover. False when
+## the target could not be shown or saved: then the previous place is back.
+func _change_region(destination: String, by_pearl: bool=false) -> bool:
+	var previous:=water.snapshot()
+	if by_pearl: mermaid_story.cross()
+	var first_arrival:=tutorial_enforced and destination==REGION_WRECK and not _region_snapshots.has(destination)
+	var next: Dictionary=_region_snapshots.get(destination,{})
+	_region_snapshots[current_region_id]=_plain_region_snapshot(previous)
+	_region_snapshots.erase(destination)
+	_configure_region(destination)
+	water=WaterStock.new()
+	water.bind(self,next)
+	_reset_surface_for_travel()
+	var prepared:=await prepare_region_view()
+	if prepared:
+		# Start the briefing in the same checkpoint as the first arrival.
+		if first_arrival: _wreckwater_intro_page=0
+		# Exactly one durable travel checkpoint, after the destination is ready.
+		ledger.save_water_world(water.snapshot())
+	if prepared and not ledger.persistence_blocked: return true
+	# Genuine load/write failures never expose a partial target region.
+	ledger.water_world=previous.duplicate(true)
+	var restored:=_restore_region_from_save(previous)
+	water=WaterStock.new()
+	water.bind(self,restored)
+	_reset_surface_for_travel()
+	await prepare_region_view()
+	return false
 
 func _map_closed() -> void:
 	if voyage_in_progress or region_ready_pending:return

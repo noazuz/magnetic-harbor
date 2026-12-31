@@ -6,7 +6,7 @@ signal button_accepted
 signal destination_requested(destination: String)
 signal study_completed
 
-const ROUTE_REGIONS := ["harbor", "wreckwater", "opensea"]
+const ROUTE_REGIONS := ["harbor", "wreckwater", "opensea", "farsea"]
 
 @export_group("Переходи")
 @export_range(0.05, 0.6, 0.01) var open_duration: float = 0.24
@@ -21,6 +21,7 @@ var _destination_buttons: Array[Button] = []
 var _route_control
 var _boat_owned := false
 var _sea_unlocked := false
+var _far_unlocked := false
 var _study_enabled := false
 var _study_seconds := 3.0
 var _study_elapsed := 0.0
@@ -66,8 +67,13 @@ func set_open_sea_unlocked(unlocked: bool) -> void:
 	_sea_unlocked=unlocked
 	_refresh_destinations()
 
+## Only after the pearl has carried the boat there once.
+func set_far_sea_unlocked(unlocked: bool) -> void:
+	_far_unlocked=unlocked
+	_refresh_destinations()
+
 func _destination_unlocked(destination: String) -> bool:
-	return destination=="harbor" or (_boat_owned and (destination=="wreckwater" or (destination=="opensea" and _sea_unlocked)))
+	return destination=="harbor" or (_boat_owned and (destination=="wreckwater" or (destination=="opensea" and _sea_unlocked) or (destination=="farsea" and _far_unlocked)))
 
 func _refresh_destinations() -> void:
 	if is_instance_valid(_sea_point):

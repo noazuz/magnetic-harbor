@@ -38,7 +38,7 @@ resource_local_to_scene = true
 shader = ExtResource("gameplay_waves")
 shader_parameter/ocean_surface = true
 shader_parameter/pier_world_offset = Vector2(1322, 0)
-shader_parameter/strip_size = Vector2(2816, 26)
+shader_parameter/strip_size = Vector2(7040, 26)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sea_surface"]
 resource_local_to_scene = true
@@ -92,7 +92,7 @@ script = ExtResource("depth_shine")
 z_index = -16
 material = SubResource("ShaderMaterial_gameplay_waves")
 offset_top = 92.0
-offset_right = 2816.0
+offset_right = 7040.0
 offset_bottom = 118.0
 mouse_filter = 2
 
@@ -121,7 +121,7 @@ centered = false
 [node name="SeaSurface" type="ColorRect" parent="Surface"]
 material = SubResource("ShaderMaterial_sea_surface")
 offset_top = 66.0
-offset_right = 2816.0
+offset_right = 7040.0
 offset_bottom = 112.0
 mouse_filter = 2
 

@@ -16,6 +16,17 @@ func cover(destination_name: String) -> void:
 	await fade.finished
 	covered_at_usec=Time.get_ticks_usec()
 
+## Darkness that comes slowly, over a world that is still moving.
+func dim(amount: float) -> void:
+	title.text=""
+	visible=amount>0.0
+	modulate.a=clampf(amount,0.0,1.0)
+	covered_at_usec=Time.get_ticks_usec()
+
+func name_place(destination_name: String) -> void:
+	title.text=destination_name
+	covered_at_usec=Time.get_ticks_usec()
+
 func hold_title() -> void:
 	var remaining:=час_назви-float(Time.get_ticks_usec()-covered_at_usec)/1000000.0
 	if remaining>0.0:await get_tree().create_timer(remaining).timeout

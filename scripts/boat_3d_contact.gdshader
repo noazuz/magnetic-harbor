@@ -12,6 +12,8 @@ uniform float crest_amplitude = 1.2;
 
 uniform float sea_lift = 0.0;
 uniform float sunk_depth = 15.0;
+// How much of the hull colour the water takes away.
+uniform float sea_tint = .72;
 uniform bool pixel_art = true;
 // Ship pixels per game pixel.
 uniform float grid = 1.0;
@@ -49,7 +51,7 @@ void fragment() {
     float depth = p.y - sea_line(ocean_tidal_edge(p.x,phase_seconds,travel_speed,crest_amplitude,ocean_motion),sea_lift);
     vec3 body = ship.rgb/max(ship.a,.001);
     float submerged = smoothstep(-0.15,3.2,depth);
-    body = mix(body,vec3(.23,.49,.51),submerged*.72);
+    body = mix(body,vec3(.23,.49,.51),submerged*sea_tint);
     float opacity = ship.a*(1.0-smoothstep(1.0,sunk_depth,depth));
     float foam = (1.0-smoothstep(.1,1.3,abs(depth-.5)))*(.5+.18*sin(p.x*.32+phase_seconds*1.1+ocean_motion.z));
     body = mix(body,vec3(.56,.77,.72),foam);

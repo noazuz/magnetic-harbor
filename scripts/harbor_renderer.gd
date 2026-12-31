@@ -50,9 +50,8 @@ var cargo_atlas:Image
 var legacy_loose_texture:Texture2D
 @onready var brasswater_location: LocationScene = $"BrasswaterHarbor"
 @onready var wreckwater_location: LocationScene = $"Wreckwater"
-@onready var cave_location: LocationScene = $"Cave"
 @onready var open_sea_location: LocationScene = $"OpenSea"
-@onready var cave_darkness = cave_location.get_node("CaveDarkness")
+@onready var far_sea_location: LocationScene = $"FarSea"
 var active_location: LocationScene
 @onready var display: Sprite2D = $SeaweedAndBubbles
 @onready var effects: Sprite2D = $SplashAndCatch
@@ -144,14 +143,14 @@ func bind(state: State) -> void:
 	world_state = state
 	brasswater_location.bind(self,state)
 	wreckwater_location.bind(self,state)
-	cave_location.bind(self,state)
 	open_sea_location.bind(self,state)
+	far_sea_location.bind(self,state)
 	active_location=brasswater_location
 	wreckwater_location.deactivate()
-	cave_location.deactivate()
 	open_sea_location.deactivate()
+	far_sea_location.deactivate()
 	bay_3d.bring_to_life(self,state)
-	for location in [open_sea_location,wreckwater_location]:
+	for location in [far_sea_location,open_sea_location,wreckwater_location]:
 		_use_waters(location)
 		ocean_life.bind(state)
 		line_hunters.bind(state)
@@ -196,13 +195,13 @@ func bind(state: State) -> void:
 	frame_fx.bind(effects,State.MAP)
 
 ## Predators, gear, light and the 3D view belong to the hunting water in use.
-## The harbor and the cave keep the last one, which then stands idle.
+## The harbor keeps Wreckwater's, which then stands idle.
 func _use_waters(location: LocationScene) -> void:
 	ocean_life=location.get_node("OceanLife")
 	line_hunters=location.get_node("LineHunters")
 	expedition=location.get_node("Expedition")
 	depth_light=location.get_node("DepthLight")
-	wreck_3d=location.get_node("OpenSea3D" if location==open_sea_location else "Wreckwater3D")
+	wreck_3d=location.get_node("Wreckwater3D" if location==wreckwater_location else "OpenSea3D")
 
 ## Switch only the authored geography. Existing sprite/rig/HUD instances survive.
 func lively_bay() -> bool:
@@ -228,13 +227,12 @@ func set_voyage_region(profile: Region) -> void:
 	# owned scenes. The inactive scene cannot draw or process.
 	var phase:float=active_location.clock_phase() if is_instance_valid(active_location) else brasswater_location.clock_phase()
 	_region=profile
-	var in_cave:=profile!=null and world_state.current_region_id==State.REGION_CAVE
 	# Both hunting waters are built alike.
-	var in_wreck:=profile!=null and not in_cave
-	if in_wreck: _use_waters(open_sea_location if world_state.is_open_sea() else wreckwater_location)
+	var in_wreck:=profile!=null
+	if in_wreck: _use_waters(far_sea_location if world_state.is_far_sea() else (open_sea_location if world_state.is_open_sea() else wreckwater_location))
 	else: _use_waters(wreckwater_location)
-	active_location=cave_location if in_cave else (wreck_3d.get_parent() if in_wreck else brasswater_location)
-	for location in [brasswater_location,wreckwater_location,cave_location,open_sea_location]:
+	active_location=wreck_3d.get_parent() if in_wreck else brasswater_location
+	for location in [brasswater_location,wreckwater_location,open_sea_location,far_sea_location]:
 		if location!=active_location: location.deactivate()
 	surface_view=active_location.surface_view
 	wave_strip=active_location.wave_strip
@@ -665,6 +663,7 @@ func _fit_carry_terrain(point:Vector2)->Vector2:
 	var pos:=point
 	var cargo_left:float=world_state.tuning.left_water_limit if world_state.hook.y>=State.SURFACE else 0.0
 	pos.x=clampf(pos.x,cargo_left,world_state.world_extent().x-16)
+	if world_state.in_labyrinth(world_state.hook): return world_state.constrain_salvage(pos,8.0)
 	pos.y=minf(pos.y,world_state._cargo_ceiling(pos.x))
 	if world_state.is_ocean_region() and pos.y>=State.SURFACE:
 		pos=world_state.constrain_salvage(pos,12.0)
@@ -680,7 +679,7 @@ func _carry_path_clear(hook:Vector2, point:Vector2) -> bool:
 	var steps:=maxi(1,ceili(distance/3.0))
 	for i in range(1,steps+1):
 		var at:=hook.lerp(point,float(i)/steps)
-		if at.y<State.SURFACE: continue
+		if at.y<State.SURFACE or world_state.in_labyrinth(at): continue
 		var span:Vector2=world_state.ocean_water_span(at.y,0.0)
 		if at.x<span.x-.02 or at.x>span.y+.02 or at.y>world_state._bed(at.x)+.02:
 			return false
@@ -719,7 +718,7 @@ func _attachment(index: int, slot: int) -> Vector2:
 	var slope:=world_state._bed(coast_at_pickup.x+12)-world_state._bed(coast_at_pickup.x-12)
 	var tuck_side:=1.0 if slope>=0 else -1.0
 	if slot>0 and slot%2==0:tuck_side=-tuck_side
-	var clearance:=world_state.floor_for_magnet(world_state.hook.x)-world_state.hook.y
+	var clearance:=INF if world_state.in_labyrinth(world_state.hook) else world_state.floor_for_magnet(world_state.hook.x)-world_state.hook.y
 	var tuck:=1.0-smoothstep(0.0,22.0,clearance)
 	var side_pose:=world_state.hook+Vector2(tuck_side*(8.0+minf(slot*1.1,6.0))+angle,2.0+slot*.65)
 	pos=_close_carry_pose(pos.lerp(side_pose,tuck))
@@ -787,7 +786,7 @@ func _draw_actor(im: PixelCanvas) -> void:
 			handoff = smoothstep(0.0,12.0,world_state.hook.distance_to(world_state.home_anchor))
 		for j in range(world_state.carry.size()-1,-1,-1):
 			_draw_carried_find(im, world_state.water.kind(world_state.carry[j]), Vector2i(_attachment(world_state.carry[j],j).round()), handoff, world_state.carry[j])
-	if world_state.mode == State.SURFACE_AIM:
+	if world_state.mode == State.SURFACE_AIM and not world_state.crossing.active():
 		# Copper plumb marker sits on the actual ripple being chosen, not on a bottom item.
 		var x := roundi(world_state.aim_marker_x)
 		# On the open sea the mark rides the waves instead of a level line.
@@ -818,7 +817,6 @@ func place_camera() -> void:
 			ocean_environment.cover_camera(world_state.camera_offset)
 		depth_light.cover_camera(world_state.camera_offset)
 	if active_location==brasswater_location: bay_3d.present(world_state.camera_offset,active_location.clock_phase(),world_state.phase)
-	if active_location==cave_location: cave_darkness.set_magnet_position(world_state.hook)
 
 func _raster_origin() -> Vector2i:
 	return Vector2i(world_state.camera_offset.round()).clamp(Vector2i(0,-roundi(world_state.sky_room())), world_state.world_extent()-State.VIEW)

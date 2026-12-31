@@ -864,6 +864,7 @@ func _random_anchor(index: int, generation: int, vanished: Vector2 = Vector2.INF
 
 func _bounded(p: Vector2) -> Vector2:
 	var x := clampf(p.x, game.tuning.left_water_limit, game.world_extent().x-game.tuning.right_edge_padding)
+	if game.is_ocean_region() and game.in_labyrinth(p): return game.constrain_salvage(p,12.0)
 	var bounded:=Vector2(x, clampf(p.y, game.SURFACE + WORLD_MARGIN, game._cargo_ceiling(x)))
 	return game.constrain_salvage(bounded,12.0) if game.is_ocean_region() else bounded
 

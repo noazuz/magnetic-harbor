@@ -24,6 +24,10 @@
 [ext_resource type="AudioStream" path="res://assets/audio/open_sea_storm.wav" id="open_sea_storm"]
 [ext_resource type="AudioStream" path="res://assets/audio/open_sea_wind.wav" id="open_sea_wind"]
 [ext_resource type="AudioStream" path="res://assets/audio/thunder.wav" id="thunder"]
+[ext_resource type="AudioStream" path="res://assets/audio/mermaid_song.wav" id="mermaid_song"]
+[ext_resource type="AudioStream" path="res://assets/audio/pearl_pull.wav" id="pearl_pull"]
+[ext_resource type="AudioStream" path="res://assets/audio/mine_beep.wav" id="mine_beep"]
+[ext_resource type="AudioStream" path="res://assets/audio/mine_blast.wav" id="mine_blast"]
 
 [node name="GameAudio" type="Node"]
 script = ExtResource("script")
@@ -57,6 +61,28 @@ volume_db = -13.0
 bus = &"Harbor"
 stream = ExtResource("open_sea_wind")
 volume_db = -20.0
+
+[node name="MermaidSong" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("mermaid_song")
+volume_db = -9.0
+
+[node name="PearlPullSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("pearl_pull")
+volume_db = -7.0
+
+[node name="MineBeepSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("mine_beep")
+volume_db = -15.0
+max_polyphony = 3
+
+[node name="MineBlastSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("mine_blast")
+volume_db = -7.0
+max_polyphony = 3
 
 [node name="ThunderSound" type="AudioStreamPlayer" parent="."]
 bus = &"Harbor"

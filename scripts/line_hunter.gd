@@ -104,6 +104,8 @@ var room_retry := 0.0
 var knock_left := 0.0
 ## Travelling unseen inside a shoal (scripts/expedition.gd).
 var hidden := false
+## Raised in the caves: never waits long, never rests long.
+var wild := false
 # Shock injury is local to this predator, never part of the player's line damage.
 var vitality := 1.0
 var shock_flash := 0.0

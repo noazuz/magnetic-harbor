@@ -18,6 +18,8 @@ const BoatSeaMotion = preload("res://scripts/boat_sea_motion.gd")
 	set(value):
 		профіль_дна=value
 		_floor_ready=false
+## Ходи всередині гори, яких не описують боки та дно; порожньо, якщо їх немає.
+@export var лабіринт: Resource
 @export_group("Знахідки")
 ## Materials are stable inventory IDs. The repeated list is a weighted pool.
 @export var ваги_знахідок := PackedInt32Array([0,4,0,4,2,3,4,0,5,1,4,3,2,0,4,5,3,0,2,4,1,0])
@@ -66,6 +68,7 @@ var _left_rows:=PackedInt32Array()
 var _right_rows:=PackedInt32Array()
 var _floor_ready:=false
 var _floor_shallowest:=0.0
+var _floor_deepest:=0.0
 var _floor_columns:=PackedFloat32Array()
 var _decor_rows:Array[PackedVector4Array]=[]
 var _tallest_loot:=-1.0
@@ -87,6 +90,9 @@ func _index_floor()->void:
 	_floor_shallowest=float(розмір_океану.y-160)
 	for vertex in профіль_дна:
 		_floor_shallowest=minf(_floor_shallowest,vertex.y)
+	_floor_deepest=_floor_shallowest if профіль_дна.is_empty() else 0.0
+	for vertex in профіль_дна:
+		_floor_deepest=maxf(_floor_deepest,vertex.y)
 	_floor_columns.resize(розмір_океану.x)
 	for x in range(розмір_океану.x):
 		_floor_columns[x]=float(floor_height(float(x)))
@@ -95,6 +101,11 @@ func _index_floor()->void:
 func shallowest_floor()->float:
 	if not _floor_ready:_index_floor()
 	return _floor_shallowest
+
+## The very bottom of the location, for regions whose bed rises into hills.
+func deepest_floor()->float:
+	if not _floor_ready:_index_floor()
+	return _floor_deepest
 
 func _index_decor()->void:
 	_decor_rows.clear()
@@ -217,12 +228,16 @@ func contains_water(point: Vector2, radius: float = 0.0) -> bool:
 
 func floor_height(x: float) -> int:
 	if профіль_дна.is_empty(): return розмір_океану.y-160
-	for i in range(1,профіль_дна.size()):
-		var a:=профіль_дна[i-1]
-		var b:=профіль_дна[i]
-		if x<=b.x:
-			return roundi(lerpf(a.y,b.y,clampf((x-a.x)/maxf(1.0,b.x-a.x),0.0,1.0)))
-	return roundi(профіль_дна[-1].y)
+	var hi:=профіль_дна.size()-1
+	if hi<1 or x>профіль_дна[hi].x: return roundi(профіль_дна[-1].y)
+	var lo:=0
+	while hi-lo>1:
+		var mid:=(hi+lo)>>1
+		if профіль_дна[mid].x<x:lo=mid
+		else:hi=mid
+	var a:=профіль_дна[lo]
+	var b:=профіль_дна[hi]
+	return roundi(lerpf(a.y,b.y,clampf((x-a.x)/maxf(1.0,b.x-a.x),0.0,1.0)))
 func boat_x_offset() -> float:
 	return roundf(розмір_океану.x*0.5-центр_човна)
 func bob_offset(time: float) -> float:
@@ -249,7 +264,7 @@ func boat_drift(time:float,travel_x:float=0.0) -> float:
 ## Only the tiny starter quota is reachable with basic gear. Every other
 ## find samples the entire actual legal water area, across all depths.
 @export_range(1,8,1) var starter_scrap_count:int=3
-@export_range(8,72,1) var open_water_stock_count:int=56
+@export_range(8,160,1) var open_water_stock_count:int=56
 @export_range(0.0,1.0,.01) var open_water_scrap_fraction:float=.35
 @export_range(40.0,150.0,1.0) var starter_depth_limit:float=94.0
 ## Time margin for the BASIC, near-surface starter placement only.
@@ -264,6 +279,9 @@ func boat_drift(time:float,travel_x:float=0.0) -> float:
 	set(value):
 		decor_footprints=value
 		_decor_rows.clear()
+## Lights of the living rock: x, y, reach and 1 for the ember of a hot vent,
+## 0 for a cold glow. Written by the terrain generator of the location.
+@export var glow_sites:=PackedVector4Array()
 @export var loot_half_extents:=PackedVector2Array():
 	set(value):
 		loot_half_extents=value
@@ -319,7 +337,7 @@ func sample_kind(starter:bool,rng:RandomNumberGenerator) -> int:
 func for_dive(base: Tuning) -> Tuning:
 	var local: Tuning=base.duplicate(true)
 	var starters:=clampi(starter_scrap_count,1,8)
-	var slots:=starters+clampi(open_water_stock_count,8,72)
+	var slots:=starters+clampi(open_water_stock_count,8,160)
 	local.spawn_capacity=slots
 	local.starter_quota=starters
 	local.shallow_drift_sites=PackedInt32Array()

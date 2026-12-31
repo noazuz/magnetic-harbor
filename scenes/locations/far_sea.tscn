@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/locations/open_sea.tscn" id="open_sea"]
+[ext_resource type="Resource" path="res://balance/far_sea.tres" id="profile"]
+
+[node name="FarSea" instance=ExtResource("open_sea")]
+профіль_локації = ExtResource("profile")
+
+[node name="OpenSea3D" parent="." index="1"]
+"рельєф" = false

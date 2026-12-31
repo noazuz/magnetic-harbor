@@ -55,8 +55,17 @@ func configure(profile: Resource) -> void:
 	var ground:=Image.create(extent.x,1,false,Image.FORMAT_RF)
 	for x in range(extent.x): ground.set_pixel(x,0,Color(float(profile.floor_height(x)),0.0,0.0))
 	_light.set_shader_parameter("contours",ImageTexture.create_from_image(sides))
-	_light.set_shader_parameter("floor_map",ImageTexture.create_from_image(ground))
+	var bed:=ImageTexture.create_from_image(ground)
+	_light.set_shader_parameter("floor_map",bed)
+	_dark.set_shader_parameter("floor_map",bed)
+	_dark.set_shader_parameter("world_width",float(extent.x))
 	_light.set_shader_parameter("world_size",Vector2(extent))
+	# Passages inside a mountain let the light through.
+	var maze=profile.лабіринт
+	_light.set_shader_parameter("maze",maze.walls if maze!=null else null)
+	var area:=Vector4(maze.walls_area.position.x,maze.walls_area.position.y,maze.walls_area.size.x,maze.walls_area.size.y) if maze!=null else Vector4.ZERO
+	_light.set_shader_parameter("maze_area",area)
+	_dark.set_shader_parameter("maze_area",area)
 
 func clear() -> void:
 	_places.clear()

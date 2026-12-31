@@ -21,8 +21,9 @@ var pulley_anchor := Vector2(PULLEY)
 var home_anchor := HOME
 const REGION_HARBOR := "harbor"
 const REGION_WRECK := "wreckwater"
-const REGION_CAVE := "cave"
 const REGION_OPEN := "opensea"
+## Beyond the pearl. A working id: name and look of the place are still open.
+const REGION_FAR := "farsea"
 const OceanProfile = preload("res://scripts/voyage_region.gd")
 var collision_region: OceanProfile
 var current_region_id: String = REGION_HARBOR
@@ -39,8 +40,11 @@ func surface_camera_offset() -> Vector2:
 ## Extra sky above the boat, in pixels: the camera rests that much higher.
 func sky_room() -> float:
 	return collision_region.небо_над_човном if is_ocean_region() and collision_region!=null else 0.0
+## The crane stands at the stern: right of the hull until the boat turns round.
+func crane_side() -> float:
+	return -1.0 if home_anchor.x<(vessel_left_edge+vessel_right_edge)*.5 else 1.0
 func default_cast_x() -> float:
-	return home_anchor.x+110.0 if is_ocean_region() else CAST_DEFAULT_X
+	return home_anchor.x+110.0*crane_side() if is_ocean_region() else CAST_DEFAULT_X
 func min_cast_x_for(cable: float) -> float:
 	if not is_ocean_region(): return tuning.cast_min_x
 	return maxf(surface_camera_offset().x+CAST_RIGHT_MARGIN,pulley_anchor.x-cable*tuning.cast_reach_per_line_pixel)
@@ -59,7 +63,7 @@ func normalize_cast_x(x: float) -> float:
 	return clampf(target,min_cast_x(),max_cast_x())
 
 func is_ocean_region() -> bool:
-	return current_region_id in [REGION_WRECK,REGION_CAVE,REGION_OPEN]
+	return current_region_id in [REGION_WRECK,REGION_OPEN,REGION_FAR]
 
 ## Wreckwater alone: Ironjaw, falling wrecks and the parts of the compass.
 func is_wreck_region() -> bool:
@@ -67,11 +71,14 @@ func is_wreck_region() -> bool:
 
 ## No land in sight: its own weather and its own hunters.
 func is_open_sea() -> bool:
-	return current_region_id==REGION_OPEN
+	return current_region_id in [REGION_OPEN,REGION_FAR]
+
+func is_far_sea() -> bool:
+	return current_region_id==REGION_FAR
 
 ## Waters with predators, expedition gear, dive events and a lantern.
 func is_hunting_region() -> bool:
-	return current_region_id in [REGION_WRECK,REGION_OPEN]
+	return current_region_id in [REGION_WRECK,REGION_OPEN,REGION_FAR]
 
 var lifting := false
 var cargo_attachment_offset := Vector2(0,10)
@@ -146,6 +153,16 @@ var line_grips: Array[Dictionary] = []
 var carry: Array[int] = []
 ## Unique Wreckwater valuables on the magnet; see scripts/expedition.gd.
 var special_cargo: Array = []
+## Expedition.Kind.PEARL. The pearl clings by itself and takes no place.
+const PEARL := 10
+## The hull is being dragged under and stays in the picture down there.
+var plunging := false
+
+func pearl_on_magnet() -> bool:
+	for item in special_cargo:
+		if item.kind==PEARL: return true
+	return false
+
 var water := WaterStock.new()
 var spawn_rate := 1.0
 var caught_from: Dictionary = {}
@@ -178,9 +195,20 @@ func open_water_columns(top:float,bottom:float) -> Vector2:
 	var span:=collision_region.open_columns(top,bottom)
 	return Vector2(maxf(span.x,tuning.left_water_limit),minf(span.y,world_dimensions.x-tuning.right_edge_padding))
 
+const CaveLine = preload("res://scripts/cave_line.gd")
+## The line's way through the passages of a mountain, where there are any.
+var cave_line := CaveLine.new()
+
+## Inside a mountain, where neither its bed nor its cliffs mean anything.
+func in_labyrinth(point: Vector2, radius: float = 0.0) -> bool:
+	return cave_line.labyrinth!=null and cave_line.labyrinth.holds(point,radius)
+
 func constrain_salvage(point: Vector2, radius: float = 12.0) -> Vector2:
 	if collision_region == null:
 		return point
+	# Whatever is dragged through a passage belongs to that passage.
+	if cave_line.labyrinth!=null and cave_line.labyrinth.near(point) and cave_line.labyrinth.room(point)>-20.0 and not collision_region.contains_water(point,0.0):
+		return cave_line.labyrinth.project(point,radius)
 	var result := point
 	if collision_region.above_floor(point, radius):
 		# Clear of the bed: only the walls can act, and one projection is final.
@@ -238,7 +266,7 @@ func treasure_rotation() -> float:
 
 
 func cargo_count() -> int:
-	return carry.size()+special_cargo.size()+int(treasure_attached)
+	return carry.size()+special_cargo.size()-int(pearl_on_magnet())+int(treasure_attached)
 
 func _depth_band(y: float) -> int:
 	return clampi(floori((y-SURFACE)/DEPTH_BAND_PX), 0, DEPTH_BANDS-1)
@@ -281,7 +309,7 @@ func downward_ceiling_at(x: float) -> float:
 func descent_limit_reason() -> DescentLimit:
 	if mode!=DIVING or lifting or hook.y<SURFACE:
 		return DescentLimit.NONE
-	var floor_y := floor_for_magnet(hook.x)
+	var floor_y := INF if cave_line.active() else floor_for_magnet(hook.x)
 	var rope_y := tether_depth_at(hook.x)
 	if floor_y<=rope_y+0.5 and hook.y>=floor_y-0.5:
 		return DescentLimit.SEABED

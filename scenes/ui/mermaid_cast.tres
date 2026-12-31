@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue_cast.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://scenes/ui/ostap_frames.tres" id="2"]
+[ext_resource type="PackedScene" path="res://art/models/mermaid_portrait.glb" id="3"]
+
+[resource]
+script = ExtResource("1")
+speaker_name = "Mermaid"
+acting_frames = ExtResource("2")
+voice_pitch = 1.32
+motion_scale = 1.4
+portrait_model = ExtResource("3")
+eye_place = Vector3(0.272, 0.015, 0.515)
+eye_size = 0.212
+iris_color = Color(0.13, 0.5, 0.47, 1)
+lid_color = Color(0.86, 0.63, 0.51, 1)
+lip_color = Color(0.72, 0.33, 0.31, 1)
+head_turn = Vector3(0.02, -0.2, 0.05)

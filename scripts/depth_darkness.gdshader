@@ -12,6 +12,10 @@ uniform float dark_full = 1450.0;
 uniform float darkness = 0.97;
 uniform float elapsed = 0.0;
 uniform vec2 lamp;
+// Inside the mountain of the labyrinth no daylight is left at any depth.
+uniform sampler2D floor_map : filter_linear, repeat_disable;
+uniform float world_width = 1.0;
+uniform vec4 maze_area = vec4(0.0);
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -32,6 +36,12 @@ void fragment() {
 	vec3 scene = texture(screen, SCREEN_UV).rgb;
 	float depth = p.y - surface_y;
 	float dark = smoothstep(0.0, 1.0, (depth - dark_from) / max(1.0, dark_full - dark_from)) * darkness;
+	if (maze_area.z > 0.0) {
+		vec2 in_box = (p - maze_area.xy) / maze_area.zw;
+		float edge = smoothstep(0.0, .05, min(min(in_box.x, 1.0 - in_box.x), min(in_box.y + .06, 1.0 - in_box.y)));
+		float bed = texture(floor_map, vec2(p.x / world_width, .5)).r;
+		dark = max(dark, darkness * edge * smoothstep(4.0, 80.0, p.y - bed));
+	}
 	vec3 light = texture(light_map, UV).rgb;
 	light = light * light * 2.0 * smoothstep(-2.0, 14.0, depth);
 	// Red goes first, the last thing left is a trace of blue.

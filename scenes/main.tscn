@@ -18,6 +18,11 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/voyage_transition.tscn" id="voyage_transition"]
 [ext_resource type="PackedScene" path="res://scenes/ui/world_map.tscn" id="world_map"]
 [ext_resource type="PackedScene" path="res://scenes/ui/talent_tree.tscn" id="talents"]
+[ext_resource type="Script" path="res://scripts/pearl_lens.gd" id="pearl_lens"]
+[ext_resource type="Shader" path="res://scripts/pearl_lens.gdshader" id="pearl_lens_shader"]
+
+[sub_resource type="ShaderMaterial" id="pearl_glass"]
+shader = ExtResource("pearl_lens_shader")
 
 [node name="MagneticHarbor" type="Node2D" unique_id=1705408065]
 script = ExtResource("game")
@@ -62,6 +67,20 @@ anchors_preset = 0
 [node name="TalentTree" parent="Interface" instance=ExtResource("talents")]
 layout_mode = 3
 anchors_preset = 0
+
+[node name="LensLayer" type="CanvasLayer" parent="."]
+layer = 3
+
+[node name="PearlLens" type="ColorRect" parent="LensLayer"]
+visible = false
+material = SubResource("pearl_glass")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("pearl_lens")
 
 [node name="MenuLayer" type="CanvasLayer" parent="." unique_id=343935665]
 layer = 5

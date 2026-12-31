@@ -277,6 +277,7 @@ func _seed_swimmers() -> void:
 		var x:=lerpf(span.x,span.y,(float(id%5)+1.0)/6.0)
 		jelly_states.append(Swimmer.new({"id":id,"p":Vector2(x,y),"v":Vector2(rnd.randf_range(-4.0,4.0),0.0),"phase":rnd.randf_range(0,TAU),"base_y":base_y,"speed":rnd.randf_range(2.3,5.5),"dir":1.0 if id%2 else -1.0}))
 
+	if world.is_open_sea(): _seed_wide_sea(rnd)
 	for i in range(fish_states.size()):
 		var group:int=fish_states[i].group
 		if not _shoal_members.has(group):_shoal_members[group]=[]
@@ -286,6 +287,25 @@ func _seed_swimmers() -> void:
 	for i in range(jelly_states.size()):
 		jelly_states[i].p = _swimmer_origin(jelly_states[i].p, 22.0)
 		_move_index(-i - 1, jelly_states[i].p)
+
+## More shoals and jellies for the open sea, spread over its whole width.
+func _seed_wide_sea(rnd:RandomNumberGenerator) -> void:
+	var bottom:float=world.collision_region.deepest_floor()-160.0
+	for shoal in range(12):
+		var group:=20+shoal
+		var base_y:=lerpf(190.0,bottom,(float(shoal*5%12)+rnd.randf())/12.0)
+		var span:=world.ocean_water_span(base_y,30.0)
+		var center:=lerpf(span.x+90.0,span.y-90.0,(float(shoal)+rnd.randf())/12.0)
+		var heading:=1.0 if shoal%2==0 else -1.0
+		for member in range(5):
+			var speed:=rnd.randf_range(9.0,22.0)
+			var at:=Vector2(center+float(member)*21.0-42.0+rnd.randf_range(-7.0,7.0),base_y+rnd.randf_range(-24.0,24.0))
+			fish_states.append(Swimmer.new({"id":fish_states.size(),"species":shoal%3,"group":group,"p":at,"v":Vector2(heading*speed,0),"dir":heading,"speed":speed,"phase":rnd.randf_range(0,TAU),"base_y":base_y}))
+	for extra in range(18):
+		var base_y:=lerpf(260.0,bottom,(float(extra*7%18)+rnd.randf())/18.0)
+		var span:=world.ocean_water_span(base_y,22.0)
+		var at:=Vector2(lerpf(span.x+40.0,span.y-40.0,(float(extra)+rnd.randf())/18.0),base_y)
+		jelly_states.append(Swimmer.new({"id":jelly_states.size(),"p":at,"v":Vector2(rnd.randf_range(-4.0,4.0),0.0),"phase":rnd.randf_range(0,TAU),"base_y":base_y,"speed":rnd.randf_range(2.3,5.5),"dir":1.0 if extra%2 else -1.0}))
 
 func _swimmer_origin(point: Vector2, radius: float) -> Vector2:
 	var profile: Region = world.collision_region

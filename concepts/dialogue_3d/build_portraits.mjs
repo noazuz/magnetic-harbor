@@ -1,5 +1,5 @@
 // 3D portraits of the speakers for the dialogue card.
-// Usage: node concepts/dialogue_3d/build_portraits.mjs  -> art/models/pasha.glb, art/models/ostap.glb
+// Usage: node concepts/dialogue_3d/build_portraits.mjs  -> art/models/pasha.glb, ostap.glb, mermaid_portrait.glb
 // Every part is sculpted as a distance field with soft joints and meshed with
 // surface nets. Normals come from the field itself; COLOR_0 holds the paint and
 // its alpha the baked occlusion of the whole bust.
@@ -104,8 +104,8 @@ function face(o) {
     const p = mirror(q);
     let d = egg(p, [0, .30, -.12], [.73, .77, .85]);
     d = smin(d, egg(p, [0, -.16, .13], [o.wide, .74, .62]), .22);
-    d = smin(d, cone(p, [.50, -.36, -.02], [.17, -.80, .44], .15, .15), .24);
-    d = smin(d, ball(p, [0, -.79, .47], o.chin), .20);
+    d = smin(d, cone(p, [o.jaw ? .43 : .50, -.36, -.02], [o.jaw ? .12 : .17, o.chinAt ?? -.80, .44], o.jaw ?? .15, o.jaw ?? .15), .24);
+    d = smin(d, ball(p, [0, o.chinAt ?? -.79, .47], o.chin), .20);
     d = smin(d, ball(p, [.37, -.10, .44], o.cheek), .20);
     d = smin(d, chain(p, [[0, .20, .66], [.25, .235, .62], [.45, .15, .45]], [.10, .11, .09]), .13);
     // Sockets and a thin living lid around each eyeball.
@@ -115,9 +115,9 @@ function face(o) {
     const arch = up > 0 ? o.lid[1] * (1 - abs(ex) ** 2.2) : o.lid[2] * (1 - ex * ex);
     if (p[2] > eye[2]) d = smax(d, -(max(abs(up) - max(arch, 0), abs(ex) * o.lid[0] - o.lid[0]) * .7), .012);
     // Nose.
-    d = smin(d, chain(p, [[0, .15, .68], [0, -.02, .77], [0, -.20, .87]], [.06, .068, o.nose]), .085);
-    d = smin(d, egg(p, [.070 + o.nose * .28, -.240, .80], [.056, .050, .080]), .05);
-    d = smax(d, -egg(p, [.055, -.292, .845], [.030, .018, .04]), .02);
+    d = smin(d, chain(p, [[0, .15, .68], [0, -.02, .77], [0, -.20 + (o.snub ?? 0), .87 - (o.snub ?? 0) * .5]], [.06, .068 - (o.snub ?? 0) * .3, o.nose]), .085);
+    d = smin(d, egg(p, [.070 + o.nose * .28 - (o.snub ?? 0) * .35, -.240 + (o.snub ?? 0), .80], [.056 - (o.snub ?? 0) * .25, .050 - (o.snub ?? 0) * .2, .080]), .05);
+    d = smax(d, -egg(p, [.055 - (o.snub ?? 0) * .3, -.292 + (o.snub ?? 0), .845], [.030 - (o.snub ?? 0) * .2, .018 - (o.snub ?? 0) * .1, .04]), .02);
     // Soft pads where the lips are painted, and the hollow under them.
     d = smin(d, chain(p, [[0, -.445, .755], [.10, -.452, .73], [.20, -.462, .65]], [.045, .036, .012]), .06);
     d = smin(d, chain(p, [[0, -.525, .745], [.09, -.518, .722], [.17, -.490, .66]], [.050, .040, .010]), .06);
@@ -127,7 +127,7 @@ function face(o) {
     ear = smax(ear, -egg(p, [.825, .035, -.055], [.05, .125, .075]), .035);
     ear = smin(ear, egg(p, [.765, .02, -.10], [.03, .06, .05]), .03);
     d = smin(d, ear, .05);
-    d = smin(d, cone(p, [0, -.70, -.16], [0, -1.55, -.26], .335, .37), .10);
+    d = smin(d, cone(p, [0, -.70, -.16], [0, -1.55, -.26], ...(o.neck ?? [.335, .37])), .10);
     if (o.wrinkles) {
       for (let i = 0; i < 3; i++) d = smax(d, -cone(p, [0, .385 + i * .085, .74 - i * .055], [.33, .37 + i * .085, .60 - i * .055], .009, .004), .035);
       d = smax(d, -chain(p, [[.115, -.19, .79], [.20, -.30, .69], [.25, -.40, .60]], [.012, .016, .008]), .05);
@@ -335,6 +335,67 @@ function ostap() {
     eyes: o };
 }
 
+function mermaid() {
+  seed = 63;
+  const o = { eye: [.272, .015, .515], ball: .212, lid: [.184, .112, .068], snub: .05, wide: .515, chin: .120, chinAt: -.735, cheek: .200, nose: .044, ruddy: .35, stubble: 0, jaw: .13, neck: [.250, .285] };
+  const skin = face(o);
+  // Parted in the middle, then long wet waves over both shoulders.
+  const cap = q => {
+    const p = mirror(q);
+    let d = egg(p, [0, .36, -.18], [.80, .80, .88]);
+    d = smax(d, -max(-(p[2] - .06), p[1] - (.70 - .95 * step(.10, .80, p[0]))), .06);
+    d = smax(d, -(p[1] + .55 + .2 * p[2]), .06);
+    return smax(d, -(.05 - abs(q[0])) - 4 * step(.75, .5, p[1]), .08);
+  };
+  const list = [];
+  for (const s of [-1, 1]) for (let i = 0; i < 30; i++) {
+    const t = i / 29, back = mix(.34, -.95, t), wave = span(.05, .11), ph = span(0, 6), end = -span(1.9, 2.55), out = mix(.66, .30, Math.max(0, t - .5) * 2);
+    const pts = [[s * .03, 1.08 - .30 * step(.35, 0, t) - .12 * t, mix(.62, -.75, t)], [s * mix(.40, .46, t), .86 - .20 * step(.3, 0, t), mix(.62, -.95, t)], [s * (out + .10), .34, mix(.42, -1.02, t)]];
+    for (let k = 1; k <= 7; k++) {
+      const u = k / 7, y = .38 + (end - .38) * u, front = step(.45, 1, u) * (t < .55 ? 1 : 0);
+      pts.push([s * (out + .20 + .16 * step(.4, .8, u) - .16 * front * t + wave * sin(u * 9 + ph)), y, back * (1 - .45 * u) + .58 * front * (1 - t) + wave * cos(u * 8 + ph)]);
+    }
+    list.push(strand(pts, [.06, .11, .125, .12, .115, .11, .10, .085, .06, .015].map(v => v * span(.85, 1.1))));
+  }
+  const locks = strands(list), hair = p => smax(smin(cap(p), locks(p), .04), -egg(p, [0, -.24, .60], [.58, .74, .50]), .06);
+  const brows = q => {
+    const p = mirror(q); let d = 9;
+    for (let i = 0; i < 8; i++) { const t = i / 7, x = mix(.125, .43, t), h = .318 + .030 * sin(PI * t) - .058 * t * t, z = .772 - .30 * t * t; d = smin(d, cone(p, [x, h - .006, z], [x + .07, h + .012 - .05 * t, z - .05 * t], mix(.024, .017, t), .010), .02); }
+    return d;
+  };
+  // Fins where the ears would be.
+  const fins = q => {
+    const p = mirror(q); let d = 9;
+    for (let i = 0; i < 5; i++) { const a = mix(1.15, -.55, i / 4), l = [.34, .46, .50, .42, .28][i]; d = min(d, cone(p, [.74, .02, .02], [.74 + cos(a) * l, .02 + sin(a) * l, -.10], .034, .010)); }
+    const u = p[0] - .74, v = p[1] - .02, r = hypot(u, v), a = atan2(v, u), web = max(abs(p[2] - .02 + .24 * r) - .012, r - .37 - .05 * cos(a * 13), abs(a - .3) * .5 - .42);
+    return smin(d, web, .02);
+  };
+  // A close garment of fish scales up to the collarbone.
+  const shape = q => {
+    const p = mirror(q);
+    let d = cone(p, [.20, -1.84, -.22], [.84, -1.98, -.22], .35, .29);
+    d = smin(d, egg(p, [0, -2.7, -.16], [.88, 1.05, .52]), .25);
+    d = smin(d, cone(p, [.92, -2.04, -.22], [1.10, -3.1, -.06], .28, .22), .10);
+    return smin(d, cone(p, [0, -1.30, -.20], [0, -1.62, -.22], .315, .42), .16);
+  };
+  const scale = p => { const a = atan2(p[0], p[2] + .3) * 6.5, row = p[1] * 6.2, odd = Math.floor(row) & 1, u = a + odd * .5, fu = u - Math.floor(u) - .5, fv = row - Math.floor(row); return [clamp(1 - hypot(fu * 1.6, fv * 1.05), 0, 1), Math.floor(u) * 3.1 + Math.floor(row) * 7.7]; };
+  const top = p => smax(shape(p) - .035 * scale(p)[0], -(egg(p, [0, -1.16, .02], [.42, .22, .60])), .03);
+  const collar = p => { const x = p[0], y = p[1] + 1.255 - .10 * (p[2] + .2), z = p[2] + .20, a = atan2(z, x), r = hypot(x, z); return hypot(r - .318, y) - .030 - .010 * cos(a * 16); };
+  const pearls = p => { let d = 9; for (let i = 0; i < 19; i++) { const a = mix(-.35, PI + .35, i / 18), s = sin(a), x = cos(a) * .43, y = -1.35 - .30 * max(0, s), z = -.20 + .60 * s; d = min(d, ball(p, [x, y, z], i === 9 ? .082 : .048)); } return d; };
+  return {
+    name: 'mermaid_portrait', all: [skin, hair, top, collar],
+    head: [
+      ['Skin', skin, [-.95, -1.5, -1.05], [.95, 1.15, 1.05], .027, skinPaint(hex('e3b092'), o)],
+      ['Hair', hair, [-1.45, -2.75, -1.35], [1.45, 1.4, 1.05], .032, p => blend(hairPaint(hex('6a2418'), hex('c9622f'))(p), hex('2f8f86'), .75 * step(-1.1, -2.3, p[1]))],
+      ['Brows', brows, [-.6, .1, .3], [.6, .45, .9], .011, () => hex('6d2f1d')],
+      ['Fins', fins, [-1.35, -.55, -.35], [1.35, .65, .2], .014, p => blend(hex('2f9c92'), hex('e6b56a'), step(.95, 1.25, abs(p[0])))]],
+    body: [
+      ['Coat', top, [-1.5, -2.95, -.95], [1.5, -1.1, .75], .027, p => { const [k, id] = scale(p), n = hash(id, 3, 1); return blend(blend(hex('17555c'), hex('3fae9c'), .25 + .6 * n), hex('d8c27a'), .30 * step(.45, .1, k)); }],
+      ['Trim', collar, [-.5, -1.5, -.75], [.5, -1.1, .35], .013, () => hex('c9a45c')],
+      ['Buttons', pearls, [-.7, -1.8, -.6], [.7, -1.3, .65], .013, () => hex('e9e4dc')]],
+    eyes: o };
+}
+
 // --- glTF -----------------------------------------------------------------
 function write(who) {
   const chunks = [], views = [], acc = [], meshes = [], nodes = [], mats = [];
@@ -368,5 +429,8 @@ function write(who) {
   const bin = Buffer.concat(chunks), u = (...v) => { const b = Buffer.alloc(v.length * 4); v.forEach((x, i) => b.writeUInt32LE(x, i * 4)); return b; };
   writeFileSync(join(ROOT, who.name + '.glb'), Buffer.concat([u(0x46546C67, 2, 28 + j.length + bin.length), u(j.length, 0x4E4F534A), j, u(bin.length, 0x004E4942), bin]));
 }
-const only = process.argv[2];
-for (const make of [pasha, ostap]) if (!only || make.name === only) write(make());
+export { egg, ball, cone, chain, smin, smax, mix, step, clamp, blend, hex, hash, noise, net, strand, strands, mirror, write };
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const only = process.argv[2];
+  for (const make of [pasha, ostap, mermaid]) if (!only || make.name === only) write(make());
+}

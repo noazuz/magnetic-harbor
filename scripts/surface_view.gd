@@ -117,7 +117,7 @@ func region_ready(profile:Region) -> bool:
 func present(time: float, origin: Vector2i) -> void:
 	t = time
 	_sky_on_screen=origin.y<sky.get_height()
-	visible=origin.y<maxi(VISIBLE_SHORE_DEPTH,pier.get_height())
+	visible=origin.y<maxi(VISIBLE_SHORE_DEPTH,pier.get_height()) or bool(get_parent().world_state.plunging)
 	# Physical anchor and day/night clock keep advancing in their owners.
 	# Do not update unseen boat textures, lamp, foam or shader parameters.
 	if not visible:return
@@ -155,7 +155,7 @@ func present(time: float, origin: Vector2i) -> void:
 		boat_3d.set_sea_lift(sea_lift())
 		boat_3d.present(state,day_night.phase if day_night!=null else 0.25,time,get_parent().boat_wave_parameters(),ocean_motion)
 	_sky_on_screen = origin.y < sky.get_height()
-	visible = origin.y<maxi(VISIBLE_SHORE_DEPTH, pier.get_height())
+	visible = origin.y<maxi(VISIBLE_SHORE_DEPTH, pier.get_height()) or bool(get_parent().world_state.plunging)
 ## Sky, shoreline and pier are different editable sprites. The two sparse moving
 ## layers stay pixel-sized; the large, static water image is never copied for them.
 func draw_air() -> void:

@@ -2,8 +2,8 @@ extends Node
 ## Licenses: assets/audio/SOURCES.md, UI-SOURCES.md and MUSIC-SOURCES.md.
 ## Pause the location score during combat and resume it at the same position.
 enum Score { SILENT = -1, HARBOR, MENU, WRECKWATER, IRONJAW, OPEN_SEA }
-const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound","line_shock": "LineShockSound", "danger": "DangerSound","thunder": "ThunderSound"}
-const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite","line_shock","danger","thunder"]
+const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound","line_shock": "LineShockSound", "danger": "DangerSound","thunder": "ThunderSound","pearl_pull": "PearlPullSound","mine_beep": "MineBeepSound","mine_blast": "MineBlastSound"}
+const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite","line_shock","danger","thunder","pearl_pull","mine_beep","mine_blast"]
 ## Тривалість м’якого вступу музики, с.
 @export_range(0.05, 5.0, 0.05, "suffix:с") var вступ_музики: float = 1.35
 @export_range(0.05, 3.0, 0.05, "suffix:с") var вступ_бою: float = 0.45
@@ -78,6 +78,9 @@ var muted := false
 ## The second half of the open sea score, always at the same bar as the first.
 @onready var _storm_music: AudioStreamPlayer = $OpenSeaStormMusic
 @onready var _wind: AudioStreamPlayer = $OpenSeaWind
+@onready var _song: AudioStreamPlayer = $MermaidSong
+var _song_level := 0.0
+var _song_gain := 1.0
 var music_starts := 0
 
 func _ready() -> void:
@@ -102,7 +105,8 @@ func _ready() -> void:
 		track.loop_begin = 0
 		track.loop_end = roundi(track.get_length() * track.mix_rate)
 		track.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	for player in [_scores[Score.OPEN_SEA], _storm_music, _wind]:
+	_song_gain = _song.volume_linear
+	for player in [_scores[Score.OPEN_SEA], _storm_music, _wind, _song]:
 		var tape := player.stream as AudioStreamWAV
 		tape.loop_begin = 0
 		tape.loop_end = roundi(tape.get_length() * tape.mix_rate)
@@ -123,6 +127,14 @@ func set_storm(level: float) -> void:
 	_storm = level
 	_set_mix(mix)
 
+## The song in the caves grows with every turn taken the right way.
+func set_song(level: float) -> void:
+	_song_level = move_toward(_song_level, level, .006)
+	var heard := _song_level > .002 and not muted
+	if heard and not _song.has_stream_playback(): _song.play()
+	if _song.has_stream_playback(): _song.stream_paused = not heard
+	_song.volume_linear = _song_gain * _song_level * effects_level
+
 func play_menu_music(track: AudioStream, gain_db: float, seconds: float) -> void:
 	if not track:
 		play_harbor_music()
@@ -133,7 +145,7 @@ func play_menu_music(track: AudioStream, gain_db: float, seconds: float) -> void
 	_transition(Score.MENU, seconds)
 
 func set_region_music(region: String) -> void:
-	_location_score = {"wreckwater": Score.WRECKWATER, "opensea": Score.OPEN_SEA}.get(region, Score.HARBOR)
+	_location_score = {"wreckwater": Score.WRECKWATER, "opensea": Score.OPEN_SEA, "farsea": Score.OPEN_SEA}.get(region, Score.HARBOR)
 	# Slot selection can change the destination while the title is still open.
 	end_dive()
 	if _target != Score.SILENT and _target != Score.MENU and _target != _location_score:
@@ -317,7 +329,7 @@ func cue(id: String, audible_ui: bool=true) -> void:
 func _exit_tree() -> void:
 	_apply_water_mix(0.0)
 	if is_instance_valid(reel_loop): reel_loop.stop()
-	for player in _scores + [_storm_music, _wind] as Array[AudioStreamPlayer]:
+	for player in _scores + [_storm_music, _wind, _song] as Array[AudioStreamPlayer]:
 		if is_instance_valid(player):
 			player.stop()
 	for voice in voices.values():

@@ -1,6 +1,8 @@
 extends RefCounted
 ## Stable, independently seeded water pockets. Shared simulation and artwork.
 const COUNT := 5
+## A sea many screens wide has more of them.
+const WIDE_COUNT := 12
 var zones: Array[Vector4] = [] # center xy, ellipse radii zw
 var speeds: PackedFloat32Array = PackedFloat32Array()
 var seed_value := 0
@@ -15,10 +17,11 @@ func configure(profile, seed: int, extent: Vector2i) -> void:
 	# First pocket begins well below the starter pool. One per broad depth band.
 	var low:=260.0
 	var high:=float(extent.y)-390.0
-	for band in range(COUNT):
+	var count := WIDE_COUNT if extent.x>4000 else COUNT
+	for band in range(count):
 		for attempt in range(110):
 			var radius:=Vector2(rng.randf_range(145.0,235.0),rng.randf_range(37.0,58.0))
-			var y:=lerpf(low,high,(float(band)+rng.randf_range(.15,.85))/COUNT)
+			var y:=lerpf(low,high,(float(band)+rng.randf_range(.15,.85))/count)
 			var left:=0.0
 			var right:=float(extent.x)
 			# Entire rectangle lies inside the actual navigable contour,

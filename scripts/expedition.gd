@@ -19,12 +19,13 @@ const TILE := 32
 const CARRIED_TILE := 24
 const SHEET_COLUMNS := 10
 ## Seconds for one full turn of each find; heavy things turn slower.
-const TURN_SECONDS := [14.5,20.0,15.5,17.5,16.5,6.0,9.0,17.0,14.0,18.5]
+const TURN_SECONDS := [14.5,20.0,15.5,17.5,16.5,6.0,9.0,17.0,14.0,18.5,12.0]
 const WRECK_ROCK_SECONDS := 9.0
 ## Where the wreck's valuables sit on the model, in its own units.
 const WRECK_BERTHS := [Vector3(-.78,.86,.62),Vector3(-.02,.86,.66),Vector3(.66,-.10,.12)]
 ## From CARD on: the parts of the storm compass, in the order of the story.
-enum Kind {VASE, SAFE, SEXTANT, BELL, TOOTH, BAIT, LANTERN, CARD, GIMBAL, BOWL}
+## PEARL is the mermaid's; it is never found loose in the water.
+enum Kind {VASE, SAFE, SEXTANT, BELL, TOOTH, BAIT, LANTERN, CARD, GIMBAL, BOWL, PEARL}
 enum Event {NONE, SHOAL, STORM, WRECK}
 const AMBUSH_DISTANCE := 185.0
 const WRECK_LIMIT := 11.0
@@ -82,6 +83,11 @@ var shoal := Shoal.new()
 var _shoal_pos := Vector2.ZERO
 var _shoal_side := 1.0
 var _hidden: Array[Hunter] = []
+const Dangers = preload("res://scripts/cave_dangers.gd")
+var dangers: Dangers
+## How brightly each light of the deep answers the lantern now.
+var _lit: Dictionary = {}
+var _lit_at := 0.0
 var _wreck_pos := Vector2.ZERO
 var _lantern_glow := 0.0
 var _bubbles: Array[Dictionary] = []
@@ -94,6 +100,7 @@ func bind(owner_game) -> void:
 	game=owner_game
 	_rng.randomize()
 	boss=Ironjaw.new(self)
+	dangers=Dangers.new(game)
 	var ramp:=Gradient.new()
 	ramp.set_color(0,Color(1,1,1,1))
 	ramp.set_color(1,Color(1,1,1,0))
@@ -119,6 +126,8 @@ func reset() -> void:
 	game.special_cargo.clear()
 	_reveal_hidden()
 	boss.dismiss()
+	dangers.reset()
+	_lit.clear()
 	event=Event.NONE
 	_event_at=-1.0
 	if not налаштування.власна_погода: storm=0.0
@@ -145,14 +154,23 @@ func begin_dive() -> void:
 	if _rng.randf()<налаштування.шанс_події:
 		_event_at=game.dive_budget*_rng.randf_range(налаштування.початок_події.x,налаштування.початок_події.y)
 	_scatter_valuables()
+	_stock_labyrinth()
 	place_parts()
 
 func diving() -> bool:
 	return game.mode==State.DIVING and game.hook.y>=State.SURFACE
 
+## While she speaks the dive holds its breath; only light and bubbles go on.
+func idle(dt: float) -> void:
+	_time+=dt
+	dangers.idle(dt)
+	_move_bubbles(dt)
+	for i in range(game.special_cargo.size()): _hold_find(game.special_cargo[i],i,dt)
+
 func tick(dt: float, axis: float) -> void:
 	if game==null or not game.is_hunting_region(): return
 	_time+=dt
+	dangers.idle(dt)
 	notice_age=minf(NOTICE_SECONDS,notice_age+dt)
 	_lantern_glow=move_toward(_lantern_glow,float(lantern and game.mode==State.DIVING),dt*4.0)
 	if налаштування.власна_погода: _advance_weather(dt)
@@ -214,7 +232,8 @@ func _dive(dt: float) -> void:
 		# Swell runs down the line and swings the magnet from side to side.
 		var push:=sin(_time*1.75)+.45*sin(_time*3.1+1.2)
 		game.vel+=Vector2(push,.30*sin(_time*2.3))*налаштування.сила_шторму*storm*dt*(1.0-налаштування.затишок_глибини*smoothstep(0.0,900.0,depth))
-	if boss.active(): return
+	dangers.tick(dt)
+	if game.mode!=State.DIVING or boss.active(): return
 	if not _boss_rolled and game.is_wreck_region() and depth>=налаштування.глибина_боса and event==Event.NONE and not game.debug_predators_off():
 		_boss_rolled=true
 		_roll_boss()
@@ -307,12 +326,14 @@ func drove_off(kind: int) -> void:
 func _scatter_valuables() -> void:
 	var boat: Vector2=game.pulley_anchor
 	for i in range(valuables.size()-1,-1,-1):
-		if _is_part(valuables[i]) and not valuables[i].lost: continue
+		if _set_aside(valuables[i]) and not valuables[i].lost: continue
 		if valuables[i].lost or absf(valuables[i].pos.x-boat.x)>NEARBY: valuables.remove_at(i)
 	var top: float=State.SURFACE+130.0
-	var bottom:=minf(State.SURFACE+game.cable_limit*.95,game.collision_region.shallowest_floor()-30.0)
+	# The bed of the open sea is hilly: its valleys hold treasures too.
+	var bed: float=game.collision_region.deepest_floor() if game.is_open_sea() else game.collision_region.shallowest_floor()
+	var bottom:=minf(State.SURFACE+game.cable_limit*.95,bed-30.0)
 	for attempt in range(80):
-		if valuables.size()-_parts_in_water()>=налаштування.цінностей_у_воді: return
+		if valuables.size()-_apart_in_water()>=налаштування.цінностей_у_воді: return
 		var at:=Vector2(boat.x+_rng.randf_range(-NEARBY,NEARBY)*.8,_rng.randf_range(top,maxf(top,bottom)))
 		if not game.collision_region.contains_water(at,18.0) or not game.collision_region.decor_clear(at,Vector2(16,16)): continue
 		var clear:=true
@@ -321,12 +342,77 @@ func _scatter_valuables() -> void:
 
 # --- Parts of the storm compass --------------------------------------------
 func _is_part(item: Valuable) -> bool:
-	return item.kind>=Kind.CARD
+	return item.kind>=Kind.CARD and item.kind<=Kind.BOWL
 
-func _parts_in_water() -> int:
+## Neither the parts nor the finds of the labyrinth belong to the open water.
+func _set_aside(item: Valuable) -> bool:
+	return _is_part(item) or game.in_labyrinth(item.pos)
+
+func _apart_in_water() -> int:
 	var count:=0
-	for item in valuables: count+=int(_is_part(item))
+	for item in valuables: count+=int(_set_aside(item))
 	return count
+
+## Blind passages are worth a look: some of them hide something every dive.
+func _stock_labyrinth() -> void:
+	var maze=game.cave_line.labyrinth
+	if maze==null: return
+	var ends: Array=Array(maze.blind_ends)
+	var held:=0
+	for i in range(valuables.size()-1,-1,-1):
+		if not game.in_labyrinth(valuables[i].pos): continue
+		held+=1
+		for end in ends.duplicate():
+			if maze.center(end).distance_to(valuables[i].pos)<70.0: ends.erase(end)
+	while held<налаштування.цінностей_у_печерах and not ends.is_empty():
+		var end: int=ends.pop_at(_rng.randi_range(0,ends.size()-1))
+		_place(_rng.randi_range(Kind.VASE,Kind.BELL),maze.center(end))
+		held+=1
+
+# --- The mermaid's pearl ----------------------------------------------------
+func give_pearl(from: Vector2) -> void:
+	if game.pearl_on_magnet(): return
+	var item:=_place(Kind.PEARL,from)
+	valuables.erase(item)
+	_attach(item)
+	# A gift with the pearl: whoever got here can always get home again.
+	game.dive_left=maxf(game.dive_left,game.dive_budget)
+	announce(game.mermaid.tuning.перлина_на_магніті)
+	game.sfx.cue("level_up")
+
+## Rendered once: a sphere under soft light with the colours of its skin.
+static var _pearl: ImageTexture
+static func pearl_art() -> ImageTexture:
+	if _pearl!=null: return _pearl
+	var size:=36
+	var picture:=Image.create_empty(size,size,false,Image.FORMAT_RGBA8)
+	var light:=Vector3(-.45,.62,.64).normalized()
+	for y in range(size):
+		for x in range(size):
+			var at:=(Vector2(x+.5,y+.5)/size*2.0-Vector2.ONE)*1.06
+			var out:=at.length()
+			if out>1.05: continue
+			var n:=Vector3(at.x,-at.y,sqrt(maxf(0.0,1.0-out*out)))
+			var lit:=maxf(0.0,n.dot(light))
+			var rim:=pow(1.0-n.z,2.0)
+			var ink:=Color(.60,.63,.72).lerp(Color(.99,.96,.92),smoothstep(-.1,.95,lit))
+			ink=ink.lerp(Color.from_hsv(fposmod(.48+.42*n.y+.18*n.x,1.0),.28,.96),.34*rim+.10)
+			ink=ink.lerp(Color.WHITE,pow(maxf(0.0,(2.0*n.dot(light)*n-light).z),26.0))
+			ink.a=1.0-smoothstep(.95,1.05,out)
+			picture.set_pixel(x,y,ink)
+	_pearl=ImageTexture.create_from_image(picture)
+	return _pearl
+
+func soft_spot() -> Texture2D:
+	return _glow
+
+func pearl_at() -> Vector2:
+	for i in range(game.special_cargo.size()):
+		if game.special_cargo[i].kind==Kind.PEARL: return _carried_at(i)
+	return game.hook+Vector2(0,12) if game.plunging else Vector2.INF
+
+func _draw_pearl(at: Vector2, opacity: float=1.0) -> void:
+	draw_texture_rect(pearl_art(),Rect2(at-Vector2.ONE*9.0,Vector2.ONE*18.0),false,Color(1,1,1,opacity))
 
 func part_name(item: Valuable) -> String:
 	return game.діалоги_компаса.назви_деталей[item.kind-Kind.CARD]
@@ -393,7 +479,7 @@ func _loose_at(item: Valuable) -> Vector2:
 ## Newest find the magnet may lose, or -1. The boss's tooth and the parts of
 ## the compass are wedged in tight.
 func _held_fast(item: Valuable) -> bool:
-	return item.kind==Kind.TOOTH or _is_part(item)
+	return item.kind in [Kind.TOOTH,Kind.PEARL] or _is_part(item)
 
 func droppable() -> int:
 	for i in range(game.special_cargo.size()-1,-1,-1):
@@ -483,6 +569,7 @@ func lose_cargo() -> void:
 		if game.special_cargo[i].kind==Kind.TOOTH:
 			game.ledger.logbook.boss_misses=налаштування.гарантія_боса
 			announce("The tooth sank. Ironjaw will be back")
+		elif game.special_cargo[i].kind==Kind.PEARL: announce(game.mermaid.tuning.перлина_втрачена)
 		elif _is_part(game.special_cargo[i]): announce(game.діалоги_компаса.деталь_втрачено % part_name(game.special_cargo[i]))
 	game.special_cargo.clear()
 
@@ -495,7 +582,8 @@ func bank(cargo: Array[int], prices: PackedInt64Array) -> Dictionary:
 	var parts: Array[int]=[]
 	for kind in cargo: income+=float(prices[kind])*(multiplier-1.0)
 	var value:=maxi(1,int(game.rules.effective("value",game.ledger.upgrade_level("value"))))
-	var count: int=game.special_cargo.size()
+	var pearl: bool=game.pearl_on_magnet()
+	var count: int=game.special_cargo.size()-int(pearl)
 	for item in game.special_cargo:
 		if item.kind==Kind.TOOTH:
 			book.discover(Log.TOOTH)
@@ -503,6 +591,7 @@ func bank(cargo: Array[int], prices: PackedInt64Array) -> Dictionary:
 			book.trophy_raised=true
 			income+=налаштування.нагорода_за_боса
 			continue
+		if item.kind==Kind.PEARL: continue
 		if _is_part(item):
 			parts.append(item.kind-Kind.CARD)
 			continue
@@ -512,7 +601,7 @@ func bank(cargo: Array[int], prices: PackedInt64Array) -> Dictionary:
 	book.add_to_purse(gained)
 	game.special_cargo.clear()
 	if gained>0: announce("+%d coins in the Log  [L]" % gained)
-	return {"count":count,"income":gained,"tooth":tooth,"parts":parts}
+	return {"count":count,"income":gained,"tooth":tooth,"parts":parts,"pearl":pearl}
 
 # --- Boss outcomes --------------------------------------------------------
 func boss_phase_won(phase: int) -> void:
@@ -574,7 +663,10 @@ func _advance_event(dt: float) -> void:
 			var rock:=Models.wreck_pose(_wreck_frame()/float(Models.WRECK_FRAMES))
 			for item in valuables:
 				if item.berth!=Vector3.INF: item.pos=_wreck_pos+_on_wreck(rock,item.berth)
-			if event_age>WRECK_LIMIT or _wreck_pos.y>game.collision_region.shallowest_floor()-40.0 or _wreck_pos.y>game.camera_offset.y+State.VIEW.y+70.0: _end_event()
+			if event_age>WRECK_LIMIT or _wreck_pos.y>_wreck_floor()-40.0 or _wreck_pos.y>game.camera_offset.y+State.VIEW.y+70.0: _end_event()
+
+func _wreck_floor() -> float:
+	return float(game.collision_region.floor_height(_wreck_pos.x)) if game.is_open_sea() else game.collision_region.shallowest_floor()
 
 func _wreck_frame() -> int:
 	return int(event_age/WRECK_ROCK_SECONDS*Models.WRECK_FRAMES)%Models.WRECK_FRAMES
@@ -630,7 +722,7 @@ func _move_bubbles(dt: float) -> void:
 		if b.life<=0.0: _bubbles.remove_at(i)
 
 func present() -> void:
-	var seen: bool=not valuables.is_empty() or not game.special_cargo.is_empty() or not _bubbles.is_empty() or event!=Event.NONE or not shoal.gone() or boss.active() or bait_left>0.0 or _lantern_glow>0.0 or storm>0.0
+	var seen: bool=game.crossing.moving() or not valuables.is_empty() or not game.special_cargo.is_empty() or not _bubbles.is_empty() or event!=Event.NONE or not shoal.gone() or boss.active() or bait_left>0.0 or _lantern_glow>0.0 or storm>0.0 or not dangers.mines.is_empty()
 	if seen or _was_drawn: queue_redraw()
 	_present_light()
 	_was_drawn=seen
@@ -647,15 +739,42 @@ func lamp_at() -> Vector2:
 func gloom(y: float) -> float:
 	return smoothstep(налаштування.початок_темряви,maxf(налаштування.початок_темряви+1.0,налаштування.повна_темрява),y-State.SURFACE)
 
+## In the open sea nothing shines by itself: crystals, lures, finds and the
+## mermaid wake when the lantern falls on them, or when the magnet is beside them.
+func _revealed(key: Variant, at: Vector2, reach: float, by_touch: bool=true) -> float:
+	var gap: float=at.distance_to(game.hook)
+	var goal: float=_lantern_glow*(1.0-smoothstep(reach*.6,reach,gap))
+	if by_touch and game.mode==State.DIVING: goal=maxf(goal,.7*(1.0-smoothstep(28.0,78.0,gap)))
+	if goal>0.0 and not _in_sight(at,gap): goal=0.0
+	var now: Array=_lit.get(key,[0.0,_time])
+	var shine:=move_toward(float(now[0]),goal,maxf(0.0,_time-float(now[1]))*2.6)
+	_lit[key]=[shine,_time]
+	return shine
+
+func _in_sight(at: Vector2, gap: float) -> bool:
+	var maze=game.cave_line.labyrinth
+	var steps:=ceili(gap/16.0)
+	for i in range(1,steps):
+		var spot: Vector2=game.hook.lerp(at,float(i)/steps)
+		# What grows on a wall is seen though its root is in the rock.
+		if spot.distance_to(at)<34.0: return true
+		if maze!=null and maze.roughly_open(spot): continue
+		if not game.collision_region.contains_water(spot,0.0): return false
+	return true
+
+func lure_shine(one: Hunter) -> float:
+	return _revealed(one,one.pos,налаштування.радіус_світла) if game.is_open_sea() else 1.0
+
 ## How strongly a find answers the lantern from afar.
 func _sparkle(at: Vector2) -> float:
+	if game.is_open_sea(): return _revealed(at,at,налаштування.радіус_світла,false)
 	var reach: float=налаштування.дальність_блиску
 	return _lantern_glow*(1.0-smoothstep(reach*.55,reach,at.distance_to(game.hook)))
 
 func _present_light() -> void:
 	var light=game.renderer.depth_light
 	var view:=Rect2(game.camera_offset,Vector2(State.VIEW))
-	var wanted: bool=_lantern_glow>0.0 or gloom(view.end.y)>0.0
+	var wanted: bool=_lantern_glow>0.0 or gloom(view.end.y)>0.0 or game.plunging
 	light.get_node("Shine").expedition=self
 	light.get_node("Shine").queue_redraw()
 	if wanted:
@@ -672,13 +791,28 @@ func _present_light() -> void:
 			var fade: float=_boss_tint().a
 			light.add_light(boss.body.map(boss.body.data.eye),62.0,.75*fade,Color(1.0,.34,.14))
 			light.add_light(boss.body.map(Vector2(68,31)),120.0,1.3*boss.body.heat*maxf(.25,boss.body.jaw)*fade,Color(1.0,.36,.14))
+		for i in range(game.collision_region.glow_sites.size()):
+			var site: Vector4=game.collision_region.glow_sites[i]
+			if not view.grow(site.z).has_point(Vector2(site.x,site.y)): continue
+			var breath:=.82+.18*sin(_time*(.9 if site.w<.5 else 2.3)+i*1.7)
+			if game.is_open_sea(): breath*=_revealed(i,Vector2(site.x,site.y),налаштування.радіус_світла)
+			light.add_light(Vector2(site.x,site.y),site.z,(.62 if site.w<.5 else .46)*breath,Color(.36,.95,.86) if site.w<.5 else Color(1.0,.50,.20))
+		if game.mermaid.here() and view.grow(150.0).has_point(game.mermaid.place()):
+			light.add_light(game.mermaid.place()+Vector2(0,-14),132.0,(.34+.03*sin(_time*1.3))*_revealed("mermaid",game.mermaid.place(),налаштування.радіус_світла),Color(.86,.98,.92))
+		var pearl:=pearl_at()
+		if game.plunging:
+			var burn: float=game.crossing.glow()
+			light.add_light(pearl,150.0+70.0*burn,.55*burn+.05*sin(_time*3.1),Color(.86,.97,1.0))
+			light.add_light(game.crossing.hull_middle(),120.0,.62*game.crossing.cabin_light(),Color(1.0,.72,.40))
+		elif pearl!=Vector2.INF: light.add_light(pearl,74.0,.30+.05*sin(_time*3.1),Color(.86,.97,1.0))
 		if bait_left>0.0: light.add_light(bait_pos,40.0,.5,Color(.95,.50,.38))
 		for item in valuables:
 			var at:=_loose_at(item)
 			if view.grow(60.0).has_point(at): light.add_light(at,44.0,.95*_sparkle(at)*_fade(item),GOLD)
+		dangers.add_lights(light)
 		var hunters=game.renderer.line_hunters
 		for one in hunters.fish:
-			if one.data.has("lure") and view.grow(60.0).has_point(one.pos): light.add_light(hunters.lure_at(one),58.0,.6,Color(.50,1.0,.86))
+			if one.data.has("lure") and view.grow(60.0).has_point(one.pos): light.add_light(hunters.lure_at(one),58.0,.6*lure_shine(one),Color(.50,1.0,.86))
 			if one.shock_flash>0.0: light.add_light(one.pos,110.0,one.shock_flash*1.6,Color(.45,.85,1.0))
 	light.present(wanted,_time)
 	light.cover_camera(game.camera_offset)
@@ -692,14 +826,24 @@ func draw_shine(canvas: CanvasItem) -> void:
 		if not view.has_point(at): continue
 		# Daylight still gives a find away nearby; in the dark only the lantern does.
 		var spark:=_sparkle(at)*_fade(item)
-		var day:=(1.0-gloom(at.y))*_fade(item)
+		var day:=0.0 if game.is_open_sea() else (1.0-gloom(at.y))*_fade(item)
 		_draw_glow(canvas,at,24.0+3.0*sin(_time*2.0+item.phase),Color(GOLD,.18*day+.22*spark))
 		if spark>.01: _draw_glint(canvas,at+Vector2(4,-5),spark*pow(maxf(0.0,sin(_time*1.7+item.phase)),6.0))
+	var pearl:=pearl_at()
+	if pearl!=Vector2.INF:
+		var beat:=1.0+.10*sin(_time*3.1)
+		if game.plunging:
+			var burn: float=game.crossing.glow()
+			_draw_glow(canvas,pearl,(34.0+52.0*burn)*beat,Color(.72,.93,1.0,minf(.55,.24*burn)))
+			_draw_glow(canvas,pearl,(12.0+10.0*burn)*beat,Color(.95,1.0,1.0,minf(.95,.55*burn)))
+			_draw_glow(canvas,game.crossing.hull_middle()+Vector2(0,-8),44.0,Color(1.0,.70,.34,.26*game.crossing.cabin_light()))
+		else: _draw_glow(canvas,pearl,28.0*beat,Color(.80,.95,1.0,.20))
 	if bait_left>0.0: _draw_glow(canvas,bait_pos,26.0,Color(.95,.45,.35,.24))
 	if _lantern_glow>0.0:
 		var lamp:=lamp_at()
 		_draw_glow(canvas,lamp,30.0,Color(1.0,.74,.36,.34*_lantern_glow))
 		_draw_glow(canvas,lamp,9.0,Color(1.0,.93,.74,.75*_lantern_glow))
+	dangers.draw_shine(self,canvas)
 	if boss.active(): boss.draw_shine(canvas,_boss_tint())
 	game.renderer.line_hunters.draw_shine(canvas)
 
@@ -738,6 +882,9 @@ func _draw() -> void:
 	for item in valuables:
 		var at:=_loose_at(item)
 		if not view.has_point(at): continue
+		if item.kind==Kind.PEARL:
+			_draw_pearl(at,_fade(item))
+			continue
 		_draw_find(MOTION,TILE,item.kind,at,item.turn,_fade(item))
 	if bait_left>0.0:
 		_draw_find(CARRIED,CARRIED_TILE,Kind.BAIT,bait_pos,_time/TURN_SECONDS[Kind.BAIT])
@@ -745,7 +892,11 @@ func _draw() -> void:
 	# Lower pieces first, so each one is overlapped by what holds it.
 	for i in range(game.special_cargo.size()-1,-1,-1):
 		var item: Valuable=game.special_cargo[i]
-		_draw_find(CARRIED,CARRIED_TILE,item.kind,_carried_at(i),item.turn)
+		if item.kind==Kind.PEARL: _draw_pearl(_carried_at(i))
+		else: _draw_find(CARRIED,CARRIED_TILE,item.kind,_carried_at(i),item.turn)
+	if game.plunging: _draw_pearl(pearl_at())
+	dangers.draw(self,view)
+	game.crossing.draw(self)
 	for b in _bubbles:
 		var ink:=Color(.72,.88,.85,clampf(b.life*1.3,0.0,.75))
 		var at: Vector2=b.p.round()
