@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/harbor_dialogue.gd" id="Script"]
 [ext_resource type="Script" path="res://scripts/dialogue_portrait_3d.gd" id="Bust3D"]
-[ext_resource type="PackedScene" path="res://art/models/pasha.glb" id="PashaModel"]
 [ext_resource type="Texture2D" path="res://art/ui/dialogue_3d/card.png" id="Card3D"]
 [ext_resource type="Texture2D" path="res://art/ui/dialogue_3d/continue_normal.png" id="Go"]
 [ext_resource type="Texture2D" path="res://art/ui/dialogue_3d/continue_hover.png" id="GoHover"]
@@ -31,7 +30,7 @@
 [ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_round_blink_half.png" id="RoundHalf"]
 [ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_talk_round_blink.png" id="RoundClosed"]
 
-[ext_resource type="SpriteFrames" path="res://scenes/ui/pasha_stable_frames.tres" id="ActingFrames"]
+[ext_resource type="SpriteFrames" path="res://scenes/ui/pasha_motion_frames.tres" id="ActingFrames"]
 [ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_stable_body.png" id="StableBody"]
 [ext_resource type="Texture2D" path="res://art/ui/portraits/pasha_stable_collar.png" id="StableCollar"]
 
@@ -77,7 +76,6 @@ grow_vertical = 2
 mouse_filter = 0
 theme = ExtResource("Theme")
 script = ExtResource("Script")
-house_model = ExtResource("PashaModel")
 portrait = ExtResource("Idle")
 talk_small = ExtResource("Small")
 talk_wide = ExtResource("Wide")

@@ -6,7 +6,6 @@
 [ext_resource type="Texture2D" path="res://art/ui/portraits/ostap_shoulder_left.png" id="4"]
 [ext_resource type="Texture2D" path="res://art/ui/portraits/ostap_shoulder_right.png" id="5"]
 
-[ext_resource type="PackedScene" path="res://art/models/ostap.glb" id="6"]
 
 [resource]
 script = ExtResource("1")
@@ -17,10 +16,3 @@ left_shoulder_texture = ExtResource("4")
 right_shoulder_texture = ExtResource("5")
 voice_pitch = 0.78
 motion_scale = 1.5
-portrait_model = ExtResource("6")
-eye_place = Vector3(0.262, 0.015, 0.52)
-eye_size = 0.16
-iris_color = Color(0.35, 0.43, 0.44, 1)
-lid_color = Color(0.75, 0.5, 0.345, 1)
-lip_color = Color(0.55, 0.29, 0.23, 1)
-head_turn = Vector3(0.02, 0.2, -0.06)

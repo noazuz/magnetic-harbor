@@ -2,6 +2,7 @@
 //
 //   node tools/mermaid_model.mjs        -> art/models/mermaid.glb
 //
+// Coloured and dressed after her picture in the dialogue, tools/mermaid_source.webp.
 // Sculpted with the same tools as the portraits. Ten pixels of the world are one
 // unit; she looks to +z and a little to the left, her hips are the origin, the
 // tail curls away to the right. scripts/open_sea_mermaid.gdshader moves the tail
@@ -10,11 +11,15 @@ import { egg, ball, cone, chain, smin, smax, mix, step, clamp, blend, hex, hash,
 const { sin, cos, abs, min, max, hypot, PI, atan2 } = Math;
 
 const HEAD = [-.10, 4.05, .15];
-const head = p => {
+/** Her head leans a little to the side, as in the picture. */
+const LEAN = .15, lean = p => { const x = p[0] - HEAD[0], y = p[1] - 3.45; return [HEAD[0] + x * cos(LEAN) + y * sin(LEAN), 3.45 - x * sin(LEAN) + y * cos(LEAN), p[2]]; };
+const head = q => {
+  const p = lean(q);
   let d = egg(p, [HEAD[0], HEAD[1] + .12, HEAD[2] - .06], [.52, .58, .58]);
-  d = smin(d, egg(p, [HEAD[0], HEAD[1] - .22, HEAD[2] + .14], [.36, .40, .36]), .18);
-  d = smin(d, ball(p, [HEAD[0], HEAD[1] - .10, HEAD[2] + .56], .055), .10);
-  return smin(d, cone(p, [HEAD[0], 3.7, .02], [-.02, 3.05, -.08], .19, .21), .10);
+  d = smin(d, egg(p, [HEAD[0], HEAD[1] - .20, HEAD[2] + .14], [.335, .36, .36]), .18);
+  d = smin(d, egg(p, [HEAD[0], HEAD[1] - .49, HEAD[2] + .30], [.12, .10, .12]), .16);
+  d = smin(d, cone(p, [HEAD[0], HEAD[1] + .08, HEAD[2] + .47], [HEAD[0], HEAD[1] - .12, HEAD[2] + .535], .030, .046), .07);
+  return smin(d, cone(q, [HEAD[0], 3.7, .02], [-.02, 3.05, -.08], .165, .185), .10);
 };
 // Left arm greets, the right one holds the pearl out.
 const ARMS = [
@@ -41,14 +46,27 @@ const scale = (a, b) => { const odd = Math.floor(b) & 1, u = a + odd * .5, fu = 
 const tailScale = p => { const i = tailAt(p), c = curve[i], n = curve[min(i + 1, curve.length - 1)], l = curve[max(i - 1, 0)], w = [0, 1, 2].map(k => n[k] - l[k]), s = hypot(...w), along = ((p[0] - c[0]) * w[0] + (p[1] - c[1]) * w[1] + (p[2] - c[2]) * w[2]) / s; return scale(atan2(p[2] - c[2], (p[0] - c[0]) * w[1] / s - (p[1] - c[1]) * w[0] / s) * 2.6, (i * .155 + along) * 4.4); };
 const torso = p => {
   let d = cone(p, [0, 2.55, -.08], [0, 1.35, 0], .50, .40);
-  d = smin(d, cone(p, [-.52, 2.86, -.06], [.52, 2.86, -.06], .25, .25), .22);
+  for (const s of [-1, 1]) d = smin(d, cone(p, [s * .08, 2.92, -.07], [s * .58, 2.80, -.05], .22, .205), .16);
   d = smin(d, cone(p, [0, 1.35, 0], [0, .35, 0], .40, .60), .20);
-  d = smin(d, cone(p, [0, 2.95, -.06], [0, 3.22, -.06], .30, .23), .12);
-  for (const a of ARMS) d = smin(d, chain(p, [a.pts[0], a.pts[0].map((v, k) => mix(v, a.pts[1][k], .72))], [.255, .205], .05), .10);
+  d = smin(d, cone(p, [0, 2.95, -.06], [0, 3.20, -.06], .26, .18), .16);
+  for (const a of ARMS) d = smin(d, chain(p, [a.pts[0], a.pts[0].map((v, k) => mix(v, a.pts[1][k], .72))], [.215, .18], .05), .10);
   return d;
 };
+const bust = p => { let d = torso(p); for (const s of [-1, 1]) d = smin(d, egg(p, [s * .215, 2.40, .30], [.235, .225, .21]), .14); return d; };
+/** Sweetheart neckline: two soft arches with a dip between them. */
+const neckline = x => 2.56 + .09 * sin(clamp(abs(x) / .46, 0, 1) * PI) - .10 * step(.16, 0, abs(x)) - .10 * step(.42, .70, abs(x));
 const topScale = p => scale(atan2(p[0], p[2] + .1) * 2.6, p[1] * 4.6);
-const garment = p => torso(p) - .05 - .035 * topScale(p)[0];
+const garment = p => smax(bust(p) - .045 - .030 * topScale(p)[0], max(p[1] - neckline(p[0]), abs(p[0]) - .66), .03);
+const gold = p => {
+  let d = belt(p);
+  d = min(d, hypot(bust(p) - .07, p[1] - neckline(p[0])) - .042 + 2 * max(0, abs(p[0]) - .62));
+  for (const s of [-1, 1]) d = min(d, chain(p, [[s * .40, 2.60, .40], [s * .43, 2.86, .28], [s * .40, 3.10, .02], [s * .40, 2.95, -.34]], [.048, .045, .045, .045], .02));
+  for (const s of [-1, 1]) { const x = p[0] - s * .41, y = p[1] - 2.68; d = min(d, hypot(hypot(x, y) - .085, p[2] - .42) - .032); }
+  d = min(d, egg(p, [0, 2.44, .47], [.13, .12, .06]) + .012 * cos(atan2(p[0], p[1] - 2.34) * 12));
+  d = min(d, chain(p, [[-.27, 3.13, .10], [-.17, 2.95, .25], [-.02, 2.82, .33]], [.024, .024, .024], .01));
+  return min(d, chain(p, [[.25, 3.13, .10], [.15, 2.95, .25], [-.02, 2.82, .33]], [.024, .024, .024], .01));
+};
+const jewel = p => egg(p, [-.02, 2.73, .37], [.055, .085, .045]);
 const belt = p => { const y = p[1] - .50 + .16 * p[2], x = p[0], z = p[2], r = hypot(x, z); return hypot(r - .66, y) - .055 - .012 * cos(atan2(z, x) * 14); };
 const web = (p, root, rays, spread, long, up, thick = .05) => {
   // A fan of spines with skin between them.
@@ -61,42 +79,52 @@ const fins = p => {
   let d = web(p, [3.55, -3.88, -.25], 13, 1.12, 2.1, .32);
   d = min(d, web([p[2], p[1], p[0]], [-.50, -.55, 0], 6, .62, 1.15, -2.45));            // along the back
   for (const s of [-1, 1]) d = min(d, web([s > 0 ? p[0] : -p[0], p[1], p[2]], [s > 0 ? .55 : .60, -.05, .1], 6, .55, 1.15, -.95));
-  for (const s of [-1, 1]) d = min(d, web([s * (p[0] - HEAD[0]), p[1], p[2]], [.46, HEAD[1] + .02, HEAD[2] - .10], 5, .8, .40, .25, .042));
+  for (const s of [-1, 1]) d = min(d, web([s * (lean(p)[0] - HEAD[0]), lean(p)[1], p[2]], [.50, HEAD[1] - .02, HEAD[2] + .02], 4, .50, .74, .50, .045));
   return d;
 };
 const hair = (() => {
   const list = [];
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, span = (a, b) => a + (b - a) * rnd();
-  for (let i = 0; i < 46; i++) {
-    const a = mix(-2.75, 2.75, i / 45), s = sin(a), c = -cos(a), long = span(2.0, 3.2), ph = span(0, 6), w = span(.07, .15);
+  for (let i = 0; i < 54; i++) {
+    const a = mix(-2.75, 2.75, i / 53), s = sin(a), c = -cos(a), long = span(2.2, 3.5), ph = span(0, 6), w = span(.12, .25);
     const crown = [HEAD[0] + .06 * s, HEAD[1] + .70, HEAD[2] - .05 + .10 * -c], pts = [crown, [HEAD[0] + .42 * s, HEAD[1] + .50, HEAD[2] - .05 + .44 * c], [HEAD[0] + .56 * s, HEAD[1] + .05, HEAD[2] - .06 + (c > 0 ? .30 : .60) * c]];
     if (c > .55) continue;
-    for (let k = 1; k <= 6; k++) { const u = k / 6; pts.push([HEAD[0] + .60 * s + .55 * u * s + .35 * u * u + w * sin(u * 8 + ph), HEAD[1] + .05 - long * u * .86, HEAD[2] - .10 + .55 * c * (1 + .5 * u) - .55 * u + w * cos(u * 7 + ph)]); }
-    list.push(strand(pts, [.09, .13, .14, .15, .15, .14, .12, .085, .02]));
+    for (let k = 1; k <= 9; k++) { const u = k / 9; pts.push([HEAD[0] + .60 * s + .85 * u * s + .25 * u * u + w * sin(u * 9 + ph), HEAD[1] + .05 - long * u * .86, HEAD[2] - .10 + .55 * c * (1 + .5 * u) - .55 * u + w * cos(u * 7 + ph)]); }
+    list.push(strand(pts, [.09, .13, .14, .14, .14, .135, .13, .12, .10, .08, .055, .02]));
   }
   const locks = strands(list);
-  return p => smax(locks(p), -egg(p, [HEAD[0], HEAD[1] - .08, HEAD[2] + .62], [.36, .46, .50]), .05);
+  return q => {
+    const p = lean(q);
+    let d = smin(locks(p), egg(p, [HEAD[0], HEAD[1] + .13, HEAD[2] - .08], [.575, .645, .625]), .06);
+    d += .022 * step(.06, .0, abs(p[0] - HEAD[0])) * step(HEAD[1] + .3, HEAD[1] + .6, p[1]);      // the parting
+    return smax(d, -egg(p, [HEAD[0], HEAD[1] - .14, HEAD[2] + .60], [.345, .50, .52]), .05);
+  };
 })();
-const eyes = p => { let d = 9; for (const s of [-1, 1]) d = min(d, egg(p, [HEAD[0] + s * .185, HEAD[1] + .03, HEAD[2] + .465], [.095, .085, .05])); return d; };
-const face = p => {
+const eyes = q => { const p = lean(q); let d = 9; for (const s of [-1, 1]) d = min(d, egg(p, [HEAD[0] + s * .185, HEAD[1] + .03, HEAD[2] + .465], [.088, .066, .05])); return d; };
+const face = q => {
+  const p = q[1] > 3.4 ? lean(q) : q;
   const x = abs(p[0] - HEAD[0]), y = p[1] - HEAD[1], z = p[2] - HEAD[2];
-  let c = hex("e3b092");
+  let c = hex("e39a72");
   if (z > .2 && p[1] > 3.5) {
-    c = blend(c, hex("c96f5a"), .35 * step(.16, .05, hypot(x - .25, y + .16)));
-    c = blend(c, hex("a8453c"), .95 * step(1, .7, hypot(x / .125, (y + .305 - 1.1 * x * x) / .038)));
-    c = blend(c, hex("6d2f1d"), .9 * step(1, .7, hypot((x - .19) / .12, (y - .185 + 1.6 * (x - .17) ** 2) / .026)));
+    c = blend(c, hex("cf6f55"), .42 * step(.18, .05, hypot(x - .25, y + .15)));
+    if (hash(Math.floor(p[0] * 26), Math.floor(p[1] * 26), 1) > .74 && y < -.04 && y > -.24) c = blend(c, hex("b5603f"), .22);
+    c = blend(c, hex("b24a3e"), .95 * step(1, .7, hypot(x / .120, (y + .315 - 2.2 * x * x) / .034)));
+    c = blend(c, hex("55281a"), .95 * step(1, .7, hypot((x - .19) / .135, (y - .165 + 1.6 * (x - .19) ** 2) / .022)));
   }
+  // Silver scales grow over the shoulders and thin out down the arm.
+  const arm = abs(p[0]), out = step(.50, .68, arm) * step(1.35, .95, arm) * step(3.2, 3.0, p[1]) * step(1.9, 2.3, p[1]);
+  if (out > 0) { const [k, id] = scale(atan2(p[2] + .05, p[0]) * 2.2 + p[0] * 3, p[1] * 6.5); if (hash(id, 2, 5) < out * 1.15) c = blend(c, blend(hex("5f9496"), hex("b4d8cc"), k), .88); }
   return c;
 };
 const PARTS = [
-  ["Skin", p => min(smin(head(p), 9, .01), smin(arms(p), hands(p), .05)), [-2.5, 1.4, -.8], [1.6, 5, 1.95], .036, face],
-  ["Eyes", eyes, [-.5, 3.8, .4], [.3, 4.3, .8], .014, p => { const x = abs(p[0] - HEAD[0]) - .185, y = p[1] - HEAD[1] - .03, r = hypot(x, y); return y > .055 ? hex("4a2015") : r < .028 ? hex("0a0f12") : r < .062 ? hex("1f9a8d") : hex("e9e4da"); }],
-  ["Hair", hair, [-2.3, .6, -2.2], [2.6, 5.2, 1], .045, p => blend(blend(hex("7a2b1a"), hex("d0683a"), step(.35, .75, noise(p[0] * 7, p[1] * 1.6, p[2] * 7))), hex("2f9c92"), .75 * step(2.4, 1.2, p[1]))],
-  ["Garment", garment, [-1.7, .2, -.9], [1.6, 3.6, .9], .036, p => { const [k, id] = topScale(p); return blend(blend(hex("17555c"), hex("3fae9c"), .3 + .6 * hash(id, 3, 1)), hex("d8c27a"), .30 * step(.4, .1, k)); }],
-  ["Belt", belt, [-.9, .1, -.9], [.9, .9, .9], .034, () => hex("d0a95c")],
-  ["Tail", p => tail(p) - .045 * tailScale(p)[0], [-1, -4.7, -1], [4.1, .9, 1], .042, p => { const [k, id] = tailScale(p), i = tailAt(p) / curve.length; return blend(blend(hex("1c6d70"), hex("46b8a0"), .25 + .6 * hash(id, 5, 2)), hex("e0b465"), .28 * step(.4, .1, k) + .30 * i); }],
-  ["Fins", fins, [-2.1, -6, -2.2], [5.9, 4.8, 1.3], .034, p => blend(hex("2b9a90"), hex("f0c276"), clamp(step(4.2, 5.6, p[0]) + .4 * step(.3, .9, noise(p[0] * 5, p[1] * 5, 1)), 0, 1))],
+  ["Skin", p => smin(smin(head(p), bust(p), .04), smin(arms(p), hands(p), .05), .06), [-2.5, .6, -.9], [1.6, 5, 1.95], .036, face],
+  ["Eyes", eyes, [-.6, 3.8, .4], [.3, 4.3, .8], .014, q => { const p = lean(q); const x = abs(p[0] - HEAD[0]) - .185, y = p[1] - HEAD[1] - .03, r = hypot(x, y); return y > .036 ? hex("35160f") : r < .028 ? hex("0a0f0c") : r < .064 ? hex("7f9a62") : hex("e9e0d2"); }],
+  ["Hair", hair, [-2.3, .6, -2.2], [2.6, 5.2, 1], .045, p => blend(hex("581208"), hex("cf4216"), step(.25, .75, noise(p[0] * 7, p[1] * 1.6, p[2] * 7)))],
+  ["Garment", garment, [-1.7, .2, -.9], [1.6, 3.6, .9], .036, p => { const [k, id] = topScale(p); return blend(blend(hex("0f4a34"), hex("3f9468"), .2 + .6 * hash(id, 3, 1)), hex("0a231b"), .55 * step(.4, .1, k)); }],
+  ["Belt", p => min(gold(p), jewel(p)), [-.9, .1, -.9], [.9, 3.3, .9], .024, p => jewel(p) < .012 ? hex("bfeadf") : hex("b87a2c")],
+  ["Tail", p => tail(p) - .045 * tailScale(p)[0], [-1, -4.7, -1], [4.1, .9, 1], .042, p => { const [k, id] = tailScale(p), i = tailAt(p) / curve.length; return blend(blend(blend(hex("0f4a34"), hex("3f9468"), .2 + .6 * hash(id, 5, 2)), hex("0a231b"), .45 * step(.4, .1, k)), hex("7fc0ae"), .30 * i); }],
+  ["Fins", fins, [-2.1, -6, -2.2], [5.9, 4.8, 1.3], .034, p => { const ear = p[1] > 3, r = ear ? hypot(abs(p[0] - HEAD[0]) - .44, p[1] - HEAD[1]) / 1.0 : p[0] > 2.6 ? hypot(p[0] - 3.55, p[1] + 3.88) / 2.1 : .5; return blend(hex(ear ? "3f7c84" : "1f6a5a"), hex(ear ? "d8d4b0" : "b9b878"), clamp(step(.35, 1.0, r) * .85 + .25 * noise(p[0] * 5, p[1] * 5, 1), 0, 1)); }],
 ];
 // On the screen one unit is some fifteen pixels: a finer net would never be seen.
-for (const part of PARTS) if (part[0] !== "Eyes") part[4] *= 1.45;
+for (const part of PARTS) if (!["Eyes", "Skin"].includes(part[0])) part[4] *= 1.45;
 write({ name: "mermaid", all: PARTS.filter(p => p[0] !== "Fins").map(p => p[1]), head: PARTS.slice(0, 3), body: PARTS.slice(3) });

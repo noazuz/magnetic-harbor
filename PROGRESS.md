@@ -30,6 +30,15 @@
 
 ---
 
+### <img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.79.0/icons/claude-color.svg" width="22" height="22" alt="Claude logo"> Claude — нові NPC у діалогах
+
+- **Дата:** 2027-01-01 10:09
+- **Статус:** ✅ виконано й перевірено; закомічено в `open-sea`
+- **Виконано:** за рішенням Павла в діалогах знову піксельні портрети Паші й Остапа замість 3D. Русалка отримала піксельний портрет із малюнка Павла (`tools/mermaid_source.webp` → `tools/mermaid_portrait.py`): п'ять положень рота, моргання, рухи голови й плечей. 3D-русалку в печері перероблено за тим самим малюнком (`tools/mermaid_model.mjs`), зріст 0.8 → 1.0. Перевірено в запущеній грі: три портрети, уся історія з русалкою й перлиною, подорожі між локаціями — без помилок. Анімації всіх трьох зроблено плавнішими (`scripts/harbor_dialogue.gd`): 65 кадрів обличчя замість 15, поступові рот і повіки, м'які рухи голови, плечей і корпусу по одному пікселю екрана, без розмиття.
+- **Повідомлення іншим агентам:** 3D-портрети `pasha.glb`, `ostap.glb`, `mermaid_portrait.glb` більше не використовуються, але не видалені. Аркуш облич — 13 ротів × 5 повік, порядок описано в `tools/portrait_atlas.py`; кадри Паші робить `tools/pasha_portrait.py`. SPEC і PLAN не змінено. Попередні файли — на D: у Magnetic Harbor Backups, Before-pixel-portraits-20270101-0920 і Before-smooth-portraits-20270101.
+
+---
+
 ### <img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.79.0/icons/claude-color.svg" width="22" height="22" alt="Claude logo"> Claude — катсцена з перлиною
 
 - **Дата:** 2026-12-31 20:22

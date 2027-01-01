@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_back;
 // The mermaid of the labyrinth. Tail, fins and hair move by their place in the
 // figure alone, so neighbouring parts always move together.
 uniform float sea_time = 0.0;

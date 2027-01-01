@@ -23,9 +23,9 @@ enum GestureKind { NOD, LEAN_LEFT, LEAN_RIGHT, SHRUG }
 @export var eye_half_frames: Array[Texture2D] = []
 @export var eye_closed_frames: Array[Texture2D] = []
 @export_range(1.2, 2.0, 0.05) var portrait_magnification := 1.55
-@export_range(0.1, 0.5, 0.01) var blink_seconds := 0.22
-@export_range(0.02, 0.1, 0.005) var blink_edge_seconds := 0.055
-## Immutable body and collar; all 15 head sprites share the same source pixels.
+@export_range(0.1, 0.5, 0.01) var blink_seconds := 0.30
+## Immutable body and collar; the head sheet of tools/portrait_atlas.py:
+## 13 mouths (closed, then 4 openings in 3 widths) x 5 eyelids.
 @export var acting_frames: SpriteFrames
 @export var body_texture: Texture2D
 @export var collar_texture: Texture2D
@@ -35,13 +35,17 @@ enum GestureKind { NOD, LEAN_LEFT, LEAN_RIGHT, SHRUG }
 @export_range(0.0, 1.0, 0.05) var shoulder_breath_pixels := 0.95
 @export_range(1.5, 5.0, 0.1) var shoulder_breath_seconds := 3.5
 @export_range(0, 2, 1) var head_step_pixels := 1
-@export_range(0.06, 0.35, 0.01) var gesture_prepare_seconds := 0.15
-@export_range(0.06, 0.60, 0.01) var gesture_emphasis_seconds := 0.28
-@export_range(0.06, 0.35, 0.01) var gesture_recover_seconds := 0.20
+@export_range(0.06, 0.50, 0.01) var gesture_prepare_seconds := 0.24
+@export_range(0.06, 0.60, 0.01) var gesture_emphasis_seconds := 0.38
+@export_range(0.06, 0.90, 0.01) var gesture_recover_seconds := 0.52
 @export_range(0.50, 2.50, 0.05) var gesture_gap_seconds := 1.30
-@export_range(0.15, 0.60, 0.01) var idle_pose_seconds := 0.30
+@export_range(0.15, 1.50, 0.01) var idle_pose_seconds := 0.85
 @export_range(1.0, 5.0, 0.05) var idle_gap_seconds := 2.9
 @export_range(0.0, 1.0, 0.01) var entrance_seconds := 0.24
+## Seconds for the mouth to travel from closed to fully open.
+@export_range(0.03, 0.30, 0.01) var mouth_travel_seconds := 0.12
+## Softens every start and stop of the head and shoulders.
+@export_range(0.0, 0.20, 0.01) var motion_ease_seconds := 0.06
 
 @export_group("Природний ритм")
 ## How strongly the timing and pauses vary between phrases (not image pixels).
@@ -160,6 +164,10 @@ var _head_motion_native := Vector2.ZERO
 var _shoulder_motion_native := Vector2.ZERO
 var _torso_motion_native := Vector2.ZERO
 var _torso_screen_offset := Vector2.ZERO
+var _head_screen_offset := Vector2.ZERO
+var _shoulder_screen_offset := Vector2.ZERO
+var _mouth_open := 0.0
+var _mouth_width := 1.0
 
 func _ready() -> void:
 	_house_cast.speaker_name = speaker_name
@@ -271,7 +279,7 @@ func present(effects_level: float = 1.0, muted: bool = false, pages: Array[Strin
 	_begin_page(current_page,true)
 
 func _begin_page(index: int, first_page: bool = false) -> void:
-	_silence()
+	_silence(first_page)
 	current_page = index
 	dialogue_text = _pages[index]
 	_refresh_text()
@@ -297,9 +305,10 @@ func _process(delta: float) -> void:
 	# Stable coat and scarf keep the neck filled behind separately moving
 	# shoulder and head cells. Never resample the original pixel textures.
 	_update_acting(delta)
-	_apply_head_offset()
-	_apply_shoulder_offsets()
-	_apply_torso_offset(delta)
+	_ease_head(delta)
+	_ease_shoulders(delta)
+	_ease_torso(delta)
+	_place_layers()
 	_mouth_left = maxf(_mouth_left-delta,0.0)
 	_blink_wait -= delta
 	_blink_left = maxf(_blink_left-delta,0.0)
@@ -313,7 +322,7 @@ func _process(delta: float) -> void:
 		catchup += 1
 	if typing and catchup >= 4:
 		_next_letter = maxf(_next_letter,_elapsed+1.0/letters_per_second)
-	_update_portrait()
+	_update_portrait(delta)
 	bust.act(delta,_last_mouth_index,_last_eye_index,_head_motion_native,_shoulder_motion_native,_torso_motion_native)
 	_update_continue(delta)
 
@@ -476,18 +485,17 @@ func _gesture_curve(prepare: Vector2, accent: Vector2) -> Vector2:
 		return prepare.lerp(accent,smoothstep(0.0,1.0,(_gesture_elapsed-_gesture_prepare_span)/_gesture_emphasis_span))
 	return accent.lerp(Vector2.ZERO,smoothstep(0.0,1.0,(_gesture_elapsed-emphasis_end)/_gesture_recover_span))
 
-func _apply_head_offset() -> void:
-	# Source art remains immutable. Ease a rigid layer by small physical
-	# screen-pixel steps, safely inside the existing garment underlap.
+func _eased(from: Vector2, to: Vector2, delta: float) -> Vector2:
+	return from.lerp(to,1.0-exp(-maxf(delta,0.0)/maxf(motion_ease_seconds,0.001)))
+
+func _ease_head(delta: float) -> void:
 	var pose := Vector2.ZERO
 	if _gesture_active and not _focus_suspended:
 		pose = _gesture_curve(_gesture_anticipation,_gesture_accent)
 	elif _idle_active and not _focus_suspended:
 		var arc := sin(PI*clampf(_idle_elapsed/(2.0*_idle_span),0.0,1.0))
-		pose = _idle_direction*arc
-	_head_motion_native = pose*head_step_pixels
-	pose = _head_motion_native*_native_pixel*_motion_scale
-	portrait_view.position = (pose/_screen_pixel).round()*_screen_pixel
+		pose = _idle_direction*arc*arc
+	_head_motion_native = _eased(_head_motion_native,pose*head_step_pixels,delta)
 
 func _breath_curve(t: float) -> float:
 	# Soft inhale, longer exhale, then an actual held breath. No endless
@@ -518,11 +526,8 @@ func _update_breath(delta: float) -> void:
 		_breath_active = false
 		_breath_wait = _vary_time(breath_rest_seconds)
 
-func _apply_shoulder_offsets() -> void:
+func _ease_shoulders(delta: float) -> void:
 	if _focus_suspended:
-		left_shoulder_view.position = Vector2.ZERO
-		right_shoulder_view.position = Vector2.ZERO
-		_shoulder_motion_native = Vector2.ZERO
 		return
 	var pose := Vector2.ZERO
 	if _breath_active:
@@ -536,20 +541,23 @@ func _apply_shoulder_offsets() -> void:
 		# mechanical oscillators. Breathing continues underneath.
 		var weight := _gesture_curve(Vector2(0.45,0.45),Vector2.ONE).x
 		pose = pose*(1.0-0.55*weight)+_gesture_curve(_shoulder_anticipation,_shoulder_accent)
-	_shoulder_motion_native = pose.clamp(Vector2(-1.0,-1.0),Vector2(1.0,1.0))*shoulder_breath_pixels
-	pose = _shoulder_motion_native*_native_pixel*_motion_scale
-	left_shoulder_view.position = Vector2(0,roundf(pose.x/_screen_pixel)*_screen_pixel)
-	right_shoulder_view.position = Vector2(0,roundf(pose.y/_screen_pixel)*_screen_pixel)
+	pose = pose.clamp(Vector2(-1.0,-1.0),Vector2(1.0,1.0))*shoulder_breath_pixels
+	_shoulder_motion_native = _eased(_shoulder_motion_native,pose,delta)
 
 func _reset_torso() -> void:
 	_head_motion_native = Vector2.ZERO
 	_shoulder_motion_native = Vector2.ZERO
 	_torso_motion_native = Vector2.ZERO
 	_torso_screen_offset = Vector2.ZERO
+	_head_screen_offset = Vector2.ZERO
+	_shoulder_screen_offset = Vector2.ZERO
 	if is_instance_valid(portrait_root):
 		portrait_root.position = _portrait_home
+		portrait_view.position = Vector2.ZERO
+		left_shoulder_view.position = Vector2.ZERO
+		right_shoulder_view.position = Vector2.ZERO
 
-func _apply_torso_offset(delta: float) -> void:
+func _ease_torso(delta: float) -> void:
 	if _focus_suspended:
 		_reset_torso()
 		return
@@ -563,13 +571,29 @@ func _apply_torso_offset(delta: float) -> void:
 	target = target.clamp(-limit,limit)
 	var blend := 1.0-exp(-maxf(delta,0.0)/maxf(torso_follow_seconds,0.01))
 	_torso_motion_native = _torso_motion_native.lerp(target,blend)
-	# Translate whole immutable body layers on the *physical* display grid.
-	# Even after a frame hitch, the body advances no more than one cell per
-	# axis. Bottom overlap hides the tiny movement behind the chart rail.
-	var reach := float(roundi(torso_max_native_pixels*_native_pixel*_motion_scale/_screen_pixel))
-	var goal := (_torso_motion_native*_native_pixel*_motion_scale/_screen_pixel).round().clamp(Vector2(-reach,-reach),Vector2(reach,reach))
-	_torso_screen_offset = Vector2(move_toward(_torso_screen_offset.x,goal.x,1.0),move_toward(_torso_screen_offset.y,goal.y,1.0))
+
+## One display pixel at a time. The dead zone keeps a layer from trembling
+## between two pixels while its pose rests near the middle.
+func _pixel_step(from: float, to: float) -> float:
+	return from if absf(to-from) <= 0.62 else move_toward(from,roundf(to),1.0)
+
+func _place_layers() -> void:
+	# Source art stays immutable: whole layers travel on the physical display
+	# grid. Head and shoulders are placed on the screen, not on the moving
+	# body, so the roundings of two layers never add up to a jerk.
+	if _focus_suspended:
+		return
+	var grid := _native_pixel*_motion_scale/_screen_pixel
+	var body := _torso_motion_native*grid
+	var head := body+_head_motion_native*grid
+	var arms := Vector2(body.y,body.y)+_shoulder_motion_native*grid
+	_torso_screen_offset = Vector2(_pixel_step(_torso_screen_offset.x,body.x),_pixel_step(_torso_screen_offset.y,body.y))
+	_head_screen_offset = Vector2(_pixel_step(_head_screen_offset.x,head.x),_pixel_step(_head_screen_offset.y,head.y))
+	_shoulder_screen_offset = Vector2(_pixel_step(_shoulder_screen_offset.x,arms.x),_pixel_step(_shoulder_screen_offset.y,arms.y))
 	portrait_root.position = _portrait_home+_torso_screen_offset*_screen_pixel
+	portrait_view.position = (_head_screen_offset-_torso_screen_offset)*_screen_pixel
+	left_shoulder_view.position = Vector2(0,(_shoulder_screen_offset.x-_torso_screen_offset.y)*_screen_pixel)
+	right_shoulder_view.position = Vector2(0,(_shoulder_screen_offset.y-_torso_screen_offset.y)*_screen_pixel)
 
 func _start_gesture(kind: int = GestureKind.NOD, vary: bool = false) -> void:
 	_gesture_active = true
@@ -645,41 +669,55 @@ func _update_acting(delta: float) -> void:
 		_body_index = 0
 
 func _pose_texture(mouth_index: int, eye_index: int, _body_index_ignored: int = -1) -> Texture2D:
-	# The same 15 immutable head cells are reused for every acting phase.
-	var cell := clampi(mouth_index,0,4)*3+clampi(eye_index,0,2)
+	var cell := clampi(mouth_index,0,12)*5+clampi(eye_index,0,4)
 	if acting_frames != null and acting_frames.has_animation(&"face") and cell < acting_frames.get_frame_count(&"face"):
 		return acting_frames.get_frame_texture(&"face",cell)
-	var open_frames: Array[Texture2D] = [portrait,talk_small,talk_mid,talk_wide,talk_round]
-	var poses := eye_half_frames if eye_index==1 else eye_closed_frames if eye_index==2 else open_frames
-	return poses[mouth_index] if mouth_index < poses.size() and poses[mouth_index] != null else open_frames[mouth_index]
+	return portrait
 
-func _update_portrait() -> void:
+func _eyelid() -> float:
+	# Lids fall quickly, rest for a moment and rise more slowly.
+	if _blink_left <= 0.0:
+		return 0.0
+	var t := 1.0-_blink_left/maxf(blink_seconds,0.01)
+	return smoothstep(0.0,0.32,t)*(1.0-smoothstep(0.48,1.0,t))
+
+func _update_portrait(delta: float) -> void:
+	# The jaw travels towards the spoken sound through every drawn opening and
+	# width, so neighbouring sounds flow into each other instead of snapping.
 	var mouth_index := 0
+	var opening := 0.0
+	var width := _mouth_width
 	if (typing or _waiting_for_speech) and _mouth_left > 0.0 and _mouth != null:
-		var transition := minf(mouth_transition_seconds,mouth_hold_seconds*.33)
-		var at_edge := _mouth_left <= transition or _mouth_left >= mouth_hold_seconds-transition
-		if at_edge:
-			mouth_index = 2
-		elif _mouth == talk_wide:
+		if _mouth == talk_wide:
 			mouth_index = 3
+			opening = 1.0
+			width = 2.0
 		elif _mouth == talk_round:
 			mouth_index = 4
+			opening = 1.0
+			width = 0.0
 		else:
 			mouth_index = 1
-	var eye_index := 0
-	if _blink_left > 0.0:
-		var edge := minf(blink_edge_seconds,blink_seconds*.30)
-		eye_index = 1 if _blink_left < edge or _blink_left > blink_seconds-edge else 2
+			opening = 0.5
+			width = 1.0
+	var travel := delta/maxf(mouth_travel_seconds,0.01)
+	_mouth_open = move_toward(_mouth_open,opening,travel)
+	_mouth_width = move_toward(_mouth_width,width,travel*2.0)
+	var level := roundi(_mouth_open*4.0)
+	var lid := roundi(_eyelid()*4.0)
+	# The 3D bust keeps its own five mouths and three eyelids.
 	_last_mouth_index = mouth_index
-	_last_eye_index = eye_index
-	portrait_view.texture = _pose_texture(mouth_index,eye_index)
+	_last_eye_index = 0 if lid == 0 else 2 if lid == 4 else 1
+	portrait_view.texture = _pose_texture(0 if level == 0 else 1+(level-1)*3+roundi(_mouth_width),lid)
 
-func _silence() -> void:
+func _silence(at_once: bool = true) -> void:
 	_mouth_left = 0.0
 	_mouth = null
 	if is_instance_valid(voice):
 		voice.stop()
-	if is_instance_valid(portrait_view):
+	# Mid-scene the lips finish closing on their own in _update_portrait().
+	if at_once and is_instance_valid(portrait_view):
+		_mouth_open = 0.0
 		portrait_view.texture = _pose_texture(0,0)
 
 func _complete_text() -> void:
@@ -712,7 +750,7 @@ func _update_continue(delta: float) -> void:
 			return
 		_waiting_for_speech = false
 		_ink.complete = true
-		_silence()
+		_silence(false)
 		_continue_elapsed = 0.0
 		_continue_revealing = true
 		continue_button.show()
@@ -784,8 +822,6 @@ func _notification(what: int) -> void:
 		_idle_active = false
 		_body_index = 0
 		if is_instance_valid(portrait_view):
-			_apply_head_offset()
-			_apply_shoulder_offsets()
 			_reset_torso()
 		_silence()
 	elif what in [NOTIFICATION_UNPAUSED, NOTIFICATION_APPLICATION_FOCUS_IN]:
