@@ -1,10 +1,11 @@
 extends "res://scripts/dock_panel.gd"
-## The expedition log: the purse, five sets of finds and their rewards.
+## The expedition log: the purse, the sets of finds and their rewards.
 ## Checks and the saved payments stay in the game.
 const Log = preload("res://scripts/expedition_log.gd")
 const Orders = preload("res://scripts/orders_panel.gd")
 const Catalog = preload("res://scripts/salvage_catalog.gd")
 const FINDS := preload("res://art/expedition-finds-icons.png")
+const SEA_FINDS := preload("res://art/open-sea-finds-icons.png")
 const HUNTERS := preload("res://art/scene/wreckwater-line-hunters.png")
 const ROVERS := preload("res://art/scene/open-sea-hunters.png")
 ## Atlas cell of an open sea hunter, in pixels of its picture.
@@ -13,10 +14,13 @@ const TOOTH_CELL := 4
 const UNKNOWN := Color(.02,.05,.10,.55)
 const READY_COLOR := Color("#a9d8a4")
 const ICON := 18.0
-## Six sets share the space the scene lays out for five.
+## The scene lays out five sets; every further one makes the page longer.
 const FIRST_ROW := 77.0
-const ROW_PITCH := 37.5
-const ROW_HEIGHT := 35.5
+## The note under the rows stays inside the lower edge of the longer frame.
+const NOTE_LIFT := 11.0
+const ROW_PITCH := 36.5
+const ROW_HEIGHT := 34.5
+const LAID_OUT_ROWS := 6
 const FISH_WIDTH := 44.0
 var purse_label: Label
 var collect_button: Button
@@ -30,6 +34,12 @@ func _bind_rows() -> void:
 	collect_button=panel.get_node("Collect")
 	collect_button.pressed.connect(_collect)
 	extra_focus_buttons.append(collect_button)
+	var extra:=ROW_PITCH*(Log.SETS.size()-LAID_OUT_ROWS)
+	panel.size.y+=extra
+	panel.pivot_offset=panel.size*.5
+	panel.position.y-=extra*.5
+	panel_rest=panel.position
+	feedback_label.position.y+=extra-NOTE_LIFT
 	for index in range(Log.SETS.size()):
 		var info: Dictionary=Log.SETS[index]
 		var row: Control=panel.get_node_or_null("Set%d" % index)
@@ -70,6 +80,7 @@ func _cut(atlas: Texture2D, region: Rect2) -> Texture2D:
 func _texture(id: String) -> Texture2D:
 	if id==Log.TOOTH: return _cut(FINDS,Rect2(TOOTH_CELL*32,0,32,32))
 	if id in Log.VALUABLES: return _cut(FINDS,Rect2(Log.VALUABLES.find(id)*32,0,32,32))
+	if id in Log.OPEN_SEA: return _cut(SEA_FINDS,Rect2(Log.OPEN_SEA.find(id)*32,0,32,32))
 	if id in Log.ROVERS: return _cut(ROVERS,Rect2(Vector2(0,Log.ROVERS.find(id))*ROVER_CELL,ROVER_CELL))
 	if id in Log.FISH: return _cut(HUNTERS,Rect2(0,Log.FISH.find(id)*48,96,48))
 	var kind:=Catalog.IDS.find(id)

@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("dialogue")
-"зуб" = PackedStringArray("That's Ironjaw's tooth, all right. Easy with it. See my knife crawl across the deck? It spent years chewing iron, and now it pulls like a lodestone.", "I know what you're thinking. Past Wreckwater there's only open sea. No shore, no lighthouse. Lose your bearing out there and you never find the way back.", "My father kept a storm compass, the only kind that holds steady in big water. It went down with his boat, and it broke apart on the rocks.", "The needle is gone for good. But this tooth would make a better one. Raise the card, the gimbal and the glass, and I'll let you go out there.")
+"зуб" = PackedStringArray("That's Ironjaw's tooth, all right. Easy with it. See my knife crawl across the deck? It spent years chewing iron, and now it pulls like a lodestone.", "I know what you're thinking. Past Wreckwater there's only open sea. No shore, no lighthouse. Lose your bearing out there and you never find the way back.", "My father kept a storm compass, the only kind that holds steady in big water. It went down with his boat, and it broke apart on the rocks.", "The needle is gone for good. But this tooth would make a better one. Raise the card, the gimbal and the glass, and I'll let you go out there.", "I once let a man sail for the open sea without it. I won't do that twice.")
 "збирання" = PackedStringArray("Let me see. The card is dry, the gimbal still swings, and the glass isn't even cracked. Pasha's father bought good things.", "I filed the tooth down to a needle. Took me three files. Now watch. There. It points north, and it stays there.")
 "прощання" = PackedStringArray("Well. That's his compass, and it's yours now. I marked the open sea on your chart.", "When the sky goes dark, the waves out there grow taller than this pier. Keep the bow to them and don't stay long.", "And the fish are bigger than anything you've met. Come back, you hear me?")
-"прибуття" = PackedStringArray("No land on any side. Just the water, the sky and the needle. Watch the clouds, a storm comes up fast out here.")
+"прибуття" = PackedStringArray("I tucked this note under the compass. If you're reading it, there's no land on any side now. Trust the needle.", "Watch the clouds. A storm comes up fast out there. Pasha.")
 "назви_деталей" = PackedStringArray("Compass card", "Brass gimbal", "Compass glass")
 "підказка_пошуку" = "%s: %d m down%s"
 "підказка_в_гавані" = "Storm compass: %d / %d parts, in Wreckwater"

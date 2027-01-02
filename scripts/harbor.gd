@@ -10,6 +10,8 @@ const CompassStory = preload("res://scripts/compass_story.gd")
 const CompassDialogue = preload("res://scripts/compass_dialogue.gd")
 const MermaidStory = preload("res://scripts/mermaid_story.gd")
 const MermaidMeeting = preload("res://scripts/mermaid_meeting.gd")
+const AbyssStory = preload("res://scripts/abyss_story.gd")
+const AbyssFinale = preload("res://scripts/abyss_finale.gd")
 const PearlCrossing = preload("res://scripts/pearl_crossing.gd")
 const MERMAID = preload("res://scenes/ui/mermaid_cast.tres")
 const OrdersTuning = preload("res://scripts/orders_tuning.gd")
@@ -98,6 +100,8 @@ signal boss_trophy_raised
 var compass_story := CompassStory.new()
 var compass_dialogue_active := false
 var mermaid_story := MermaidStory.new()
+var abyss_story := AbyssStory.new()
+var _finale: AbyssFinale
 var mermaid := MermaidMeeting.new(self)
 var crossing := PearlCrossing.new(self,mermaid.tuning)
 ## The debug menu may visit the open sea without touching the story.
@@ -307,6 +311,7 @@ func _debug_settle(keep_catch: bool=true) -> void:
 	compass_dialogue_active=false
 	mermaid.talking=false
 	_stop_crossing()
+	_stop_abyss_scene()
 	if reveal_ui.visible: reveal_ui.reset_reveal()
 	if map_ui.visible: map_ui.close_map(false,false)
 	if is_instance_valid(talent_ui): talent_ui.set_open(false,false)
@@ -400,6 +405,7 @@ func _debug_take_back(change: Callable, story: Dictionary) -> String:
 		_wreckwater_intro_page=-1
 		compass_story.restore(null)
 		mermaid_story.restore(null)
+		abyss_story.restore(null)
 		if relocate: _debug_reload_world()
 	_debug_changed()
 	return ""
@@ -442,7 +448,7 @@ func debug_travel(destination: String=REGION_HARBOR) -> String:
 	map_ui.set_current_region(current_region_id)
 	map_ui.set_boat_access(true,false,налаштування_човна.study_seconds())
 	map_ui.open_map()
-	await _travel_to_region(destination)
+	await _travel_to_region(destination,true)
 	if map_ui.visible: map_ui.close_map(false,true)
 	return ""
 
@@ -574,6 +580,7 @@ func tutorial_objective() -> String:
 				return "Earn %d more coin%s for an upgrade" % [missing,"" if missing==1 else "s"]
 			return "Buy your first upgrade [U]"
 		Tutorial.Stage.COMPLETE:
+			if stranded() and mode==SURFACE_AIM: return expedition.abyss.tuning.підказка_без_карти
 			return mermaid.objective() if mermaid.here() else _compass_objective()
 	return ""
 
@@ -685,6 +692,16 @@ func _stop_crossing() -> void:
 	voyage_overlay.dim(0.0)
 	_present_crossing()
 
+func _stop_abyss_scene() -> void:
+	if _finale!=null:
+		_finale.queue_free()
+		_finale=null
+		renderer.show()
+	if expedition.abyss==null or not expedition.abyss.scene.active(): return
+	expedition.abyss.scene.stop()
+	voyage_overlay.dim(0.0)
+	_present_abyss_scene()
+
 func _advance_crossing(dt: float) -> void:
 	var done:=crossing.advance(dt)
 	plunging=crossing.phase==PearlCrossing.Phase.PULL
@@ -696,6 +713,49 @@ func _advance_crossing(dt: float) -> void:
 	_present_crossing()
 	if done: _arrive_by_pearl()
 	elif not crossing.active(): _refresh_tutorial_view()
+
+func in_abyss_scene() -> bool:
+	return expedition.abyss!=null and expedition.abyss.scene.active() and mode==DIVING
+
+func save_story() -> void:
+	_save_story()
+
+func _present_abyss_scene() -> void:
+	var scene=expedition.abyss.scene
+	var seen: float=1.0-scene.hides_hud()
+	hud.modulate.a=seen
+	$Interface/ExpeditionHud.modulate.a=seen
+	if scene.active(): pearl_lens.show_through(scene,self,phase*620.0)
+	else: pearl_lens.hide()
+
+## Behind the lighthouse: the meeting, then the boat again with all the catch.
+func show_finale() -> void:
+	if _finale!=null: return
+	_finale=AbyssFinale.new()
+	_finale.texts=expedition.abyss.tuning
+	_finale.finished.connect(_leave_finale)
+	$VoyageLayer.add_child(_finale)
+	renderer.hide()
+	pearl_lens.hide()
+	sfx.play_piece(AudioCues.Score.FAREWELL,.3)
+	# Behind the lighthouse there is no water over the ears.
+	sfx.set_submersion(.12)
+	sfx.set_abyss(false,0.0)
+	sfx.cue("abyss_finale")
+
+func _leave_finale() -> void:
+	voyage_overlay.dim(1.0)
+	_finale.queue_free()
+	_finale=null
+	renderer.show()
+	abyss_story.tell()
+	expedition.abyss.scene.stop()
+	_present_abyss_scene()
+	_finish(true)
+	camera_offset=surface_camera_offset()
+	_save_story()
+	sfx.play_harbor_music()
+	await voyage_overlay.uncover()
 
 ## During the scene the plates step aside and the picture is seen through the lens.
 func _present_crossing() -> void:
@@ -874,6 +934,11 @@ func _sync_outfit() -> void:
 	steering_speed = rules.effective("speed", ledger.upgrade_level("speed"),deepwater)*(1.0+0.10*progression.rank("steady_hand"))
 	reel_multiplier = rules.effective("reel", ledger.upgrade_level("reel"),deepwater)*(1.0+0.12*progression.rank("swift_reel"))
 	treasure_recovered = ledger.treasure_recovered
+	if collision_region!=null:
+		# The last sea is far deeper: there the same gear reaches farther.
+		cable_limit*=collision_region.множник_ліски
+		dive_budget*=collision_region.множник_заряду
+		reel_multiplier*=collision_region.множник_підйому
 	capacity_limit = maxi(1, int(rules.effective("capacity", ledger.upgrade_level("capacity"),deepwater)))+progression.rank("cargo_pack")
 	dive_left = dive_budget
 	surface_x = normalize_cast_x(surface_x)
@@ -1021,7 +1086,7 @@ func _input(event: InputEvent) -> void:
 	var title_active: bool = title_menu.visible
 	# A slot loaded from Pause stays under the title until Resume presents
 	# the region. During that period the title/save UI must remain usable.
-	if voyage_in_progress or crossing.active() or (region_ready_pending and (not title_active or title_menu.leaving)):
+	if voyage_in_progress or crossing.active() or in_abyss_scene() or (region_ready_pending and (not title_active or title_menu.leaving)):
 		get_viewport().set_input_as_handled()
 		return
 	if ButtonFeedback.has_pending_activation() and event.is_pressed():
@@ -1454,19 +1519,26 @@ func _record_sale(previous: int, gain: int, refresh_ui: bool=true, audible_ui: b
 	hud.refresh()
 	call_deferred("_tutorial_check")
 
+## Sale prices, followed by those of the open sea finds.
+func order_prices() -> PackedInt64Array:
+	var prices:=sale_prices()
+	for index in range(expedition.Log.OPEN_SEA.size()): prices.append(expedition.find_price(index))
+	return prices
+
 func order_reward(index: int) -> int:
-	return налаштування_замовлень.coins_for(ledger.orders.board[index],sale_prices())
+	return налаштування_замовлень.coins_for(ledger.orders.board[index],order_prices())
 
 func order_xp(index: int) -> int:
 	return налаштування_замовлень.xp_for(ledger.orders.board[index])
 
 func can_fill_order(index: int) -> bool:
-	return tutorial_allows_panel(orders_ui) and mode==SURFACE_AIM and orders_ui.is_open and not ledger.persistence_blocked and ledger.orders.can_fill(index,ledger.inventory)
+	return tutorial_allows_panel(orders_ui) and mode==SURFACE_AIM and orders_ui.is_open and not ledger.persistence_blocked and ledger.orders.can_fill(index,ledger.order_stock())
 
 func fill_order(index: int, refresh_ui: bool=true, audible_ui: bool=true) -> bool:
 	if not can_fill_order(index): return false
 	var displayed:=wallet_shown()
 	var reward:=order_reward(index)
+	ledger.orders.places=expedition.places_in_reach()
 	var previous_xp:=progression.total_xp
 	var previous_rank:=progression.level
 	if not ledger.fill_order(index,reward,order_xp(index),налаштування_замовлень,water.snapshot()): return false
@@ -1553,7 +1625,7 @@ func _collect() -> void:
 	var stock := water.sites
 	for spawn in range(tuning.spawn_kinds.size()):
 		var site := stock[spawn]
-		if site.stage!=WaterStock.Stage.LOOSE or hook.distance_to(site.anchor)>nearby:
+		if absf(site.anchor.y-hook.y)>nearby or site.stage!=WaterStock.Stage.LOOSE or hook.distance_to(site.anchor)>nearby:
 			continue
 		if cargo_count() >= capacity_limit:
 			break
@@ -1590,6 +1662,8 @@ func _track_magnet(previous: Vector2, dt: float) -> void:
 
 func _process(delta: float) -> void:
 	if voyage_in_progress or region_ready_pending:return
+	# Behind the lighthouse nothing of the sea is seen or moves.
+	if _finale!=null: return
 	_step(delta)
 	_tutorial_check()
 	# The listener enters/exits with the player camera, not the instant the game mode changes.
@@ -1639,7 +1713,7 @@ func _step(delta: float) -> void:
 		var warning_seconds := minf(tuning.timer_urgent_seconds, dive_budget / 3.0)
 		var low_time := not debug_time_enabled() and dive_left <= warning_seconds * _charge_drain()
 		var wreck := is_hunting_region()
-		sfx.update_dive(wreck and expedition.boss.fighting(), low_time, renderer.line_hunters.integrity if wreck else 1.0)
+		sfx.update_dive(wreck and expedition.rival()!=null, low_time, renderer.line_hunters.integrity if wreck else 1.0, expedition.duel_score())
 
 func _advance(dt: float) -> void:
 	var previous := hook
@@ -1648,6 +1722,16 @@ func _advance(dt: float) -> void:
 		_update_voyage_anchor()
 		expedition.idle(dt)
 		rig.thread_labyrinth(self)
+		sfx.set_reeling(false)
+		return
+	if in_abyss_scene():
+		phase+=dt
+		_update_voyage_anchor()
+		expedition.abyss.scene.advance(dt)
+		expedition.idle(dt)
+		expedition.abyss.tick(dt,0.0)
+		voyage_overlay.dim(expedition.abyss.scene.darkness())
+		_present_abyss_scene()
 		sfx.set_reeling(false)
 		return
 	water.tick(dt, spawn_rate)
@@ -1793,12 +1877,15 @@ func _integrate_dive(dt: float, motion_scale: float) -> void:
 	var cargo_drag:=1.0-0.2*progression.rank("sure_grip")
 	if lifting and progression.rank("ironheart")>0: cargo_drag=0.0
 	var sink_multiplier:=1.0+0.15*progression.rank("calm_descent")
-	if is_ocean_region():sink_multiplier*=1.0+maxf(0.0,deep_ballast_boost)
+	if is_ocean_region():sink_multiplier*=(1.0+maxf(0.0,deep_ballast_boost))*collision_region.множник_занурення
 	var current:=water.current_field.flow_at(hook) if is_ocean_region() and hook.y>=SURFACE and not cave_line.active() else 0.0
 	_update_current_hazard(current)
 	vel=rig.step_motion(vel,axis,lifting,cargo_count(),active_dt,speed,tuning,inward,steering_fade,Input.is_action_pressed("sink_fast"),taut_outward,reel_multiplier*(renderer.line_hunters.reel_factor()*expedition.reel_factor() if is_ocean_region() else 1.0),cargo_drag,sink_multiplier,current)
 	var proposed: Vector2 = hook+(vel+expedition.dangers.stream_at(hook))*(active_dt*motion_scale)
 	hook=_bound(proposed)
+	if expedition.abyss!=null and hook.y>expedition.abyss.bottom():
+		hook.y=expedition.abyss.bottom()
+		vel.y=minf(vel.y,0.0)
 	rig.thread_labyrinth(self)
 	_update_current_hazard(water.current_field.flow_at(hook) if is_ocean_region() and hook.y>=SURFACE and not cave_line.active() else 0.0)
 	# The deadline remains active through the actual physical return to the
@@ -1988,6 +2075,7 @@ func _enter_saved_run(next_ledger: CatchLedger) -> void:
 	compass_dialogue_active=false
 	mermaid.talking=false
 	_stop_crossing()
+	_stop_abyss_scene()
 	crossing.given_up=false
 	_line_bitten_through=false
 	trail.clear()
@@ -2132,9 +2220,14 @@ func _treasure_opened() -> void:
 	map_button.modulate.a=0.0
 	create_tween().tween_property(map_button,"modulate:a",1.0,.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
+## The pearl brought the boat here and both it and the chart are gone: there is
+## no way back to the other waters until part one has been told to its end.
+func stranded() -> bool:
+	return is_far_sea() and mermaid_story.has_crossed() and not abyss_story.told()
+
 func _refresh_map_button() -> void:
 	if not is_instance_valid(map_button): return
-	map_button.visible=ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED and mode==SURFACE_AIM and not _treasure_modal() and not dialogue.visible and not title_menu.visible and not dock_panel_open() and not debug_menu.visible
+	map_button.visible=ledger.treasure_quest==CatchLedger.TreasureQuest.MAP_UNLOCKED and not stranded() and mode==SURFACE_AIM and not _treasure_modal() and not dialogue.visible and not title_menu.visible and not dock_panel_open() and not debug_menu.visible
 
 func _open_world_map(origin: Button=null) -> void:
 	if not map_button.visible or _treasure_modal() or dialogue.visible or mode!=SURFACE_AIM: return
@@ -2155,8 +2248,8 @@ func _open_world_map(origin: Button=null) -> void:
 ## touching inventory, quest, prices, upgrades, or older ledger versions.
 func voyage_snapshot_metadata() -> Dictionary:
 	if current_region_id==REGION_HARBOR and _region_snapshots.is_empty():
-		return {"compass_story":compass_story.snapshot(),"mermaid_story":mermaid_story.snapshot()}
-	var metadata := {"compass_story":compass_story.snapshot(),"mermaid_story":mermaid_story.snapshot(),"region":current_region_id,"other_regions":_region_snapshots.duplicate(true)}
+		return {"compass_story":compass_story.snapshot(),"mermaid_story":mermaid_story.snapshot(),"abyss_story":abyss_story.snapshot()}
+	var metadata := {"compass_story":compass_story.snapshot(),"mermaid_story":mermaid_story.snapshot(),"abyss_story":abyss_story.snapshot(),"region":current_region_id,"other_regions":_region_snapshots.duplicate(true)}
 	if _wreckwater_intro_page>=0:
 		metadata.wreckwater_intro_page=_wreckwater_intro_page
 	return metadata
@@ -2172,6 +2265,7 @@ func _plain_region_snapshot(snapshot: Dictionary) -> Dictionary:
 	plain.erase("cave_story")
 	plain.erase("compass_story")
 	plain.erase("mermaid_story")
+	plain.erase("abyss_story")
 	plain.erase("wreckwater_intro_page")
 	return plain
 
@@ -2179,6 +2273,7 @@ func _restore_region_from_save(snapshot: Dictionary) -> Dictionary:
 	# The game may have closed between saving the tooth and starting the talk.
 	compass_story.restore(snapshot.get("compass_story"))
 	mermaid_story.restore(snapshot.get("mermaid_story"))
+	abyss_story.restore(snapshot.get("abyss_story"))
 	if ledger.logbook.trophy_raised: compass_story.begin()
 	var wanted:=String(snapshot.get("region",REGION_HARBOR))
 	_region_snapshots.clear()
@@ -2344,9 +2439,9 @@ func prepare_region_view() -> bool:
 		last_ready_gpu_frames=int(drawn[0])
 	return ready
 
-func _travel_to_region(destination: String) -> void:
+func _travel_to_region(destination: String, forced: bool=false) -> void:
 	if is_instance_valid(talent_ui): talent_ui.set_open(false,false)
-	if not _can_sail_to(destination):
+	if not _can_sail_to(destination) or (stranded() and not forced):
 		if map_ui.visible and not voyage_in_progress: map_ui.set_navigation_enabled(true)
 		return
 	if voyage_in_progress or region_ready_pending or not map_ui.visible or mode!=SURFACE_AIM or ledger.treasure_quest!=CatchLedger.TreasureQuest.MAP_UNLOCKED or destination==current_region_id or ledger.persistence_blocked:

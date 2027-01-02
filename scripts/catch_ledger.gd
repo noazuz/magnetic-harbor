@@ -717,11 +717,19 @@ func advance_orders_intro(next: int, page: int, tuning: Orders.Tuning, world: Di
 	water_world=previous_world
 	return false
 
+## The bag and, after it, the open sea finds set aside for the board.
+func order_stock() -> Array[int]:
+	var stock: Array[int]=inventory.duplicate()
+	for id in Logbook.OPEN_SEA: stock.append(int(logbook.kept.get(id,0)))
+	return stock
+
 ## Items, payment, experience and the next order form one saved transaction.
 func fill_order(index: int, reward: int, xp: int, tuning: Orders.Tuning, world: Dictionary) -> bool:
-	if persistence_blocked or reward<=0 or reward>MAX_EXACT_INTEGER-coins or not orders.can_fill(index,inventory): return false
+	if persistence_blocked or reward<=0 or reward>MAX_EXACT_INTEGER-coins or not orders.can_fill(index,order_stock()): return false
 	var before:=snapshot()
-	for line in orders.board[index]: inventory[line.x]-=line.y
+	for line in orders.board[index]:
+		if Orders.is_find(line.x): logbook.hand_over(Orders.item_id(line.x),line.y)
+		else: inventory[line.x]-=line.y
 	coins+=reward
 	progression.award_xp(xp)
 	orders.completed=mini(Orders.MAX_COMPLETED,orders.completed+1)
@@ -732,6 +740,7 @@ func fill_order(index: int, reward: int, xp: int, tuning: Orders.Tuning, world: 
 	coins=before.coins
 	progression.restore(before.progression)
 	orders.restore(before.orders)
+	logbook.restore(before.expedition)
 	water_world=before.water_world
 	return false
 

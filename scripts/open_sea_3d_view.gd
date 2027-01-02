@@ -2,7 +2,7 @@ extends "res://scripts/bay_3d_view.gd"
 ## The open sea: no shore, only water and sky to the horizon, and sunken
 ## mountains far below (tools/open_sea_terrain.mjs). The ocean, the weather and
 ## the deep are grown in code.
-const TERRAIN := "res://art/models/open_sea.glb"
+const ISLET = preload("res://scripts/open_sea_islet.gdshader")
 const ROCK = preload("res://scripts/open_sea_rock.gdshader")
 const SMOKE = preload("res://scripts/open_sea_smoke.gdshader")
 const SeaMotion = preload("res://scripts/boat_sea_motion.gd")
@@ -13,9 +13,14 @@ const Water = preload("res://scripts/wreckwater_environment.gd")
 ## Рядок сцени, на якому лежить горизонт.
 @export_range(0.0, 80.0, 1.0, "suffix:пкс") var горизонт: float = 30.0
 
-## Затонулі гори, буї, лабіринт і русалка; без них лишається сама вода.
-@export var рельєф: bool = true
+## Модель дна: гори Open Sea або острівці; порожньо — сама вода.
+@export_file("*.glb") var рельєф: String = "res://art/models/open_sea.glb"
+## Русалка та міни печер живуть лише в Open Sea.
+@export var мешканці_печер: bool = true
 
+const AbyssProps = preload("res://scripts/abyss_props.gd")
+## The living islet, its chains and the rubble: only in the last sea.
+var _props: AbyssProps
 const MERMAID := "res://art/models/mermaid.glb"
 const MERMAID_SKIN = preload("res://scripts/open_sea_mermaid.gdshader")
 var _mermaid: Node3D
@@ -47,8 +52,8 @@ func bring_to_life(renderer: Node2D, state: State) -> void:
 		life.level = горизонт
 		life.build(renderer, state, _camera)
 		_sea = life._sea
-		if рельєф:
-			_raise_terrain()
+		_raise_terrain()
+		if мешканці_печер:
 			_invite_mermaid()
 			_lay_mines()
 	var surface := get_parent().get_node("Surface")
@@ -58,16 +63,39 @@ func bring_to_life(renderer: Node2D, state: State) -> void:
 
 ## The mountains come after the sheet of water, which knows no depth.
 func _raise_terrain() -> void:
-	if not ResourceLoader.exists(TERRAIN): return
-	var land: Node3D = (load(TERRAIN) as PackedScene).instantiate()
+	if not ResourceLoader.exists(рельєф): return
+	var land: Node3D = (load(рельєф) as PackedScene).instantiate()
 	_view.add_child(land)
+	_bumps = life.stone_bumps() as Texture2D
+	var airy := not land.find_children("Islet_*", "MeshInstance3D", true, false).is_empty()
+	paint_land(land, airy)
+	_dress(land)
+
+var _bumps: Texture2D
+
+func stage() -> SubViewport:
+	return _view
+
+## Where a point of the 3D sea is seen, in pixels of the game.
+func on_screen(point: Vector3) -> Vector2:
+	var view := Vector2(State.VIEW)
+	var camera: Vector2 = life._state.camera_offset
+	var eye := Vector2(lerpf(_eye_home(), (camera.x + view.x * .5) * PX, паралакс), _eye_y(camera.y))
+	var seen := eye + (Vector2(point.x, point.y) - eye) * DISTANCE / (DISTANCE - point.z)
+	return Vector2(seen.x / PX, State.SURFACE - seen.y / PX)
+
+## Gives every piece of a landscape its shader; returns the new materials.
+func paint_land(land: Node3D, airy: bool) -> Array[ShaderMaterial]:
 	var paints: Dictionary = {}
-	var bumps := life.stone_bumps() as Texture2D
+	var bumps := _bumps
 	for node in land.find_children("*", "MeshInstance3D", true, false):
 		var piece := node as MeshInstance3D
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var old := piece.mesh.surface_get_material(0) as BaseMaterial3D
-		if not paints.has(old.resource_name):
+		# Only rock that breaks the surface has to know where the water ends.
+		var shore := airy and old.resource_name == "rock" and piece.get_aabb().end.y > -2.0
+		var kind := old.resource_name + ("_shore" if shore else "")
+		if not paints.has(kind):
 			var paint := ShaderMaterial.new()
 			paint.render_priority = 4
 			paint.set_shader_parameter("bumps", bumps)
@@ -75,10 +103,68 @@ func _raise_terrain() -> void:
 			paint.set_shader_parameter("sway", 1.0 if old.resource_name == "leaf" else 0.0)
 			paint.set_shader_parameter("rough", 1.0 if old.resource_name == "rock" else 0.0)
 			paint.set_shader_parameter("ember", .85 if old.resource_name == "glow" else 0.0)
-			paints[old.resource_name] = paint
-			life.join_land(paint)
-		piece.set_surface_override_material(0, paints[old.resource_name])
-	life.moor_buoys(land.find_children("Buoy_*", "Node3D", true, false).map(func(n): return n.position), bumps)
+			paints[kind] = paint
+			if old.resource_name in ["islet", "grass"]:
+				paint.render_priority = 0
+				paint.shader = ISLET
+				life.join_islets(paint)
+			else:
+				life.join_land(paint, shore)
+		if old.resource_name in ["islet", "grass"]: life.join_air(piece)
+		piece.set_surface_override_material(0, paints[kind])
+	var all: Array[ShaderMaterial] = []
+	all.assign(paints.values())
+	return all
+
+## What of a rock stands in the air is drawn a second time, as an islet.
+func paint_back(land: Node3D) -> Array[ShaderMaterial]:
+	var paint := ShaderMaterial.new()
+	paint.shader = ISLET
+	paint.set_shader_parameter("bumps", _bumps)
+	for node in land.find_children("Rock_*", "MeshInstance3D", true, false):
+		var under := node as MeshInstance3D
+		var old := under.mesh.surface_get_material(0) as BaseMaterial3D
+		paint.set_shader_parameter("grain", old.albedo_texture)
+		var back := MeshInstance3D.new()
+		back.mesh = _dry_part(under)
+		back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if back.mesh.get_surface_count() == 0:
+			back.free()
+			continue
+		land.add_child(back)
+		back.transform = under.transform
+		life.join_air(back)
+		back.set_surface_override_material(0, paint)
+	life.join_islets(paint)
+	return [paint]
+
+## Only the triangles that may ever come out of the water: the back, and the tail
+## that swings. The rest would be thrown away pixel by pixel.
+const WET := -12.0
+const TAIL := -12.0
+static func _dry_part(rock: MeshInstance3D) -> ArrayMesh:
+	var all := rock.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = all[Mesh.ARRAY_VERTEX]
+	var order := PackedInt32Array()
+	var was: Variant = all[Mesh.ARRAY_INDEX]
+	var count: int = was.size() if was != null else points.size()
+	for i in range(0, count, 3):
+		var keep := false
+		for k in range(i, i + 3):
+			var n: int = was[k] if was != null else k
+			var at := rock.transform * points[n]
+			keep = keep or at.y > WET or at.x < TAIL
+		if not keep: continue
+		for k in range(i, i + 3): order.append(was[k] if was != null else k)
+	all[Mesh.ARRAY_INDEX] = order
+	var mesh := ArrayMesh.new()
+	if not order.is_empty(): mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	return mesh
+
+func _dress(land: Node3D) -> void:
+	var bumps := _bumps
+	var moorings := land.find_children("Buoy_*", "Node3D", true, false)
+	if not moorings.is_empty(): life.moor_buoys(moorings.map(func(n): return n.position), bumps)
 	var column := QuadMesh.new()
 	column.size = Vector2(9, 22)
 	for vent in land.find_children("Vent_*", "Node3D", true, false):
@@ -134,6 +220,8 @@ func present(camera: Vector2, phase: float, time: float) -> void:
 	_below.position = camera + Vector2(0, cut)
 	_below.region_rect = Rect2(0, cut * деталізація, view.x * деталізація, (view.y - cut) * деталізація)
 	var pose := Vector3(camera.x, camera.y, phase * 900.0)
+	# Asked twice within one frame: the picture is already ordered.
+	if time == _drawn_at and pose == _shown: return
 	# A paused game needs no new picture; on deck half the frames are enough.
 	var still: bool = life.at_rest() and camera.distance_to(Vector2(_shown.x, _shown.y)) < .001 and absf(pose.z - _shown.z) < 1.0
 	if still and time >= _drawn_at and time - _drawn_at < .9 / частота_сцени: return
@@ -144,6 +232,12 @@ func present(camera: Vector2, phase: float, time: float) -> void:
 	life.sky_shift = (camera.x - (_width - view.x) * .5) * (1.0 - рух_неба)
 	_present_mermaid(camera, life._state.phase)
 	_present_mines(camera)
+	var abyss = life._renderer.expedition.abyss
+	if abyss != null and not мешканці_печер:
+		if _props == null:
+			_props = AbyssProps.new()
+			_props.build(self, _view, abyss)
+		_props.present(camera, life._state.phase, abyss)
 	life.present(Rect2(camera, view), phase)
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -236,15 +330,18 @@ class OpenOcean extends Life:
 	var _deck: ShaderMaterial
 	var _curtains: Array[MeshInstance3D] = []
 	var _land: Array[ShaderMaterial] = []
+	var _islets: Array[ShaderMaterial] = []
 	var _sheet: MeshInstance3D
 	## Rock drawn over the near sheet of water, and the faster solid kind which
 	## hides the water behind it. The second serves whenever no wave is in sight.
 	var _veiled: Shader
 	var _solid_rock: Shader
+	var _shore_rock: Shader
+	var _shores: Array[ShaderMaterial] = []
 	var _dived := false
 	var _buoys: Array[Buoy] = []
 
-	func join_land(paint: ShaderMaterial) -> void:
+	func join_land(paint: ShaderMaterial, shore: bool = false) -> void:
 		if _veiled == null:
 			_solid_rock = ROCK
 			_veiled = Shader.new()
@@ -254,9 +351,23 @@ class OpenOcean extends Life:
 			var speck := _piece(QuadMesh.new(), early, false)
 			speck.position = Vector3(_width * .5, 30, -1590)
 			_heaven.append(speck)
-		paint.shader = _veiled
+		if shore:
+			if _shore_rock == null:
+				_shore_rock = Shader.new()
+				_shore_rock.code = _veiled.code.replace("#define VEILED", "#define VEILED\n#define SHALLOWS")
+			paint.shader = _shore_rock
+			_shores.append(paint)
+		else: paint.shader = _veiled
 		_land.append(paint)
 		_clocks.append(paint)
+
+	## The dry half of the islets: shown with the sky, gone under water.
+	func join_islets(paint: ShaderMaterial) -> void:
+		_islets.append(paint)
+		_clocks.append(paint)
+
+	func join_air(piece: MeshInstance3D) -> void:
+		_heaven.append(piece)
 
 	## Six buoys ride the swell; each lamp keeps its own rhythm after dusk.
 	func moor_buoys(places: Array, bumps: Texture2D) -> void:
@@ -348,7 +459,7 @@ class OpenOcean extends Life:
 	func _dive(deep: bool) -> void:
 		if deep == _dived or _veiled == null: return
 		_dived = deep
-		for paint in _land: paint.shader = _solid_rock if deep else _veiled
+		for paint in _land: paint.shader = _solid_rock if deep else (_shore_rock if paint in _shores else _veiled)
 		_sheet.position = Vector3(_width * .5, 0, -1250) if deep else Vector3(_width * .5, -480, -.02)
 		_sheet.scale = Vector3.ONE * (22.0 if deep else 1.0)
 
@@ -479,7 +590,7 @@ class OpenOcean extends Life:
 		var flash: float = _renderer.expedition.lightning()
 		var altitude := sin(TAU * phase)
 		var day := smoothstep(-.16, .30, altitude)
-		for paint in [_wall, _sea_paint, _sky_paint, _deck] + _land + _curtains.map(func(c): return c.material_override):
+		for paint in [_wall, _sea_paint, _sky_paint, _deck] + _land + _islets + _curtains.map(func(c): return c.material_override):
 			paint.set_shader_parameter("storm", storm)
 			paint.set_shader_parameter("flash", flash)
 			paint.set_shader_parameter("day", day)
@@ -524,9 +635,9 @@ class OpenOcean extends Life:
 		var low := Color(.90, .765, .69) * tint
 		var high := Color(.42, .53, .70) * tint
 		var dim := clampf(tint.g * 1.05, .52, 1.0)
-		_sea_paint.set_shader_parameter("horizon", low.lerp(Color(.235, .27, .30) * dim, storm))
+		for paint in [_sea_paint] + _islets: paint.set_shader_parameter("horizon", low.lerp(Color(.235, .27, .30) * dim, storm))
 		_sea_paint.set_shader_parameter("zenith", high.lerp(Color(.17, .20, .235) * dim, storm))
-		for paint in [_sea_paint, _wall]:
+		for paint in [_sea_paint, _wall] + _islets + _shores:
 			paint.set_shader_parameter("ocean_motion", SeaMotion.field(_state.phase))
 			paint.set_shader_parameter("swell_parameters", _renderer.boat_wave_parameters())
 			paint.set_shader_parameter("lift", _renderer.surface_view.sea_lift())

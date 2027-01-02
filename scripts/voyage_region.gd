@@ -34,6 +34,12 @@ const BoatSeaMotion = preload("res://scripts/boat_sea_motion.gd")
 @export_range(1.0,60.0,0.5,"suffix:пкс") var запас_води: float = 4.0
 ## На скільки вище стоїть камера над човном, щоб було видно більше неба.
 @export_range(0.0,140.0,1.0,"suffix:пкс") var небо_над_човном: float = 0.0
+@export_group("Спорядження в цій місцевості")
+## Тутешня безодня набагато глибша: ліска, заряд і рух множаться лише тут.
+@export_range(1.0,8.0,.1) var множник_ліски: float = 1.0
+@export_range(1.0,8.0,.1) var множник_заряду: float = 1.0
+@export_range(1.0,4.0,.1) var множник_занурення: float = 1.0
+@export_range(1.0,4.0,.1) var множник_підйому: float = 1.0
 @export_group("Side rock contours (world coordinates)")
 @export var left_cliff := PackedVector2Array():
 	set(value):
@@ -266,6 +272,8 @@ func boat_drift(time:float,travel_x:float=0.0) -> float:
 @export_range(1,8,1) var starter_scrap_count:int=3
 @export_range(8,160,1) var open_water_stock_count:int=56
 @export_range(0.0,1.0,.01) var open_water_scrap_fraction:float=.35
+## Без брухту з гавані: навіть речі біля поверхні — вантаж із Wreckwater.
+@export var лише_вантаж: bool=false
 @export_range(40.0,150.0,1.0) var starter_depth_limit:float=94.0
 ## Time margin for the BASIC, near-surface starter placement only.
 @export_range(.35,.80,.01) var starter_time_fraction:float=.70
@@ -330,7 +338,7 @@ func material_pool(starter:bool) -> PackedInt32Array:
 ## Every new nonstarter rolls independently between both weighted pools;
 ## no depth rule determines the material. Starter items stay ordinary.
 func sample_kind(starter:bool,rng:RandomNumberGenerator) -> int:
-	var ordinary:=starter or rng.randf()<open_water_scrap_fraction
+	var ordinary:=not лише_вантаж and (starter or rng.randf()<open_water_scrap_fraction)
 	var pool:=material_pool(ordinary)
 	return pool[rng.randi_range(0,pool.size()-1)]
 
@@ -351,7 +359,7 @@ func for_dive(base: Tuning) -> Tuning:
 	for i in range(slots):
 		local.initial_debris_sites.append(i)
 		if i<starters:local.shallow_drift_sites.append(i)
-		var pool:=material_pool(i<starters)
+		var pool:=material_pool(i<starters and not лише_вантаж)
 		local.spawn_kinds[i]=pool[i%pool.size()]
 		local.spawn_x[i]=704.0
 		local.height_above_bed[i]=14.0

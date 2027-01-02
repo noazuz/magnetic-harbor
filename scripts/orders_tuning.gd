@@ -13,6 +13,9 @@ extends Resource
 @export_range(0.0,1.0,0.05) var шанс_подвійного: float = 0.4
 ## Частка речей із Wreckwater після першої подорожі туди.
 @export_range(0.0,1.0,0.05) var шанс_глибоководного: float = 0.6
+## Частка замовлень на знахідки відкритого моря, коли туди вже відкрито шлях.
+## На дошці буває лише одне таке замовлення водночас.
+@export_range(0.0,1.0,0.05) var шанс_знахідки_моря: float = 0.5
 @export_group("Нагорода")
 ## Множник до поточної ціни продажу тих самих речей.
 @export_range(1.0,10.0,0.05) var множник_ціни: float = 1.6
@@ -41,7 +44,8 @@ extends Resource
 	"Perfect. Somebody's going to be very happy.",
 	"Much obliged. I've already pinned up another one."
 ])
-## По одній примітці на кожен матеріал, у порядку каталогу знахідок.
+## По одній примітці на кожен матеріал, у порядку каталогу знахідок,
+## а далі на кожну знахідку відкритого моря, у порядку журналу.
 @export var примітки: PackedStringArray = PackedStringArray([
 	"The bell tower stairs are coming loose again.",
 	"Good leather makes fine hinges for a gate.",
@@ -58,7 +62,23 @@ extends Resource
 	"The newspaper is down to one working machine.",
 	"The ferry has been late for eleven years.",
 	"The tailor swears by the old heavy ones.",
-	"The postmistress needs somewhere dry for letters."
+	"The postmistress needs somewhere dry for letters.",
+	"The museum has an empty case and a big heart.",
+	"The tavern keeper swears wine was better in these.",
+	"The fountain statue has been empty-handed for years.",
+	"A present for the schoolteacher. She loves seahorses.",
+	"The ferry still steers with a broom handle.",
+	"The doctor collects them. I only do the corks.",
+	"The baker burns everything. This ought to help.",
+	"The night watch is squinting again.",
+	"For the harbor festival. Blank shots only, I promise.",
+	"The well needs cleaning, and nobody will go down.",
+	"The captain's widow wants to hear it ring once more.",
+	"The boys on the hill want to see over the hill.",
+	"My own boiler. Don't ask how I know it's broken.",
+	"There hasn't been a dance here since spring.",
+	"I want to see what makes it walk. Just once.",
+	"A wedding gift. They asked for something from the sea."
 ])
 
 func quantity(cargo: bool, completed: int) -> int:

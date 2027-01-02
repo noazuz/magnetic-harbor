@@ -1,8 +1,13 @@
 extends SceneTree
 ## Bakes the expedition's 3D finds into turning atlases, like the r100 salvage.
 ## godot --path . --windowed --resolution 320x180 --script tools/expedition_models.gd
-## Add "-- compass" to bake only the three parts of the storm compass.
+## Add "-- compass" to bake only the three parts of the storm compass,
+## or "-- sea" for the sixteen finds of the open sea.
 const Models = preload("res://scripts/find_models.gd")
+const SeaModels = preload("res://scripts/sea_find_models.gd")
+const SEA_COUNT := 16
+## Kind of the first open sea find in expedition.gd; it sets the tumbling.
+const FIRST_SEA := 11
 const COUNT := 7
 const TILE := 32
 const CARRIED := 24
@@ -29,6 +34,25 @@ func _bake_compass() -> void:
 	print("baked")
 	quit()
 
+func _bake_sea() -> void:
+	var motion:=Image.create_empty(Models.FRAMES*TILE,SEA_COUNT*TILE,false,Image.FORMAT_RGBA8)
+	var carried:=Image.create_empty(Models.FRAMES*CARRIED,SEA_COUNT*CARRIED,false,Image.FORMAT_RGBA8)
+	var icons:=Image.create_empty(SEA_COUNT*TILE,TILE,false,Image.FORMAT_RGBA8)
+	for row in range(SEA_COUNT):
+		var model:=SeaModels.build(row)
+		view.add_child(model)
+		await _sheet(model,FIRST_SEA+row,motion,Vector2i(TILE,TILE),Models.FRAMES,Models.FRAMES,2.30,Vector2i(0,row*TILE))
+		await _sheet(model,FIRST_SEA+row,carried,Vector2i(CARRIED,CARRIED),Models.FRAMES,Models.FRAMES,2.30,Vector2i(0,row*CARRIED))
+		model.basis=Basis.from_euler(Vector3(.24,-.45,-.06))
+		icons.blit_rect(await _shoot(Vector2i(TILE,TILE),2.20),Rect2i(0,0,TILE,TILE),Vector2i(row*TILE,0))
+		model.free()
+		print("sea ",row)
+	motion.save_png("res://art/open-sea-finds-motion.png")
+	carried.save_png("res://art/open-sea-finds-carry.png")
+	icons.save_png("res://art/open-sea-finds-icons.png")
+	print("baked")
+	quit()
+
 func bake() -> void:
 	view=SubViewport.new()
 	view.own_world_3d=true
@@ -51,6 +75,9 @@ func bake() -> void:
 	_light(Vector3(.35,2.3,0),Color("#7fb4c0"),.30,false)
 	if "compass" in OS.get_cmdline_user_args():
 		_bake_compass()
+		return
+	if "sea" in OS.get_cmdline_user_args():
+		_bake_sea()
 		return
 	var motion:=Image.create_empty(Models.FRAMES*TILE,COUNT*TILE,false,Image.FORMAT_RGBA8)
 	var carried:=Image.create_empty(Models.FRAMES*CARRIED,COUNT*CARRIED,false,Image.FORMAT_RGBA8)

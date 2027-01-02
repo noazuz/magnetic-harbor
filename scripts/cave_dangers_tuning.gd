@@ -16,7 +16,17 @@ extends Resource
 ## Множник очікування та відпочинку риб у печерах: менше — лютіші.
 @export_range(0.1, 1.0, 0.05) var терплячість: float = 0.45
 @export_group("Течія перед русалкою")
-## Течія для човна, на якому прокачано весь магазин і понад половину талантів.
+## Які покращення магазину мають бути куплені повністю, щоб здолати течію.
+@export var потрібні_покращення: PackedStringArray = PackedStringArray(["line","speed","reel"])
+## Що співає русалка, поки бракує покращення, у тому самому порядку.
+@export var пісня_про_нестачу: PackedStringArray = PackedStringArray([
+	"She sings: \"Your line is still too weak...\"",
+	"She sings: \"Your magnet steers too softly...\"",
+	"She sings: \"Your reel is still too slow...\""
+])
+## Як часто вона повторює це, поки магніт бореться з течією.
+@export_range(3.0, 60.0, 1.0, "suffix:с") var пауза_пісні: float = 9.0
+## Течія для човна з усіма потрібними покращеннями.
 @export_range(0.0, 200.0, 5.0, "suffix:пкс/с") var течія: float = 80.0
 ## Течія для всіх інших: її не здолати жодним кермом.
 @export_range(200.0, 900.0, 5.0, "suffix:пкс/с") var нездоланна_течія: float = 460.0

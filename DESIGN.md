@@ -1,7 +1,7 @@
 # Magnetic Harbor — visual direction
 Approved R21 direction: midnight-indigo enamel, warm polished copper bevels and rivets, cream Alegreya lettering. Use shared high-resolution vector plates and nine-patch resources in art/ui/copper and scenes/ui/copper. Keep original pixel-art item/upgrade icons and world visuals. New UI and NPC work follows this visual language without changing established gameplay or the main menu composition.
 Pasha uses the separately approved R20 parchment dialogue card, original pixel portrait, dark mouth, independent rigid pixel shoulder/head layers and voice timing. Do not restyle that dialogue as copper without a new explicit design decision.
-Narrative: Pasha runs Brasswater harbor and knows the protagonist's family. The father's debt creates a reason to earn coin salvaging scrap; no arbitrary debt mechanic yet. Tutorial lines, catch quota and stage behavior are defined separately from economy resources.
+Narrative: Pasha runs Brasswater harbor and knows the protagonist's family. The missing father's debt creates a reason to earn coin salvaging scrap; following his trail to the sunken lighthouse is the main story. Canon, the debt payments and the ending of part one are in `STORY.md`. Tutorial lines, catch quota and stage behavior are defined separately from economy resources.
 
 ## R27 — Approved icon language and UI audio
 

@@ -4,7 +4,7 @@ extends Resource
 @export_range(1,100,1, "or_greater") var кількість_знахідок: int = 2
 @export_group("Репліки Паші")
 @export var вступ: PackedStringArray = PackedStringArray([
-	"Welcome to Brasswater. I knew your father well. He owes a great deal of money, but I'll give you a place to work.",
+	"Welcome to Brasswater. I knew your father well. He sailed off owing me a great deal of money, and he never came back. Still, I'll give you a place to work.",
 	"Bring me {catch_target} finds near the pier. Left-click the water to cast; A and D steer underwater.",
 	"Hold S to sink faster, and Space or W to reel back. Watch the timer and line length; running out of time loses the catch."
 ])

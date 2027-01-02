@@ -47,7 +47,10 @@ void fragment() {
     vec2 fringe = out_from*split*.012;
     vec3 sum = vec3(0.0);
     float jitter = hash(FRAGCOORD.xy)-.5;
-    for (int i=0;i<TAPS;i++) {
+    // A calm picture is not smeared: all taps would read the same place.
+    bool calm = split<.001 && rush<.0001 && dot(blur,blur)<1e-9;
+    if (calm) sum = textureLod(picture,uv,0.0).rgb*float(TAPS);
+    else for (int i=0;i<TAPS;i++) {
         vec2 at = uv+smear*((float(i)+jitter)/float(TAPS-1)-.5);
         sum += vec3(textureLod(picture,at+fringe,0.0).r,textureLod(picture,at,0.0).g,textureLod(picture,at-fringe,0.0).b);
     }

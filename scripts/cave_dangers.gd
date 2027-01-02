@@ -22,6 +22,7 @@ var mines: Array[Mine] = []
 ## Explosions still in the water: at, age.
 var blasts: Array[Dictionary] = []
 var _time := 0.0
+var _hint_wait := 0.0
 
 func _init(owner_game) -> void:
 	game = owner_game
@@ -33,6 +34,7 @@ func here() -> bool:
 func reset() -> void:
 	mines.clear()
 	blasts.clear()
+	_hint_wait = 0.0
 	if not here() or not tuning.міни_є: return
 	for place: Vector3 in game.cave_line.labyrinth.mines:
 		var mine := Mine.new()
@@ -51,6 +53,7 @@ func idle(dt: float) -> void:
 		if blasts[i].age > BLAST_SECONDS: blasts.remove_at(i)
 
 func tick(dt: float) -> void:
+	_sing_hint(dt)
 	for mine in mines:
 		if mine.gone: continue
 		var gap: float = mine.pos.distance_to(game.hook)
@@ -86,17 +89,25 @@ func _explode(mine: Mine) -> void:
 	if power > .4: game.fish_drop_cargo()
 	hunters._wear(tuning.шкода * power)
 
-## The whole shop and more than half of all talents: the rig that can swim up
-## the stream. Nobody says it aloud, the water simply gives way.
+## Number of the first upgrade the stream still asks for, or -1. Line,
+## steering and reel have to be bought out; nothing else is needed.
+func first_missing() -> int:
+	for i in range(tuning.потрібні_покращення.size()):
+		var id := tuning.потрібні_покращення[i]
+		if game.ledger.upgrade_level(id) < game.rules.cap(id, true): return i
+	return -1
+
 func rig_is_ready() -> bool:
-	for id: String in game.rules.IDS:
-		if game.ledger.upgrade_level(id) < game.rules.cap(id, true): return false
-	var learned := 0
-	var all := 0
-	for talent in game.progression.catalog():
-		all += int(talent.max_rank)
-		learned += mini(int(talent.max_rank), game.progression.rank(talent.id))
-	return learned * 2 > all
+	return first_missing() < 0
+
+## Whoever is thrown back by the stream hears from her song why.
+func _sing_hint(dt: float) -> void:
+	_hint_wait = maxf(0.0, _hint_wait - dt)
+	if _hint_wait > 0.0 or stream_at(game.hook) == Vector2.ZERO: return
+	var missing := first_missing()
+	if missing < 0 or missing >= tuning.пісня_про_нестачу.size(): return
+	_hint_wait = tuning.пауза_пісні
+	game.expedition.announce(tuning.пісня_про_нестачу[missing])
 
 ## Drift of the water in the last passage, away from the mermaid.
 func stream_at(point: Vector2) -> Vector2:

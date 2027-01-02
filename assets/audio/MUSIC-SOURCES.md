@@ -34,6 +34,13 @@ Original music and weather sounds written and synthesised for Magnetic Harbor by
 - `open_sea_calm.wav` and `open_sea_storm.wav`: 83.2-second loops with one harmony and one length, 24 kHz stereo PCM. They play in step and crossfade with the weather.
 - `open_sea_wind.wav`: 18-second wind and rain loop. `thunder.wav`: a single stroke.
 
+## The last sea
+
+Original music written and synthesised for Magnetic Harbor by `tools/abyss_score.mjs`; no samples or outside recordings are used. Its theme is the mermaid's song from `tools/mermaid_song.mjs`. 24 kHz stereo PCM.
+
+- `abyss_depths.wav` (72 s), `abyss_eel.wav` (48 s), `abyss_battle.wav` and `abyss_fury.wav` (72 s each, one length and harmony; fury fades in over the battle): loops.
+- `abyss_wonder.wav` (the islet wakes), `abyss_chase.wav` (the pearl pulls), `abyss_victory.wav`, `abyss_farewell.wav` (the father, 91 s, ends over the quiet sea): heard once, timed to `abyss_scene.gd` and `abyss_finale.gd`.
+
 ## Current title music
 
 Erik Satie, Gnossienne No. 1. Piano recording by La Pianista, distributed unmodified under CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Satie_-_Gnossienne_1.ogg . License: https://creativecommons.org/licenses/by-sa/3.0/

@@ -164,7 +164,7 @@ func holding() -> bool:
 func can_shock() -> bool:
 	if game==null or not game.is_hunting_region() or not _line_exists() or not game.progression.shock_ready() or shock_cooldown>0.0 or game.debug_predators_off():return false
 	if game.voyage_in_progress or game.region_ready_pending or game.title_menu.visible or game.debug_menu.visible or game.dialogue.visible or game.talent_ui.is_open or game.dock_panel_open() or game._treasure_modal() or get_tree().paused:return false
-	if game.expedition.boss.gripping():return true
+	if game.expedition.gripping():return true
 	for one in fish:
 		if one.state==Hunter.HOLD and not one.grip.is_empty() and bool(one.grip.get("held",false)):return true
 	return false
@@ -172,9 +172,9 @@ func can_shock() -> bool:
 func try_shock() -> bool:
 	if not can_shock():return false
 	shock_contacts.clear()
-	if game.expedition.boss.gripping():
+	if game.expedition.gripping():
 		shock_contacts.append(8.0)
-		game.expedition.boss.shocked()
+		game.expedition.shocked()
 	for one in fish:
 		if one.state!=Hunter.HOLD or one.grip.is_empty() or not bool(one.grip.get("held",false)):continue
 		var back:float=one.grip.back
@@ -202,7 +202,7 @@ func try_shock() -> bool:
 	return true
 
 func reel_factor() -> float:
-	return налаштування.котушка_під_час_укусу if holding() or game.expedition.boss.gripping() else 1.0
+	return налаштування.котушка_під_час_укусу if holding() or game.expedition.gripping() else 1.0
 
 func _strike_speed(one:Hunter) -> float:
 	return float(one.data.lunge)*налаштування.швидкість_погоні
@@ -580,7 +580,7 @@ func _stalk(one:Hunter,dt:float) -> void:
 
 ## Turns are shared fairly: only so many jaws at once, with a breath between.
 func _may_attack(one:Hunter,hurried:bool) -> bool:
-	if game.expedition.boss.fighting() or _attackers()>=налаштування.одночасних_нападників: return false
+	if game.expedition.rival()!=null or _attackers()>=налаштування.одночасних_нападників: return false
 	if _pause<=0.0: return true
 	return hurried and _pause<налаштування.пауза_між_нападами*.5
 
@@ -865,7 +865,7 @@ func _puff(at:Vector2,count:int,speed:float) -> void:
 
 func present() -> void:
 	# An empty view needs one last clearing redraw and then nothing at all.
-	var seen:bool=not _bubbles.is_empty() or shock_left>0.0 or (_line_exists() and game.progression.shock_ready() and (holding() or game.expedition.boss.gripping() or shock_cooldown>0.0))
+	var seen:bool=not _bubbles.is_empty() or shock_left>0.0 or (_line_exists() and game.progression.shock_ready() and (holding() or game.expedition.gripping() or shock_cooldown>0.0))
 	if not seen:
 		var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
 		for one in fish:
@@ -932,7 +932,7 @@ func draw_shock(canvas:CanvasItem)->void:
 					var angle:=float(j)*2.1+age*8.0
 					var tip:=at+Vector2.from_angle(angle)*11.0
 					canvas.draw_polyline(PackedVector2Array([at,(at+tip)*.5+Vector2(3,-2),tip]),Color(.65,.98,1.0,fade_f),1.0,false)
-	if holding() or game.expedition.boss.gripping() or shock_cooldown>0.0:
+	if holding() or game.expedition.gripping() or shock_cooldown>0.0:
 		var label:="E  SHOCK" if shock_cooldown<=0.0 else "E  %.1f s" % shock_cooldown
 		var font:=ThemeDB.fallback_font
 		var size:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,11)

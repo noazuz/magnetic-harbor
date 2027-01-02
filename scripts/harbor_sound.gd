@@ -1,9 +1,12 @@
 extends Node
 ## Licenses: assets/audio/SOURCES.md, UI-SOURCES.md and MUSIC-SOURCES.md.
 ## Pause the location score during combat and resume it at the same position.
-enum Score { SILENT = -1, HARBOR, MENU, WRECKWATER, IRONJAW, OPEN_SEA }
-const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound","line_shock": "LineShockSound", "danger": "DangerSound","thunder": "ThunderSound","pearl_pull": "PearlPullSound","mine_beep": "MineBeepSound","mine_blast": "MineBlastSound"}
-const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite","line_shock","danger","thunder","pearl_pull","mine_beep","mine_blast"]
+enum Score { SILENT = -1, HARBOR, MENU, WRECKWATER, IRONJAW, OPEN_SEA, DEPTHS, EEL, BATTLE, WONDER, CHASE, FAREWELL }
+## Fights, and pieces which are heard once from beginning to end.
+const DUELS := [Score.IRONJAW, Score.EEL, Score.BATTLE]
+const PIECES := [Score.WONDER, Score.CHASE, Score.FAREWELL]
+const CUE_NODES := {"shop_click": "ShopClickSound", "line_limit": "LineLimitSound", "water_exit": "WaterExitSound", "deposit": "CatchBankedSound", "water_entry": "SplashSound", "pickup": "PickupSound", "reel": "Winch", "sale": "SaleSound", "purchase": "PurchaseSound", "snap": "LineSnapSound", "shop_open": "OpenShopSound", "inventory_open": "OpenInventorySound", "panel_close": "CloseSound", "save_open": "OpenSavesSound", "save_done": "SaveSound", "load_done": "LoadSound", "delete_done": "DeleteSound", "new_done": "NewVoyageSound", "level_up": "LevelChimeSound", "line_bite": "LineBiteSound","line_shock": "LineShockSound", "danger": "DangerSound","thunder": "ThunderSound","pearl_pull": "PearlPullSound","mine_beep": "MineBeepSound","mine_blast": "MineBlastSound","shark_roar": "SharkRoarSound","chain_hit": "ChainHitSound","eel_hiss": "EelHissSound","islet_wakes": "IsletWakesSound","whale_call": "WhaleCallSound","abyss_pull": "AbyssPullSound","abyss_finale": "AbyssFinaleSound","shark_growl": "SharkGrowlSound","shark_rush": "SharkRushSound","shark_bite": "SharkBiteSound","rock_slam": "RockSlamSound","chain_snap": "ChainSnapSound","chain_drag": "ChainDragSound","shark_dies": "SharkDiesSound","eel_lunge": "EelLungeSound","eel_bite": "EelBiteSound","eel_dies": "EelDiesSound","pin_grind": "PinGrindSound","shackle_break": "ShackleBreakSound","rock_break": "RockBreakSound","pearl_rise": "PearlRiseSound","abyss_jerk": "AbyssJerkSound","lighthouse_clang": "LighthouseClangSound","kraken_groan": "KrakenGroanSound","whale_leaves": "WhaleLeavesSound","deep_groan": "DeepGroanSound","abyss_victory": "AbyssVictorySound"}
+const IDS := ["shop_click","line_limit","water_exit","deposit","water_entry","pickup","reel","sale","snap","purchase","shop_open","inventory_open","panel_close","save_open","save_done","load_done","delete_done","new_done","level_up","line_bite","line_shock","danger","thunder","pearl_pull","mine_beep","mine_blast","shark_roar","chain_hit","eel_hiss","islet_wakes","whale_call","abyss_pull","abyss_finale","shark_growl","shark_rush","shark_bite","rock_slam","chain_snap","chain_drag","shark_dies","eel_lunge","eel_bite","eel_dies","pin_grind","shackle_break","rock_break","pearl_rise","abyss_jerk","lighthouse_clang","kraken_groan","whale_leaves","deep_groan","abyss_victory"]
 ## Тривалість м’якого вступу музики, с.
 @export_range(0.05, 5.0, 0.05, "suffix:с") var вступ_музики: float = 1.35
 @export_range(0.05, 3.0, 0.05, "suffix:с") var вступ_бою: float = 0.45
@@ -68,13 +71,22 @@ var mix := PackedFloat32Array()
 var _storm := 0.0
 var _storm_gain := 0.0
 var _wind_gain := 0.0
+var _fury := 0.0
+var _fury_gain := 0.0
+var _water_gain := 0.0
+var _water_level := 0.0
+## The magnet is far down in the last sea: the calm music there is another one.
+var _deep := false
 var crossfade: Tween
 var fired: Dictionary = {}
 var base_pitch: Dictionary = {}
 var muted := false
 @onready var music: AudioStreamPlayer = $Music
 @onready var menu_music: AudioStreamPlayer = $MenuMusic
-@onready var _scores: Array[AudioStreamPlayer] = [music, menu_music, $WreckwaterMusic, $IronjawMusic, $OpenSeaMusic]
+@onready var _scores: Array[AudioStreamPlayer] = [music, menu_music, $WreckwaterMusic, $IronjawMusic, $OpenSeaMusic, $AbyssDepthsMusic, $AbyssEelMusic, $AbyssBattleMusic, $AbyssWonderMusic, $AbyssChaseMusic, $AbyssFarewellMusic]
+## Choir and trumpets, always at the same bar as the battle under them.
+@onready var _fury_music: AudioStreamPlayer = $AbyssFuryMusic
+@onready var _abyss_water: AudioStreamPlayer = $AbyssAmbience
 ## The second half of the open sea score, always at the same bar as the first.
 @onready var _storm_music: AudioStreamPlayer = $OpenSeaStormMusic
 @onready var _wind: AudioStreamPlayer = $OpenSeaWind
@@ -106,13 +118,16 @@ func _ready() -> void:
 		track.loop_end = roundi(track.get_length() * track.mix_rate)
 		track.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	_song_gain = _song.volume_linear
-	for player in [_scores[Score.OPEN_SEA], _storm_music, _wind, _song]:
+	for player in [_scores[Score.OPEN_SEA], _storm_music, _wind, _song, _scores[Score.DEPTHS], _scores[Score.EEL], _scores[Score.BATTLE], _fury_music, _abyss_water]:
 		var tape := player.stream as AudioStreamWAV
 		tape.loop_begin = 0
 		tape.loop_end = roundi(tape.get_length() * tape.mix_rate)
 		tape.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	_storm_gain = _storm_music.volume_linear
 	_wind_gain = _wind.volume_linear
+	_fury_gain = _fury_music.volume_linear
+	_water_gain = _abyss_water.volume_linear
+	for piece in PIECES: _scores[piece].finished.connect(_piece_over.bind(piece))
 	for player in _scores: _gains.append(player.volume_linear)
 	_set_mix(_silence())
 
@@ -126,6 +141,38 @@ func set_storm(level: float) -> void:
 	if is_equal_approx(_storm, level): return
 	_storm = level
 	_set_mix(mix)
+
+## How furious the guard is: 0 — the battle alone, 1 — with the whole choir.
+func set_fury(level: float) -> void:
+	if is_equal_approx(_fury, level): return
+	_fury = level
+	_set_mix(mix)
+
+## Called all the time in the last sea; `water` is how loud the chasm itself is.
+func set_abyss(deep: bool, water: float) -> void:
+	if not is_equal_approx(_water_level, water):
+		_water_level = water
+		_apply_abyss_water()
+	if deep == _deep: return
+	_deep = deep
+	if _target == _location_score or _target == Score.DEPTHS: _transition(_calm_score(), 4.0)
+
+func _apply_abyss_water() -> void:
+	var heard := _water_level > .002 and not muted
+	if heard and not _abyss_water.has_stream_playback(): _abyss_water.play()
+	if _abyss_water.has_stream_playback(): _abyss_water.stream_paused = not heard
+	_abyss_water.volume_linear = _water_gain * _water_level * effects_level
+
+func _calm_score() -> Score:
+	return Score.DEPTHS if _deep else _location_score
+
+## A piece written to a scene: always from its first bar.
+func play_piece(piece: Score, seconds: float) -> void:
+	_scores[piece].stop()
+	_transition(piece, seconds)
+
+func _piece_over(piece: Score) -> void:
+	if _target == piece: _transition(_calm_score(), 4.0)
 
 ## The song in the caves grows with every turn taken the right way.
 func set_song(level: float) -> void:
@@ -146,18 +193,24 @@ func play_menu_music(track: AudioStream, gain_db: float, seconds: float) -> void
 
 func set_region_music(region: String) -> void:
 	_location_score = {"wreckwater": Score.WRECKWATER, "opensea": Score.OPEN_SEA, "farsea": Score.OPEN_SEA}.get(region, Score.HARBOR)
+	_deep = false
+	_water_level = 0.0
+	_apply_abyss_water()
+	_scores[Score.FAREWELL].stop()
 	# Slot selection can change the destination while the title is still open.
 	end_dive()
 	if _target != Score.SILENT and _target != Score.MENU and _target != _location_score:
 		play_harbor_music()
 
 func play_harbor_music(seconds: float = -1.0) -> void:
-	_transition(_location_score, вступ_музики if seconds < 0.0 else seconds)
+	# The song for the father is heard to its end, already over the quiet sea.
+	if _target == Score.FAREWELL and _scores[Score.FAREWELL].has_stream_playback(): return
+	_transition(_calm_score(), вступ_музики if seconds < 0.0 else seconds)
 
-func update_dive(fighting: bool, low_time: bool, integrity: float) -> void:
-	if fighting and _target != Score.IRONJAW:
-		_transition(Score.IRONJAW, вступ_бою)
-	elif not fighting and _target == Score.IRONJAW:
+func update_dive(fighting: bool, low_time: bool, integrity: float, duel: Score = Score.IRONJAW) -> void:
+	if fighting and _target != duel:
+		_transition(duel, вступ_бою)
+	elif not fighting and _target in DUELS:
 		play_harbor_music()
 	# Each risk gets one warning per dive. Coincident risks share the same bell.
 	var low_line := integrity <= поріг_міцності_ліски
@@ -171,7 +224,7 @@ func end_dive() -> void:
 	_warned_time = false
 	_warned_line = false
 	voices["danger"].stop()
-	if _target == Score.IRONJAW:
+	if _target in DUELS:
 		play_harbor_music()
 
 func fade_out(seconds: float) -> void:
@@ -192,10 +245,12 @@ func _transition(score: Score, seconds: float) -> void:
 			if score == Score.OPEN_SEA:
 				_storm_music.play()
 				_wind.play()
+			if score == Score.BATTLE: _fury_music.play()
 		next.stream_paused = muted
 		if score == Score.OPEN_SEA:
 			_storm_music.stream_paused = muted
 			_wind.stream_paused = muted
+		if score == Score.BATTLE: _fury_music.stream_paused = muted
 	crossfade = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var from := mix.duplicate()
 	crossfade.tween_method(_blend_mix.bind(from, target), 0.0, 1.0, seconds)
@@ -206,13 +261,15 @@ func _pause_silent_tracks() -> void:
 		var player := _scores[i]
 		if not player.has_stream_playback():
 			continue
-		if i == Score.IRONJAW and _target != i and mix[i] == 0.0:
+		if (i in DUELS or i in PIECES) and _target != i and mix[i] == 0.0:
 			player.stop() # The next encounter starts with the opening phrase.
+			if i == Score.BATTLE: _fury_music.stop()
 		else:
 			player.stream_paused = muted or (mix[i] == 0.0 and _target != i)
 			if i == Score.OPEN_SEA:
 				_storm_music.stream_paused = player.stream_paused
 				_wind.stream_paused = player.stream_paused
+			if i == Score.BATTLE: _fury_music.stream_paused = player.stream_paused
 
 func _blend_mix(part: float, from: PackedFloat32Array, to: PackedFloat32Array) -> void:
 	var levels := from.duplicate()
@@ -227,6 +284,7 @@ func _set_mix(levels: PackedFloat32Array) -> void:
 	var turn := smoothstep(.1, .85, _storm)
 	_scores[Score.OPEN_SEA].volume_linear *= cos(turn * PI * .5)
 	_storm_music.volume_linear = _storm_gain * sea * sin(turn * PI * .5) * music_level
+	_fury_music.volume_linear = _fury_gain * mix[Score.BATTLE] * _fury * music_level
 	# A breeze never quite dies out here.
 	_wind.volume_linear = _wind_gain * sea * lerpf(.12, 1.0, _storm) * effects_level
 
@@ -235,6 +293,7 @@ func set_levels(music_volume: float, effects_volume: float) -> void:
 	effects_level = effects_volume
 	_set_mix(mix)
 	_apply_reel_gain()
+	_apply_abyss_water()
 	for id in voices:
 		voices[id].volume_linear = base_volume[id] * effects_volume
 
@@ -297,6 +356,7 @@ func _apply_water_mix(depth: float) -> void:
 func set_muted(value: bool) -> void:
 	muted=value
 	_pause_silent_tracks()
+	_apply_abyss_water()
 	if muted:
 		reel_loop.stop()
 		_reel_gain=0.0
@@ -304,7 +364,7 @@ func set_muted(value: bool) -> void:
 		for p in voices.values():
 			p.stop()
 
-func cue(id: String, audible_ui: bool=true) -> void:
+func cue(id: String, audible_ui: bool=true, pitch: float=1.0) -> void:
 	if not voices.has(id):
 		return
 	fired[id]+=1
@@ -319,7 +379,7 @@ func cue(id: String, audible_ui: bool=true) -> void:
 		last_ui_activation_usec=Time.get_ticks_usec()
 	if muted or not p.stream or ((is_ui or id=="level_up" or id=="danger") and effects_level<=0.0):
 		return
-	p.pitch_scale=PITCH_VARIATION[(int(fired[id])-1)%PITCH_VARIATION.size()] if id=="pickup" else float(base_pitch.get(player_id,1.0))
+	p.pitch_scale=PITCH_VARIATION[(int(fired[id])-1)%PITCH_VARIATION.size()] if id=="pickup" else float(base_pitch.get(player_id,1.0))*pitch
 	p.play()
 	if is_ui:
 		ui_playbacks+=1
@@ -329,7 +389,7 @@ func cue(id: String, audible_ui: bool=true) -> void:
 func _exit_tree() -> void:
 	_apply_water_mix(0.0)
 	if is_instance_valid(reel_loop): reel_loop.stop()
-	for player in _scores + [_storm_music, _wind, _song] as Array[AudioStreamPlayer]:
+	for player in _scores + [_storm_music, _wind, _song, _fury_music, _abyss_water] as Array[AudioStreamPlayer]:
 		if is_instance_valid(player):
 			player.stop()
 	for voice in voices.values():

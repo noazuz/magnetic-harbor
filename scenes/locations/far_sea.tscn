@@ -7,4 +7,5 @@
 профіль_локації = ExtResource("profile")
 
 [node name="OpenSea3D" parent="." index="1"]
-"рельєф" = false
+"рельєф" = "res://art/models/islets.glb"
+"мешканці_печер" = false

@@ -3,8 +3,14 @@ render_mode cull_disabled;
 // Sunken mountains of the open sea. Rock keeps its colour near the player and
 // dissolves into exactly the water that open_sea_depths.gdshader shows there.
 // VEILED: drawn after the near sheet of water, sorted by its own depth.
+// SHALLOWS: rock that reaches the air, cut where the near sheet of water ends.
 #include "res://scripts/open_sea_colours.gdshaderinc"
 #include "res://scripts/bay_3d_water.gdshaderinc"
+#ifdef SHALLOWS
+#include "res://scripts/tidal_surface.gdshaderinc"
+uniform vec4 ocean_motion = vec4(0.0,1.38,0.0,0.0);
+uniform vec2 swell_parameters = vec2(4.0,2.4);
+#endif
 uniform sampler2D grain : source_color, filter_nearest_mipmap, repeat_enable, hint_default_white;
 uniform vec3 eye = vec3(140.0,2.2,65.0);
 uniform float sea_time = 0.0;
@@ -19,7 +25,13 @@ uniform float ember = 0.0;
 uniform float lift = 24.0;
 varying vec3 place;
 
+// The living islet swims: a slow wave that grows towards its flukes.
+uniform float swim = 0.0;
 void vertex() {
+	if (swim>0.0) {
+		float back=clamp((14.0-VERTEX.x)/48.0,0.0,1.0);
+		VERTEX.y+=sin(sea_time*2.1-back*2.2)*back*back*7.0*swim;
+	}
 	if (sway>0.0) {
 		// UV.y of a blade grows from its root to its tip.
 		float tip=UV.y*UV.y*sway;
@@ -46,13 +58,21 @@ void fragment() {
 	}
 	float away=max(0.0,-place.z);
 	float seen=eye.y+(place.y-eye.y)*eye.z/(eye.z-place.z);
+#ifdef SHALLOWS
+	if (seen*10.0>lift-40.0) {
+		float across=eye.x+(place.x-eye.x)*eye.z/(eye.z-place.z);
+		if (92.0-seen*10.0<sea_line(ocean_tidal_edge(across*10.0,sea_time,swell_parameters.x,swell_parameters.y,ocean_motion),lift)+1.5) discard;
+	}
+#endif
 	float depth=max(-seen*10.0+lift,0.0);
 	vec3 ink=sea_mood(sea_depths(depth),depth,day,storm,flash);
 	// Red light is the first to be lost on the way down.
 	base*=mix(vec3(.86,1.0,1.0),vec3(.50,.70,.84),smoothstep(60.0,1100.0,depth));
 	base*=mix(vec3(.62,.72,.88),vec3(1.0),day)*(1.0-storm*.24*exp(-depth/700.0));
 	float mist=.07+.85*(1.0-exp(-away*.046));
-	vec3 glint=base*caustic(place.xz*.8+vec2(place.y*.3,0.0),sea_time)*exp(-depth/300.0)*(.2+.8*max(out_of.y,0.0))*1.25*day*(1.0-storm*.8);
+	// No sunbeam reaches the deep: there the net of light is not even computed.
+	float sunny=exp(-depth/300.0)*day;
+	vec3 glint=sunny>.003?base*caustic(place.xz*.8+vec2(place.y*.3,0.0),sea_time)*sunny*(.2+.8*max(out_of.y,0.0))*1.25*(1.0-storm*.8):vec3(0.0);
 	ALBEDO=base*(1.0-mist);
 	EMISSION=ink*mist+(glint+base*vec3(.34,.50,.62)*flash*exp(-depth/300.0))*(1.0-mist);
 	EMISSION+=tint*ember*(1.0-mist*.6);

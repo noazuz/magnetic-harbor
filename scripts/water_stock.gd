@@ -175,6 +175,7 @@ func bind(owner_game, saved: Dictionary) -> void:
 		if not _restore(_migrate_region_geometry(saved)):
 			push_warning("Water layout changed or its snapshot was invalid; dock inventory was not reset.")
 		else:
+			if game.is_ocean_region() and game.collision_region.лише_вантаж:_retire_scrap()
 			if game.is_ocean_region():
 				var prior_cargo_version:=int(saved.get("cargo_stock_version",0))
 				if prior_cargo_version<CARGO_STOCK_VERSION:
@@ -207,6 +208,19 @@ func _fill_ocean_capacity() -> void:
 		if not _spawn_allowed(destination):continue
 		_animate_arrival(i,destination,site.losses_replaced)
 		occupied+=1
+
+## Voyages from before this water was free of harbor scrap: each such item
+## becomes cargo in the very same place.
+func _retire_scrap() -> void:
+	for i in range(sites.size()):
+		var site:=sites[i]
+		if Catalog.is_cargo(site.material_kind):continue
+		site.material_kind=_ocean_kind(i,site.losses_replaced)
+		if not site.grounded:continue
+		_mark_ground(i,site)
+		if not site.grounded:
+			site.anchor=_bounded(site.anchor)
+			site.origin=site.anchor
 
 func _placement_kind(index:int) -> int:
 	return sites[index].material_kind if index<sites.size() else (_ocean_kind(index,0) if game.is_ocean_region() else int(game.tuning.spawn_kinds[index]))

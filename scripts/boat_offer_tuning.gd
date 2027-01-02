@@ -3,7 +3,7 @@ extends Resource
 @export_group("Пропозиція човна")
 @export_range(1,1000000,1,"suffix: монет") var ціна_човна: int = 100
 @export_range(0.1,15.0,0.1,"suffix: с") var час_перегляду_мапи := 3.0
-@export_multiline var перша_репліка: String = "A treasure map? Looks like those marks lead far out to sea."
+@export_multiline var перша_репліка: String = "That's no treasure map. That's your father's hand. See the cross, far out at sea? He swore there was a lighthouse there."
 @export_multiline var друга_репліка: String = "You'll need a boat. I've got a small fishing boat I can spare for %d coins. You can buy it at the shop when you're ready."
 
 func price() -> int:

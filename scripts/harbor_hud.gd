@@ -188,7 +188,7 @@ func _layout_top_instruments()->void:
 func _refresh_line_health() -> void:
 	var hunters=game.renderer.line_hunters
 	var active: bool=game.is_hunting_region() and game.mode==game.DIVING
-	var wanted:=1.0 if active and (hunters.alert>.05 or hunters.integrity<.999 or game.expedition.boss.fighting()) else 0.0
+	var wanted:=1.0 if active and (hunters.alert>.05 or hunters.integrity<.999 or game.expedition.rival()!=null) else 0.0
 	var step:=clampf(game.phase-_line_seen_at,0.0,.1)
 	_line_seen_at=game.phase
 	_line_shown=move_toward(_line_shown,wanted,step*4.0) if active else 0.0
@@ -294,7 +294,7 @@ func _refresh_progression() -> void:
 	skills_button.mouse_filter=Control.MOUSE_FILTER_STOP if can_show else Control.MOUSE_FILTER_IGNORE
 	skills_button.focus_mode=Control.FOCUS_ALL if can_show else Control.FOCUS_NONE
 	skill_points_badge.visible=skills_button.visible and model.points>0
-	$MapModalArt.visible=modal_chrome and game.ledger.treasure_quest==game.CatchLedger.TreasureQuest.MAP_UNLOCKED and not game.map_button.visible
+	$MapModalArt.visible=modal_chrome and game.ledger.treasure_quest==game.CatchLedger.TreasureQuest.MAP_UNLOCKED and not game.stranded() and not game.map_button.visible
 	if skill_points_number.text!=str(model.points):skill_points_number.text=str(model.points)
 	skills_button.accessibility_name="Open Talent Chart, %d available skill points" % model.points
 

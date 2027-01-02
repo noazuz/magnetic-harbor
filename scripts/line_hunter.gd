@@ -3,7 +3,7 @@ extends RefCounted
 ## following joint inherits its yaw and pitch late, so turns and lunges flow
 ## down to the tail. Texture coordinates match tools/predator_fish_art.py.
 ## After Ironjaw come the hunters of the open sea (tools/open_sea_fish.mjs).
-enum Kind {PIKE, SNAPPER, ANGLER, IRONJAW, BARRACUDA, SWORDFISH, TIGER_SHARK, HAMMERHEAD, VIPERFISH}
+enum Kind {PIKE, SNAPPER, ANGLER, IRONJAW, BARRACUDA, SWORDFISH, TIGER_SHARK, HAMMERHEAD, VIPERFISH, CHAINED}
 enum {PATROL, STALK, WINDUP, LUNGE, HOLD, RECOVER, RETREAT, STUNNED}
 const CELL := Vector2(96,48)
 const ATLAS_SIZE := Vector2(288,144)
@@ -55,6 +55,11 @@ const SPECIES := [
 		"jaw_box":Rect2(54,12,34,28),"fin_box":Rect2(28,23,21,14),
 		"cruise":28.0,"chase":175.0,"lunge":455.0,"sight":175.0,"standoff":64.0,"stalk":1.0,"hold":3.0,"tug":175.0,"haul":45.0,"grit":1.35,"bite":.16,"gnaw":.09,"beat":5.6,
 		"range":265.0,"windup":.65,"tries":2,"feint":0.0,"light":1,"lure":Vector2(77,8.4)},
+	# The chained guard of the last sea: scripts/abyss_shark.gd, seven pixels a texel.
+	{"row":0,"sheet":Vector2(384,96),"nose":83.0,"mid":47.0,"tail":1.5,"hinge":Vector2(48.4,29.6),"mouth":Vector2(74,29),"eye":Vector2(65,18.5),"pec":Vector2(43.3,29.6),"gape":.40,"chase":210.0,"beat":2.5,
+		"jaw_box":Rect2(43,22,35,18),"fin_box":Rect2(25,28,22,20),
+		"lip":[Vector2(48,27.9),Vector2(54.9,26.4),Vector2(59.6,25.5),Vector2(64.3,24.4),Vector2(70.3,23.9),Vector2(76.3,23.6),Vector2(81.4,22.7)],
+		"gum":[Vector2(48,29.6),Vector2(54,29.8),Vector2(59,30.3),Vector2(64,30.6),Vector2(69,30.2),Vector2(73,28.6),Vector2(76,27.2)]},
 ]
 var kind: int = Kind.PIKE
 ## Drawn scale of the authored texels.

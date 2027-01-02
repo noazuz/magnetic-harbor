@@ -28,6 +28,41 @@
 [ext_resource type="AudioStream" path="res://assets/audio/pearl_pull.wav" id="pearl_pull"]
 [ext_resource type="AudioStream" path="res://assets/audio/mine_beep.wav" id="mine_beep"]
 [ext_resource type="AudioStream" path="res://assets/audio/mine_blast.wav" id="mine_blast"]
+[ext_resource type="AudioStream" path="res://assets/audio/shark_roar.wav" id="shark_roar"]
+[ext_resource type="AudioStream" path="res://assets/audio/chain_hit.wav" id="chain_hit"]
+[ext_resource type="AudioStream" path="res://assets/audio/eel_hiss.wav" id="eel_hiss"]
+[ext_resource type="AudioStream" path="res://assets/audio/islet_wakes.wav" id="islet_wakes"]
+[ext_resource type="AudioStream" path="res://assets/audio/whale_call.wav" id="whale_call"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_pull.wav" id="abyss_pull"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_finale.wav" id="abyss_finale"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_depths.wav" id="abyss_depths"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_eel.wav" id="abyss_eel"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_battle.wav" id="abyss_battle"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_fury.wav" id="abyss_fury"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_wonder.wav" id="abyss_wonder"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_chase.wav" id="abyss_chase"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_farewell.wav" id="abyss_farewell"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_ambience.wav" id="abyss_ambience"]
+[ext_resource type="AudioStream" path="res://assets/audio/shark_growl.wav" id="shark_growl"]
+[ext_resource type="AudioStream" path="res://assets/audio/shark_rush.wav" id="shark_rush"]
+[ext_resource type="AudioStream" path="res://assets/audio/shark_bite.wav" id="shark_bite"]
+[ext_resource type="AudioStream" path="res://assets/audio/rock_slam.wav" id="rock_slam"]
+[ext_resource type="AudioStream" path="res://assets/audio/chain_snap.wav" id="chain_snap"]
+[ext_resource type="AudioStream" path="res://assets/audio/chain_drag.wav" id="chain_drag"]
+[ext_resource type="AudioStream" path="res://assets/audio/shark_dies.wav" id="shark_dies"]
+[ext_resource type="AudioStream" path="res://assets/audio/eel_lunge.wav" id="eel_lunge"]
+[ext_resource type="AudioStream" path="res://assets/audio/eel_bite.wav" id="eel_bite"]
+[ext_resource type="AudioStream" path="res://assets/audio/eel_dies.wav" id="eel_dies"]
+[ext_resource type="AudioStream" path="res://assets/audio/pin_grind.wav" id="pin_grind"]
+[ext_resource type="AudioStream" path="res://assets/audio/shackle_break.wav" id="shackle_break"]
+[ext_resource type="AudioStream" path="res://assets/audio/rock_break.wav" id="rock_break"]
+[ext_resource type="AudioStream" path="res://assets/audio/pearl_rise.wav" id="pearl_rise"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_jerk.wav" id="abyss_jerk"]
+[ext_resource type="AudioStream" path="res://assets/audio/lighthouse_clang.wav" id="lighthouse_clang"]
+[ext_resource type="AudioStream" path="res://assets/audio/kraken_groan.wav" id="kraken_groan"]
+[ext_resource type="AudioStream" path="res://assets/audio/whale_leaves.wav" id="whale_leaves"]
+[ext_resource type="AudioStream" path="res://assets/audio/deep_groan.wav" id="deep_groan"]
+[ext_resource type="AudioStream" path="res://assets/audio/abyss_victory.wav" id="abyss_victory"]
 
 [node name="GameAudio" type="Node"]
 script = ExtResource("script")
@@ -237,3 +272,180 @@ bus = &"UI"
 stream = ExtResource("level_chime")
 volume_db = -24.0
 max_polyphony = 1
+
+[node name="SharkRoarSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("shark_roar")
+volume_db = -8.0
+
+[node name="ChainHitSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("chain_hit")
+volume_db = -9.0
+
+[node name="EelHissSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("eel_hiss")
+volume_db = -8.0
+
+[node name="IsletWakesSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("islet_wakes")
+volume_db = -10.0
+
+[node name="WhaleCallSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("whale_call")
+volume_db = -8.0
+
+[node name="AbyssPullSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("abyss_pull")
+volume_db = -5.0
+
+[node name="AbyssFinaleSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("abyss_finale")
+volume_db = -12.0
+
+[node name="AbyssDepthsMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Master"
+stream = ExtResource("abyss_depths")
+volume_db = -12.0
+
+[node name="AbyssEelMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Master"
+stream = ExtResource("abyss_eel")
+volume_db = -8.0
+
+[node name="AbyssBattleMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Master"
+stream = ExtResource("abyss_battle")
+volume_db = -7.0
+
+[node name="AbyssFuryMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Master"
+stream = ExtResource("abyss_fury")
+volume_db = -9.5
+
+[node name="AbyssWonderMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Master"
+stream = ExtResource("abyss_wonder")
+volume_db = -8.0
+
+[node name="AbyssChaseMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Master"
+stream = ExtResource("abyss_chase")
+volume_db = -5.0
+
+[node name="AbyssFarewellMusic" type="AudioStreamPlayer" parent="."]
+bus = &"Master"
+stream = ExtResource("abyss_farewell")
+volume_db = -5.0
+
+[node name="AbyssAmbience" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("abyss_ambience")
+volume_db = -14.0
+
+[node name="SharkGrowlSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("shark_growl")
+volume_db = -7.0
+
+[node name="SharkRushSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("shark_rush")
+volume_db = -9.0
+
+[node name="SharkBiteSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("shark_bite")
+volume_db = -6.0
+
+[node name="RockSlamSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("rock_slam")
+volume_db = -6.0
+
+[node name="ChainSnapSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("chain_snap")
+volume_db = -7.0
+
+[node name="ChainDragSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("chain_drag")
+volume_db = -13.0
+
+[node name="SharkDiesSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("shark_dies")
+volume_db = -8.0
+
+[node name="EelLungeSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("eel_lunge")
+volume_db = -9.0
+
+[node name="EelBiteSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("eel_bite")
+volume_db = -7.0
+
+[node name="EelDiesSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("eel_dies")
+volume_db = -6.0
+
+[node name="PinGrindSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("pin_grind")
+volume_db = -9.0
+max_polyphony = 2
+
+[node name="ShackleBreakSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("shackle_break")
+volume_db = -5.0
+
+[node name="RockBreakSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("rock_break")
+volume_db = -5.0
+
+[node name="PearlRiseSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("pearl_rise")
+volume_db = -8.0
+
+[node name="AbyssJerkSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("abyss_jerk")
+volume_db = -7.0
+max_polyphony = 2
+
+[node name="LighthouseClangSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("lighthouse_clang")
+volume_db = -5.0
+
+[node name="KrakenGroanSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("kraken_groan")
+volume_db = -9.0
+
+[node name="WhaleLeavesSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("whale_leaves")
+volume_db = -12.0
+
+[node name="DeepGroanSound" type="AudioStreamPlayer" parent="."]
+bus = &"Harbor"
+stream = ExtResource("deep_groan")
+volume_db = -13.0
+
+[node name="AbyssVictorySound" type="AudioStreamPlayer" parent="."]
+bus = &"Master"
+stream = ExtResource("abyss_victory")
+volume_db = -5.0

@@ -134,10 +134,15 @@ func _look_around(one: Fish, region) -> void:
 	one.push=push
 	one.open=region.contains_water(one.pos+one.vel*.35,12.0) and region.contains_water(one.pos,10.0)
 
-func draw(canvas: CanvasItem, tint: Callable) -> void:
-	if fish.is_empty(): return
+## Fish outside the view are folded into a point; a crowd out of sight costs nothing.
+func draw(canvas: CanvasItem, tint: Callable, view: Rect2) -> void:
+	var near:=view.grow(44.0)
+	if not fish.any(func(one: Fish) -> bool: return one.seen>0.0 and near.has_point(one.pos)): return
 	for n in range(fish.size()):
 		var one:=fish[n]
+		if one.seen<=0.0 or not near.has_point(one.pos):
+			for k in range(n*(JOINTS+1)*2,(n+1)*(JOINTS+1)*2): _points[k]=one.pos
+			continue
 		var ink: Color=tint.call(one.pos.y)
 		# Smaller means farther: a touch of the water's own blue.
 		ink=ink.lerp(Color(.52,.72,.80),clampf((1.06-one.size)*1.1,0.0,.42))

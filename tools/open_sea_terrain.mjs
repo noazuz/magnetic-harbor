@@ -493,11 +493,11 @@ function temple() {
   const g = [[-12.8, 11.3], [-2.4, 11.3], [-2.4, 14.6]];
   for (const z of [D[1] - 1.7, D[1] - .3]) face(P, "rock", (z > 4 ? g : [...g].reverse()).map(([a, b]) => F([a, b, z])), MARBLE, [[0, 0], [2, 0], [2, 1]]);
   for (let i = 0; i < 3; i++) { const [a, b] = [g[i], g[(i + 1) % 3]]; four(P, "rock", [[...a, D[1] - 1.7], [...a, D[1] - .3], [...b, D[1] - .3], [...b, D[1] - 1.7]].map(F), mul(MARBLE, .8)); }
-  // A sphere of dark metal in stone rings, still glowing at the seams.
-  boulder(P, F([0, 4.1, 0]), 1.5, PATINA, 1);
   box(P, "rock", F, [0, 1.3, 0], [1.6, 1.3, 1.6], mul(MARBLE, .85));
-  for (const tilt of [0, 1.1, 2.2]) tube(P, "glow", Array.from({ length: 25 }, (_, k) => { const a = k * Math.PI / 12; return F([Math.cos(a) * 2.5, 4.1 + Math.sin(a) * 2.5 * Math.cos(tilt), Math.sin(a) * 2.5 * Math.sin(tilt)]); }), Array(25).fill(.13), 5, GEMS[0]);
-  GLOW.push([...(q => [q[0] * 10, 92 - q[1] * 10])(F([0, 4.1, 0])), 165, 0]);
+  // The sphere that stood here is gone. Its random draws and its unlit place
+  // in GLOW remain, so that nothing else in the sea moves.
+  for (let i = 0; i < 42; i++) rnd();
+  GLOW.push([...(q => [q[0] * 10, 92 - q[1] * 10])(F([0, 4.1, 0])), 0, 0]);
   for (let i = 0; i < 9; i++) { const x = cx + span(-22, 22), z = -span(3.2, 5.5), q = ground(x, -44, z); if (q !== null) tube(P, "rock", [[x, q + .4, z], [x + span(1.5, 3), q + .5 + span(-.3, .5), z + span(-.6, .4)]], [.8, .76], 10, MARBLE, mul(MARBLE, .8)); }
 }
 
@@ -778,5 +778,5 @@ cut = true;
 }
 labyrinth();
 write();
-profile = profile.replace(/(decor_footprints|glow_sites) = [^\n]*\n/g, "").replace(/(right_cliff = [^\n]*\n)/, `$1decor_footprints = PackedVector4Array(${FOOT.flat().join(", ")})\nglow_sites = PackedVector4Array(${GLOW.flat().map(Math.round).join(", ")})\n`);
+profile = profile.replace(/(decor_footprints|glow_sites) = [^\n]*\n/g, "").replace(/(right_cliff = [^\n]*\n)/, `$1decor_footprints = PackedVector4Array(${FOOT.flat().join(", ")})\nglow_sites = PackedVector4Array(${GLOW.filter(g => g[2] > 0).flat().map(Math.round).join(", ")})\n`);
 fs.writeFileSync(PROFILE, profile);

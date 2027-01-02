@@ -109,6 +109,8 @@ var revealed := 0
 var spoken_syllables := 0
 var current_page := 0
 var _pages: Array[String] = []
+## What did not fit on the card: shown after Continue as part of the same page.
+var _rest := ""
 var _waiting_for_speech := false
 var _completion_not_before := 0.0
 var _continue_revealing := false
@@ -281,7 +283,13 @@ func present(effects_level: float = 1.0, muted: bool = false, pages: Array[Strin
 func _begin_page(index: int, first_page: bool = false) -> void:
 	_silence(first_page)
 	current_page = index
-	dialogue_text = _pages[index]
+	_begin_part(_pages[index],first_page)
+
+## As much as the card holds; the saved page index never counts these parts.
+func _begin_part(text: String, first_page: bool = false) -> void:
+	var taken := _fitting(text)
+	_rest = text.substr(taken).strip_edges()
+	dialogue_text = text.left(taken).strip_edges()
 	_refresh_text()
 	_hide_continue()
 	_waiting_for_speech = false
@@ -294,6 +302,24 @@ func _begin_page(index: int, first_page: bool = false) -> void:
 	typing = not dialogue_text.is_empty()
 	if not typing:
 		_complete_text()
+
+## Length of the part that fits, ending with a sentence where that is possible.
+func _fitting(text: String) -> int:
+	if _fits(text): return text.length()
+	var sentence := 0
+	var word := 0
+	for i in range(1,text.length()):
+		if text[i] != " ": continue
+		if not _fits(text.left(i)): break
+		word = i
+		if text[i-1] in ".!?": sentence = i
+	if sentence > 0: return sentence
+	return word if word > 0 else text.length()
+
+func _fits(text: String) -> bool:
+	var font := message.get_theme_font("normal_font")
+	var points := message.get_theme_font_size("normal_font_size")
+	return font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,message.size.x,points).y <= message.size.y+1.0
 
 func _process(delta: float) -> void:
 	_elapsed += delta
@@ -787,7 +813,10 @@ func advance(origin: Button=null) -> void:
 	_advance_pending=false
 	if not ready or not visible: return
 	_hide_continue()
-	if current_page+1 < _pages.size():
+	if not _rest.is_empty():
+		_silence()
+		_begin_part(_rest)
+	elif current_page+1 < _pages.size():
 		_begin_page(current_page+1)
 		page_advanced.emit(current_page)
 	else:

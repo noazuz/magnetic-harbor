@@ -42,3 +42,7 @@ Two additional one-shot voices reuse the licensed originals already shipped; no 
 
 ## Pasha fictional voice
 Five original synthesized short formant syllables (assets/audio/dialogue/pasha_1.wav through pasha_5.wav), rendered by tools/pasha_voice.py. They contain no intelligible words, external samples, or imitation of a real person. Playback tied to dialogue glyph cadence, with character variation and punctuation pauses.
+
+
+## The last sea
+Everything printed by `node tools/abyss_sound.mjs` (shark_*, eel_*, chain_*, whale_*, rock_*, pin_grind, shackle_break, pearl_rise, islet_wakes, lighthouse_clang, kraken_groan, deep_groan, abyss_pull, abyss_jerk, abyss_ambience, abyss_finale): original synthesis by that script. No samples. Music: MUSIC-SOURCES.md.

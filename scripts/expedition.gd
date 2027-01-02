@@ -3,10 +3,12 @@ extends Node2D
 ## streak, special finds, dive events and the boss. harbor.gd advances it; the
 ## renderer only asks for a redraw.
 const State = preload("res://scripts/dive_state.gd")
+const Sound = preload("res://scripts/harbor_sound.gd")
 const Hunter = preload("res://scripts/line_hunter.gd")
 const Log = preload("res://scripts/expedition_log.gd")
 const Tuning = preload("res://scripts/expedition_tuning.gd")
 const Ironjaw = preload("res://scripts/ironjaw.gd")
+const Abyss = preload("res://scripts/abyss.gd")
 const Shoal = preload("res://scripts/shoal.gd")
 const Models = preload("res://scripts/find_models.gd")
 ## Turning atlases baked from find_models.gd: a column per frame, a row per kind.
@@ -14,18 +16,23 @@ const MOTION := preload("res://art/expedition-finds-motion.png")
 const CARRIED := preload("res://art/expedition-finds-carry.png")
 const PART_MOTION := preload("res://art/storm-compass-motion.png")
 const PART_CARRIED := preload("res://art/storm-compass-carry.png")
+const SEA_MOTION := preload("res://art/open-sea-finds-motion.png")
+const SEA_CARRIED := preload("res://art/open-sea-finds-carry.png")
 const WRECK_SHEET := preload("res://art/expedition-wreck.png")
 const TILE := 32
 const CARRIED_TILE := 24
 const SHEET_COLUMNS := 10
 ## Seconds for one full turn of each find; heavy things turn slower.
-const TURN_SECONDS := [14.5,20.0,15.5,17.5,16.5,6.0,9.0,17.0,14.0,18.5,12.0]
+const TURN_SECONDS := [14.5,20.0,15.5,17.5,16.5,6.0,9.0,17.0,14.0,18.5,12.0,16.0,15.0,14.0,13.0,17.0,15.5,14.5,13.5,20.0,18.0,16.5,15.0,16.0,17.5,13.0,16.0]
 const WRECK_ROCK_SECONDS := 9.0
 ## Where the wreck's valuables sit on the model, in its own units.
 const WRECK_BERTHS := [Vector3(-.78,.86,.62),Vector3(-.02,.86,.66),Vector3(.66,-.10,.12)]
 ## From CARD on: the parts of the storm compass, in the order of the story.
 ## PEARL is the mermaid's; it is never found loose in the water.
 enum Kind {VASE, SAFE, SEXTANT, BELL, TOOTH, BAIT, LANTERN, CARD, GIMBAL, BOWL, PEARL}
+## From here on: the open sea finds, in the order of Log.OPEN_SEA.
+const FIRST_SEA := 11
+const PLACE_GAP := 52.0
 enum Event {NONE, SHOAL, STORM, WRECK}
 const AMBUSH_DISTANCE := 185.0
 const WRECK_LIMIT := 11.0
@@ -68,6 +75,8 @@ var baits := 0
 var bait_pos := Vector2.ZERO
 var bait_left := 0.0
 var lantern := false
+## The places of the open sea were filled once since the arrival.
+var _places_filled := false
 var streak := 0.0
 var event: int = Event.NONE
 var event_age := 0.0
@@ -75,6 +84,9 @@ var storm := 0.0
 var notice := ""
 var notice_age := NOTICE_SECONDS
 var boss: Ironjaw
+## The chasm of the last sea; null everywhere else.
+var abyss: Abyss
+var _creatures: Node2D
 var _bait_vel := Vector2.ZERO
 var _event_at := -1.0
 var _dive_age := 0.0
@@ -101,6 +113,14 @@ func bind(owner_game) -> void:
 	_rng.randomize()
 	boss=Ironjaw.new(self)
 	dangers=Dangers.new(game)
+	# Painted giants: smooth and behind the finds on the magnet.
+	_creatures=Node2D.new()
+	_creatures.name="Creatures"
+	_creatures.show_behind_parent=true
+	_creatures.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_creatures.draw.connect(func():
+		if abyss!=null and game.is_far_sea(): abyss.draw_on(_creatures,Rect2(game.camera_offset,Vector2(State.VIEW))))
+	add_child(_creatures)
 	var ramp:=Gradient.new()
 	ramp.set_color(0,Color(1,1,1,1))
 	ramp.set_color(1,Color(1,1,1,0))
@@ -116,7 +136,11 @@ func bind(owner_game) -> void:
 ## A new location or voyage: nothing of the previous one survives.
 func populate() -> void:
 	valuables.clear()
+	_places_filled=false
 	shoal.clear()
+	boss.dismiss()
+	abyss=Abyss.new(self) if game.is_far_sea() else null
+	boss=abyss.shark if abyss!=null else Ironjaw.new(self)
 	reset()
 	refresh_trophies()
 	place_parts()
@@ -125,6 +149,7 @@ func reset() -> void:
 	if game==null: return
 	game.special_cargo.clear()
 	_reveal_hidden()
+	if abyss!=null: abyss.reset()
 	boss.dismiss()
 	dangers.reset()
 	_lit.clear()
@@ -155,6 +180,7 @@ func begin_dive() -> void:
 		_event_at=game.dive_budget*_rng.randf_range(налаштування.початок_події.x,налаштування.початок_події.y)
 	_scatter_valuables()
 	_stock_labyrinth()
+	_stock_places()
 	place_parts()
 
 func diving() -> bool:
@@ -166,6 +192,9 @@ func idle(dt: float) -> void:
 	dangers.idle(dt)
 	_move_bubbles(dt)
 	for i in range(game.special_cargo.size()): _hold_find(game.special_cargo[i],i,dt)
+
+const SHOAL_STEP := 1.0/70.0
+var _shoal_wait := 0.0
 
 func tick(dt: float, axis: float) -> void:
 	if game==null or not game.is_hunting_region(): return
@@ -185,7 +214,12 @@ func tick(dt: float, axis: float) -> void:
 	elif event!=Event.NONE: _end_event()
 	if bait_left>0.0: _move_bait(dt)
 	if event!=Event.NONE: _advance_event(dt)
-	shoal.advance(dt,_shoal_pos,Vector2(_shoal_side*налаштування.швидкість_косяка,0),game.hook,game.vel,game.collision_region,event!=Event.SHOAL)
+	# A slow frame has several steps of the simulation; the crowd needs only one.
+	_shoal_wait+=dt
+	if _shoal_wait>=SHOAL_STEP:
+		shoal.advance(_shoal_wait,_shoal_pos,Vector2(_shoal_side*налаштування.швидкість_косяка,0),game.hook,game.vel,game.collision_region,event!=Event.SHOAL)
+		_shoal_wait=0.0
+	if abyss!=null: abyss.tick(dt,axis)
 	boss.tick(dt,axis)
 
 ## The open sea has weather of its own: long calm, a warning, then a storm that
@@ -314,7 +348,24 @@ func reel_factor() -> float:
 	return 1.0
 
 func drain_factor() -> float:
-	return налаштування.витрата_заряду_в_бою if boss.fighting() else 1.0
+	return налаштування.витрата_заряду_в_бою if rival()!=null or (abyss!=null and abyss.held>=0) else 1.0
+
+## Whoever is fought now: the boss of the place or one of the eels; or null.
+func rival():
+	if boss.fighting(): return boss
+	return abyss.rival() if abyss!=null else null
+
+## The music of this fight.
+func duel_score() -> int:
+	if abyss==null: return Sound.Score.IRONJAW
+	return Sound.Score.BATTLE if abyss.shark.fighting() else Sound.Score.EEL
+
+func gripping() -> bool:
+	return abyss.gripping() if abyss!=null else boss.gripping()
+
+func shocked() -> void:
+	if abyss!=null: abyss.shocked()
+	else: boss.shocked()
 
 func drove_off(kind: int) -> void:
 	var id:=Log.fish_id(kind)
@@ -346,7 +397,7 @@ func _is_part(item: Valuable) -> bool:
 
 ## Neither the parts nor the finds of the labyrinth belong to the open water.
 func _set_aside(item: Valuable) -> bool:
-	return _is_part(item) or game.in_labyrinth(item.pos)
+	return _is_part(item) or item.kind>=FIRST_SEA or game.in_labyrinth(item.pos)
 
 func _apart_in_water() -> int:
 	var count:=0
@@ -366,8 +417,73 @@ func _stock_labyrinth() -> void:
 			if maze.center(end).distance_to(valuables[i].pos)<70.0: ends.erase(end)
 	while held<налаштування.цінностей_у_печерах and not ends.is_empty():
 		var end: int=ends.pop_at(_rng.randi_range(0,ends.size()-1))
-		_place(_rng.randi_range(Kind.VASE,Kind.BELL),maze.center(end))
+		var shell:=FIRST_SEA+Log.OPEN_SEA.size()-1
+		var chance:=1.0 if _wanted(shell) else налаштування.шанс_мушлі
+		_place(shell if not _in_water(shell) and _rng.randf()<chance else _rng.randi_range(Kind.VASE,Kind.BELL),maze.center(end))
 		held+=1
+
+# --- Finds of the open sea --------------------------------------------------
+func find_price(index: int) -> int:
+	return налаштування.ціни_знахідок_моря[index]*maxi(1,int(game.rules.effective("value",game.ledger.upgrade_level("value"))))
+
+## Places Ostap may ask about: the open sea is known and the line gets there.
+func places_in_reach() -> Array[int]:
+	var open: Array[int]=[]
+	if not game.compass_story.arrival_seen: return open
+	var reach: float=State.SURFACE+game.cable_limit
+	for place in range(налаштування.місця_знахідок.size()):
+		if reach>=налаштування.місця_знахідок[place].w: open.append(place)
+	if reach>=налаштування.глибина_печер: open.append(Log.Place.CAVES)
+	return open
+
+func _in_water(kind: int) -> bool:
+	for item in valuables:
+		if item.kind==kind and not item.lost: return true
+	return false
+
+## Ostap waits for it and it is not at home yet.
+func _wanted(kind: int) -> bool:
+	var index:=kind-FIRST_SEA
+	return game.ledger.orders.wants_find(index)>int(game.ledger.logbook.kept.get(Log.OPEN_SEA[index],0))
+
+## Every landmark keeps its own finds: the first dive fills it, each next one
+## adds a single find. What Ostap asked for is always among them.
+func _stock_places() -> void:
+	if game.current_region_id!=State.REGION_OPEN: return
+	for place in range(налаштування.місця_знахідок.size()):
+		var spot: Vector4=налаштування.місця_знахідок[place]
+		var free: Array[int]=[]
+		var held:=0
+		for index in range(Log.OPEN_SEA.size()):
+			if Log.OPEN_SEA_PLACES[index]!=place: continue
+			if _in_water(FIRST_SEA+index): held+=1
+			elif _wanted(FIRST_SEA+index): free.push_front(FIRST_SEA+index)
+			else: free.insert(_rng.randi_range(mini(free.size(),_count_wanted(free)),free.size()),FIRST_SEA+index)
+		var missing:=налаштування.знахідок_у_місці-held
+		if _count_wanted(free)>0: missing=maxi(1,missing)
+		if _places_filled: missing=mini(1,missing)
+		for i in range(mini(missing,free.size())):
+			var at:=_berth_at(spot)
+			if at!=Vector2.INF: _place(free[i],at)
+	_places_filled=true
+
+func _count_wanted(kinds: Array[int]) -> int:
+	var count:=0
+	for kind in kinds: count+=int(_wanted(kind))
+	return count
+
+## Free water a little above the ground of the landmark.
+func _berth_at(spot: Vector4) -> Vector2:
+	for attempt in range(60):
+		var x:=spot.x+_rng.randf_range(-spot.y,spot.y)
+		var ground:=spot.z
+		while ground<spot.w+160.0 and game.collision_region.contains_water(Vector2(x,ground),4.0): ground+=6.0
+		var at:=Vector2(x,ground-_rng.randf_range(20.0,74.0))
+		if at.y<spot.z or not game.collision_region.contains_water(at,16.0): continue
+		var clear:=true
+		for other in valuables: clear=clear and other.pos.distance_to(at)>PLACE_GAP
+		if clear: return at
+	return Vector2.INF
 
 # --- The mermaid's pearl ----------------------------------------------------
 func give_pearl(from: Vector2) -> void:
@@ -410,6 +526,9 @@ func pearl_at() -> Vector2:
 	for i in range(game.special_cargo.size()):
 		if game.special_cargo[i].kind==Kind.PEARL: return _carried_at(i)
 	return game.hook+Vector2(0,12) if game.plunging else Vector2.INF
+
+func draw_texture_on(canvas: CanvasItem, at: Vector2) -> void:
+	canvas.draw_texture_rect(pearl_art(),Rect2(at-Vector2.ONE*10.0,Vector2.ONE*20.0),false)
 
 func _draw_pearl(at: Vector2, opacity: float=1.0) -> void:
 	draw_texture_rect(pearl_art(),Rect2(at-Vector2.ONE*9.0,Vector2.ONE*18.0),false,Color(1,1,1,opacity))
@@ -535,6 +654,7 @@ func collect() -> void:
 			announce(game.діалоги_компаса.деталь_на_магніті % part_name(item))
 			game.sfx.cue("level_up")
 		elif item.kind==Kind.SAFE: announce("Heavy safe: the reel is slow")
+		elif item.kind>=FIRST_SEA: announce(Log.OPEN_SEA_NAMES[item.kind-FIRST_SEA]+(": Ostap is waiting for it" if _wanted(item.kind) else ""))
 
 func _attach(item: Valuable) -> void:
 	item.caught_from=_loose_at(item)
@@ -579,6 +699,7 @@ func bank(cargo: Array[int], prices: PackedInt64Array) -> Dictionary:
 	var multiplier:=streak_multiplier()
 	var income:=0.0
 	var tooth:=false
+	var set_aside:=""
 	var parts: Array[int]=[]
 	for kind in cargo: income+=float(prices[kind])*(multiplier-1.0)
 	var value:=maxi(1,int(game.rules.effective("value",game.ledger.upgrade_level("value"))))
@@ -595,12 +716,24 @@ func bank(cargo: Array[int], prices: PackedInt64Array) -> Dictionary:
 		if _is_part(item):
 			parts.append(item.kind-Kind.CARD)
 			continue
+		if item.kind>=FIRST_SEA:
+			var index: int=item.kind-FIRST_SEA
+			var price:=float(find_price(index))
+			book.discover(Log.OPEN_SEA[index])
+			# Ostap pays for the thing itself, the streak is paid as for any catch.
+			if _wanted(item.kind):
+				book.keep(Log.OPEN_SEA[index])
+				set_aside=Log.OPEN_SEA_NAMES[index]
+				income+=price*(multiplier-1.0)
+			else: income+=price*multiplier
+			continue
 		book.discover(Log.VALUABLES[item.kind])
 		income+=float(налаштування.ціни_цінностей[item.kind]*value)*multiplier
 	var gained:=roundi(income)
 	book.add_to_purse(gained)
 	game.special_cargo.clear()
-	if gained>0: announce("+%d coins in the Log  [L]" % gained)
+	if not set_aside.is_empty(): announce("%s is set aside for Ostap  [O]" % set_aside)
+	elif gained>0: announce("+%d coins in the Log  [L]" % gained)
 	return {"count":count,"income":gained,"tooth":tooth,"parts":parts,"pearl":pearl}
 
 # --- Boss outcomes --------------------------------------------------------
@@ -724,6 +857,8 @@ func _move_bubbles(dt: float) -> void:
 func present() -> void:
 	var seen: bool=game.crossing.moving() or not valuables.is_empty() or not game.special_cargo.is_empty() or not _bubbles.is_empty() or event!=Event.NONE or not shoal.gone() or boss.active() or bait_left>0.0 or _lantern_glow>0.0 or storm>0.0 or not dangers.mines.is_empty()
 	if seen or _was_drawn: queue_redraw()
+	_creatures.visible=abyss!=null
+	if abyss!=null: _creatures.queue_redraw()
 	_present_light()
 	_was_drawn=seen
 
@@ -789,11 +924,14 @@ func _present_light() -> void:
 			light.add_light(game.hook,46.0,.34,Color(.45,1.0,.88))
 		if boss.active():
 			var fade: float=_boss_tint().a
-			light.add_light(boss.body.map(boss.body.data.eye),62.0,.75*fade,Color(1.0,.34,.14))
-			light.add_light(boss.body.map(Vector2(68,31)),120.0,1.3*boss.body.heat*maxf(.25,boss.body.jaw)*fade,Color(1.0,.36,.14))
-		for i in range(game.collision_region.glow_sites.size()):
-			var site: Vector4=game.collision_region.glow_sites[i]
-			if not view.grow(site.z).has_point(Vector2(site.x,site.y)): continue
+			boss.add_lights(light,fade)
+		if abyss!=null: abyss.add_lights(light,view)
+		# Most crystals are far above or below: one comparison each is enough.
+		var sites: PackedVector4Array=game.collision_region.glow_sites
+		var middle:=view.get_center()
+		for i in range(sites.size()):
+			var site:=sites[i]
+			if absf(site.y-middle.y)>view.size.y*.5+site.z or absf(site.x-middle.x)>view.size.x*.5+site.z: continue
 			var breath:=.82+.18*sin(_time*(.9 if site.w<.5 else 2.3)+i*1.7)
 			if game.is_open_sea(): breath*=_revealed(i,Vector2(site.x,site.y),налаштування.радіус_світла)
 			light.add_light(Vector2(site.x,site.y),site.z,(.62 if site.w<.5 else .46)*breath,Color(.36,.95,.86) if site.w<.5 else Color(1.0,.50,.20))
@@ -844,6 +982,7 @@ func draw_shine(canvas: CanvasItem) -> void:
 		_draw_glow(canvas,lamp,30.0,Color(1.0,.74,.36,.34*_lantern_glow))
 		_draw_glow(canvas,lamp,9.0,Color(1.0,.93,.74,.75*_lantern_glow))
 	dangers.draw_shine(self,canvas)
+	if abyss!=null: abyss.draw_shine(canvas,view)
 	if boss.active(): boss.draw_shine(canvas,_boss_tint())
 	game.renderer.line_hunters.draw_shine(canvas)
 
@@ -861,7 +1000,10 @@ func _water_tint(y: float) -> Color:
 
 func _draw_find(sheet: Texture2D, tile: int, kind: int, at: Vector2, turn: float, opacity: float=1.0) -> void:
 	var frame:=floori(fposmod(turn,1.0)*Models.FRAMES)
-	if kind>=Kind.CARD:
+	if kind>=FIRST_SEA:
+		sheet=SEA_MOTION if sheet==MOTION else SEA_CARRIED
+		kind-=FIRST_SEA
+	elif kind>=Kind.CARD:
 		sheet=PART_MOTION if sheet==MOTION else PART_CARRIED
 		kind-=Kind.CARD
 	draw_texture_rect_region(sheet,Rect2(at-Vector2.ONE*tile*.5,Vector2.ONE*tile),Rect2(frame*tile,kind*tile,tile,tile),Color(_water_tint(at.y),opacity))
@@ -876,7 +1018,7 @@ func _draw() -> void:
 	if game==null or not game.is_hunting_region(): return
 	var view:=Rect2(game.camera_offset,Vector2(State.VIEW)).grow(70.0)
 	if storm>0.0 and not налаштування.власна_погода: _draw_storm(view)
-	shoal.draw(self,_water_tint)
+	shoal.draw(self,_water_tint,Rect2(game.camera_offset,Vector2(State.VIEW)))
 	if event==Event.WRECK:
 		_draw_cell(WRECK_SHEET,Vector2(176,128),_wreck_frame(),_wreck_pos)
 	for item in valuables:
@@ -908,7 +1050,7 @@ func _boss_tint() -> Color:
 	var tint:=Color(.92,.97,.98).lerp(Color(.62,.76,.88),depth)
 	# It emerges from the murk and fades back into it.
 	tint.a=smoothstep(0.0,1.6,boss.fight) if boss.fighting() else 1.0-smoothstep(2.4,4.3,boss.clock)
-	if boss.phase==2 and boss.fighting(): tint=tint.lerp(Color(1.12,.70,.60,tint.a),.35+.15*sin(_time*6.0))
+	if boss.phase==boss.phases-1 and boss.fighting(): tint=tint.lerp(Color(1.12,.70,.60,tint.a),.35+.15*sin(_time*6.0))
 	if boss.body.shock_flash>0.0: tint=tint.lerp(Color(1.45,1.8,2.0,tint.a),boss.body.shock_flash)
 	return tint
 

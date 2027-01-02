@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("tuning")
 "зріст" = 1.0
-"знайомство" = PackedStringArray("Oh! A magnet on a string. So you are the one who has been knocking on my walls.", "Don't be afraid. Nobody comes down here. I sing so the caves are not so quiet, and you followed the song all the way.", "You want to know what lies past these waters? The chart won't take you there. But this pearl will. It remembers the way, and it always wants to go home.", "Carry it up to your boat and hold on to something. It pulls hard, and it pulls down. Don't fight it.")
+"знайомство" = PackedStringArray("Oh! A magnet on a string. So you are the one who has been knocking on my walls.", "Don't be afraid. It's a long time since anyone came down here. The last one had a magnet on a string, too.", "I sing so the caves are not so quiet. He followed the song, just like you. Then he saw a light, far below, and he sailed for it.", "You want to know what lies past these waters? The chart won't take you there. But this pearl will. I gave it to him as well. It came back to me alone. It always comes home.", "Carry it up to your boat and hold on to something. It pulls hard, and it pulls down. Don't fight it.")
 "знову_перлина" = PackedStringArray("It rolled back to me, you see? It knows these caves better than you do. Here, take it again.")
-"відвідини" = PackedStringArray("You came back! So the pearl showed you the way. Stay a little, I'll sing you out.")
+"відвідини" = PackedStringArray("You came back! So the pearl showed you the way. Stay a little, I'll sing you out.", "Did you see the light down there? It must never be left alone.")
 "підказка_перлини" = "Carry the pearl up to the boat"
 "перлина_на_магніті" = "The pearl hums. Bring it to the boat"
 "перлина_втрачена" = "The pearl rolled back to the mermaid"
